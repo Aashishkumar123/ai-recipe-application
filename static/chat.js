@@ -461,40 +461,30 @@ function convertQtyUnit(qty, unitRaw, direction) {
     return { qty, unit: unitRaw, changed: false };
 }
 
-function _detectDefaultPref(ul) {
+function _detectDefaultPref(ingTable) {
     let metricCount = 0, imperialCount = 0;
-    ul.querySelectorAll("li").forEach((li) => {
-        if (!li.dataset.origUnit) return;
-        const u = li.dataset.origUnit.toLowerCase().trim();
+    ingTable.querySelectorAll("tr.ing-row").forEach((tr) => {
+        if (!tr.dataset.origUnit) return;
+        const u = tr.dataset.origUnit.toLowerCase().trim();
         if (IMP_TO_MET[u]) imperialCount++;
         else if (["ml","g","kg","l","liter","litre","liters","litres"].includes(u)) metricCount++;
     });
     return imperialCount >= metricCount ? "imperial" : "metric";
 }
 
-function _applyUnitPref(ul, toggleWrap, pref) {
+function _applyUnitPref(ingTable, toggleWrap, pref) {
     toggleWrap.querySelectorAll(".unit-toggle-btn").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.unit === pref);
     });
 
-    ul.querySelectorAll("li").forEach((li) => {
-        if (!li.dataset.origText) return;
-        if (li.dataset.unitChanged === "0") return;
-
-        const target = li.querySelector("p") || li;
-        let textNode = null;
-        for (const node of target.childNodes) {
-            if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-                textNode = node; break;
-            }
-        }
-        if (!textNode) return;
-
-        const suffix = li.dataset.origSuffix;
+    ingTable.querySelectorAll("tr.ing-row").forEach((tr) => {
+        if (!tr.dataset.origText || tr.dataset.unitChanged === "0") return;
+        const qtyCell = tr.querySelector(".ing-qty");
+        if (!qtyCell) return;
         if (pref === "metric") {
-            textNode.textContent = `${li.dataset.metricQty} ${li.dataset.metricUnit}${suffix}`;
+            qtyCell.textContent = `${tr.dataset.metricQty} ${tr.dataset.metricUnit}${tr.dataset.origSuffix}`;
         } else {
-            textNode.textContent = `${li.dataset.imperialQty} ${li.dataset.imperialUnit}${suffix}`;
+            qtyCell.textContent = `${tr.dataset.imperialQty} ${tr.dataset.imperialUnit}${tr.dataset.origSuffix}`;
         }
     });
 }
@@ -502,29 +492,23 @@ function _applyUnitPref(ul, toggleWrap, pref) {
 function injectUnitToggle(bubble) {
     if (bubble.dataset.unitToggleInit) return;
 
-    let ingredientsUl = null;
+    let ingTable = null;
     bubble.querySelectorAll("h2").forEach((h2) => {
         if (h2.textContent.includes("🧂")) {
             let el = h2.nextElementSibling;
-            while (el && el.tagName !== "UL") el = el.nextElementSibling;
-            if (el?.tagName === "UL") ingredientsUl = el;
+            while (el && !el.classList?.contains("ing-table-wrap")) el = el.nextElementSibling;
+            if (el?.classList?.contains("ing-table-wrap")) ingTable = el.querySelector(".ing-table");
         }
     });
-    if (!ingredientsUl) { bubble.dataset.unitToggleInit = "1"; return; }
+    if (!ingTable) { bubble.dataset.unitToggleInit = "1"; return; }
 
     let hasImperial = false, hasMetric = false;
 
-    ingredientsUl.querySelectorAll("li").forEach((li) => {
-        const target = li.querySelector("p") || li;
-        let textNode = null;
-        for (const node of target.childNodes) {
-            if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-                textNode = node; break;
-            }
-        }
-        if (!textNode) return;
+    ingTable.querySelectorAll("tr.ing-row").forEach((tr) => {
+        const qtyCell = tr.querySelector(".ing-qty");
+        if (!qtyCell) return;
 
-        const rawText = textNode.textContent;
+        const rawText = qtyCell.textContent.trim();
         const match   = rawText.match(QTY_UNIT_RE);
         if (!match) return;
 
@@ -543,15 +527,15 @@ function injectUnitToggle(bubble) {
 
         const suffix = rawText.slice(match[0].length);
 
-        li.dataset.origText      = rawText;
-        li.dataset.origQty       = origQty;
-        li.dataset.origUnit      = origUnit;
-        li.dataset.origSuffix    = suffix;
-        li.dataset.metricQty     = metricResult.qty;
-        li.dataset.metricUnit    = metricResult.unit;
-        li.dataset.imperialQty   = imperialResult.qty;
-        li.dataset.imperialUnit  = imperialResult.unit;
-        li.dataset.unitChanged   = metricResult.changed || imperialResult.changed ? "1" : "0";
+        tr.dataset.origText     = rawText;
+        tr.dataset.origQty      = origQty;
+        tr.dataset.origUnit     = origUnit;
+        tr.dataset.origSuffix   = suffix;
+        tr.dataset.metricQty    = metricResult.qty;
+        tr.dataset.metricUnit   = metricResult.unit;
+        tr.dataset.imperialQty  = imperialResult.qty;
+        tr.dataset.imperialUnit = imperialResult.unit;
+        tr.dataset.unitChanged  = metricResult.changed || imperialResult.changed ? "1" : "0";
     });
 
     if (!hasImperial && !hasMetric) {
@@ -562,14 +546,14 @@ function injectUnitToggle(bubble) {
     const toggleWrap = document.createElement("div");
     toggleWrap.className = "unit-toggle-wrap";
 
-    const metricBtn   = document.createElement("button");
-    metricBtn.type    = "button";
+    const metricBtn = document.createElement("button");
+    metricBtn.type = "button";
     metricBtn.className = "unit-toggle-btn";
     metricBtn.dataset.unit = "metric";
     metricBtn.textContent = "Metric";
 
-    const imperialBtn   = document.createElement("button");
-    imperialBtn.type    = "button";
+    const imperialBtn = document.createElement("button");
+    imperialBtn.type = "button";
     imperialBtn.className = "unit-toggle-btn";
     imperialBtn.dataset.unit = "imperial";
     imperialBtn.textContent = "Imperial";
@@ -577,17 +561,17 @@ function injectUnitToggle(bubble) {
     toggleWrap.appendChild(metricBtn);
     toggleWrap.appendChild(imperialBtn);
 
-    ingredientsUl.insertAdjacentElement("beforebegin", toggleWrap);
+    ingTable.closest(".ing-table-wrap").insertAdjacentElement("beforebegin", toggleWrap);
 
-    const pref = localStorage.getItem(UNIT_TOGGLE_KEY) || _detectDefaultPref(ingredientsUl);
-    _applyUnitPref(ingredientsUl, toggleWrap, pref);
+    const pref = localStorage.getItem(UNIT_TOGGLE_KEY) || _detectDefaultPref(ingTable);
+    _applyUnitPref(ingTable, toggleWrap, pref);
 
     toggleWrap.addEventListener("click", (e) => {
         const btn = e.target.closest(".unit-toggle-btn");
         if (!btn) return;
         const chosen = btn.dataset.unit;
         localStorage.setItem(UNIT_TOGGLE_KEY, chosen);
-        _applyUnitPref(ingredientsUl, toggleWrap, chosen);
+        _applyUnitPref(ingTable, toggleWrap, chosen);
     });
 
     bubble.dataset.unitToggleInit = "1";
@@ -649,13 +633,39 @@ function _buildFollowUpsSection(followUps) {
     return `${_h2("💬", "Try asking")}<ul>${followUps.map(q => `<li>${escHtml(q)}</li>`).join("")}</ul>`;
 }
 
+const CHECK_SVG   = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+const CROSS_SVG   = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
 function _buildIngredients(ingredients, pantryMode) {
-    return (ingredients || []).map(ing => {
+    const statusHeader = pantryMode ? `<th class="ing-th ing-th-status"></th>` : "";
+    const rows = (ingredients || []).map(ing => {
         const nameHtml = parseMarkdownLink(ing.name || "");
-        const prepHtml = ing.prep ? `, <em>${escHtml(ing.prep)}</em>` : "";
-        const check    = (pantryMode && ing.has === true) ? "✓ " : "";
-        return `<li>${check}${escHtml(ing.qty || "")} ${nameHtml}${prepHtml}</li>`;
+        const prepHtml = ing.prep ? `<em>${escHtml(ing.prep)}</em>` : "";
+        let statusCell = "", rowClass = "ing-row";
+        if (pantryMode) {
+            if (ing.has === true) {
+                statusCell = `<td class="ing-td ing-status ing-has">${CHECK_SVG}</td>`;
+            } else {
+                statusCell = `<td class="ing-td ing-status ing-missing-icon">${CROSS_SVG}</td>`;
+                rowClass  += " ing-missing";
+            }
+        }
+        return `<tr class="${rowClass}">
+            ${statusCell}
+            <td class="ing-td ing-qty">${escHtml(ing.qty || "")}</td>
+            <td class="ing-td ing-name">${nameHtml}</td>
+            <td class="ing-td ing-prep">${prepHtml}</td>
+        </tr>`;
     }).join("\n");
+
+    return `<div class="ing-table-wrap"><table class="ing-table">
+        <thead><tr>${statusHeader}
+            <th class="ing-th ing-th-qty">Qty</th>
+            <th class="ing-th ing-th-name">Ingredient</th>
+            <th class="ing-th ing-th-prep">Prep</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+    </table></div>`;
 }
 
 function _renderMultipleRecipes(bubble, recipes, renderFn) {
@@ -693,7 +703,7 @@ function buildRecipeHtml(bubble, data) {
         `<h1>🍽️ ${escHtml(data.title || "")}</h1>`,
         parts.length ? `<p>${parts.join(" · ")}</p>` : "",
         data.description ? `<p>${escHtml(data.description)}</p>` : "",
-        `${_h2("🧂", "Ingredients")}<ul>${_buildIngredients(data.ingredients, false)}</ul>`,
+        `${_h2("🧂", "Ingredients")}${_buildIngredients(data.ingredients, false)}`,
         `${_h2("👨‍🍳", "Instructions")}<ol>${(data.steps || []).map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>`,
         `<button class="cook-now-btn" type="button">🍳 Cook Now — Step by Step</button>`,
         tipsHtml ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>` : "",
@@ -729,7 +739,7 @@ function buildPantryHtml(bubble, data) {
         `<h1>🧺 ${escHtml(data.title || "")}</h1>`,
         parts.length ? `<p>${parts.join(" · ")}</p>` : "",
         data.description ? `<p>${escHtml(data.description)}</p>` : "",
-        `${_h2("🧂", "Ingredients")}<ul>${_buildIngredients(data.ingredients, true)}</ul>`,
+        `${_h2("🧂", "Ingredients")}${_buildIngredients(data.ingredients, true)}`,
         missingHtml ? `${_h2("🛒", "Shopping needed")}<ul>${missingHtml}</ul>` : "",
         `${_h2("👨‍🍳", "Instructions")}<ol>${(data.steps || []).map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>`,
         `<button class="cook-now-btn" type="button">🍳 Cook Now — Step by Step</button>`,
@@ -1189,38 +1199,9 @@ function styleNutritionTable(bubble) {
 }
 
 function stylePantryIngredients(bubble) {
+    // Status icons (✓/✗) are now built directly into the ing-table HTML;
+    // only need to tag the bubble so the green theme applies.
     if (bubble.textContent.includes("Pantry match")) bubble.classList.add("pantry-bubble");
-    if (bubble.querySelector(".pantry-check")) return;
-
-    // Find the Ingredients <ul> — it follows the h2 containing 🧂
-    let ingredientsUl = null;
-    bubble.querySelectorAll("h2").forEach((h2) => {
-        if (h2.textContent.includes("🧂")) {
-            let el = h2.nextElementSibling;
-            while (el && el.tagName !== "UL") el = el.nextElementSibling;
-            if (el?.tagName === "UL") ingredientsUl = el;
-        }
-    });
-    if (!ingredientsUl) return;
-
-    const CHECK_SVG = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-
-    ingredientsUl.querySelectorAll("li").forEach((li) => {
-        // marked.js may wrap li content in a <p>
-        const target = li.querySelector("p") || li;
-        const first  = target.firstChild;
-        if (!first || first.nodeType !== Node.TEXT_NODE) return;
-        if (!first.textContent.trimStart().startsWith("✓")) return;
-
-        // Strip the ✓ and any trailing space from the text node
-        first.textContent = first.textContent.replace(/^\s*✓\s*/, "");
-
-        const icon = document.createElement("span");
-        icon.className   = "pantry-check";
-        icon.innerHTML   = CHECK_SVG;
-        icon.title       = "You have this";
-        target.insertBefore(icon, target.firstChild);
-    });
 }
 
 function bubbleHtmlForSave(bubble) {
@@ -1228,6 +1209,12 @@ function bubbleHtmlForSave(bubble) {
     clone.querySelectorAll(
         ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap"
     ).forEach(el => el.remove());
+    // New table format: restore qty cell to original text before saving
+    clone.querySelectorAll("tr[data-orig-text]").forEach((tr) => {
+        const qtyCell = tr.querySelector(".ing-qty");
+        if (qtyCell) qtyCell.textContent = tr.dataset.origText;
+    });
+    // Old list format (backward compat for already-saved chats)
     clone.querySelectorAll("li[data-orig-text]").forEach((li) => {
         const target = li.querySelector("p") || li;
         for (const node of target.childNodes) {

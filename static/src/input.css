@@ -1040,6 +1040,118 @@ body {
     text-decoration-color: #ea580c;
 }
 
+/* ── Ingredients table ── */
+.ing-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    margin: 0.375rem 0 0.75rem;
+}
+.ing-table-wrap::-webkit-scrollbar { height: 4px; }
+.ing-table-wrap::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+[data-theme="dark"] .ing-table-wrap::-webkit-scrollbar-thumb { background: #3f3f46; }
+
+.ing-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.845rem;
+    min-width: 320px;
+}
+
+/* Header */
+.ing-table thead tr {
+    background: #f9fafb;
+    border-bottom: 1.5px solid #e5e7eb;
+}
+.ing-th {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9ca3af;
+    padding: 0.55rem 0.75rem;
+    text-align: left;
+    white-space: nowrap;
+}
+.ing-th-status { width: 36px; text-align: center; }
+.ing-th-qty    { width: 25%; }
+.ing-th-prep   { width: 32%; }
+
+/* Cells */
+.ing-td {
+    padding: 0.55rem 0.75rem;
+    vertical-align: middle;
+    line-height: 1.4;
+    border-bottom: 1px solid #f3f4f6;
+    border-right: 1px solid #f3f4f6;
+}
+.ing-td:last-child { border-right: none; }
+.ing-row:last-child .ing-td { border-bottom: none; }
+.ing-row { transition: background 0.12s; }
+.ing-row:hover { background: #fff7ed; }
+
+/* Status column */
+.ing-status {
+    text-align: center;
+    border-right: 1px solid #e5e7eb !important;
+}
+.ing-has          { color: #16a34a; }
+.ing-missing-icon { color: #f87171; }
+.ing-row.ing-missing .ing-qty,
+.ing-row.ing-missing .ing-name,
+.ing-row.ing-missing .ing-prep { opacity: 0.45; }
+
+/* Column content */
+.ing-qty {
+    color: #6b7280;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+}
+.ing-name {
+    font-weight: 600;
+    color: #111827;
+}
+.ing-name a {
+    color: #ea580c;
+    text-decoration: none;
+    font-weight: 600;
+}
+.ing-name a:hover { text-decoration: underline; }
+.ing-prep {
+    color: #6b7280;
+    font-size: 0.8rem;
+    font-style: italic;
+}
+
+/* Dark mode */
+[data-theme="dark"] .ing-table-wrap       { border-color: #3f3f46; }
+[data-theme="dark"] .ing-table thead tr   { background: #18181b; border-bottom-color: #3f3f46; }
+[data-theme="dark"] .ing-th               { color: #52525b; }
+[data-theme="dark"] .ing-td               { border-bottom-color: #27272a; border-right-color: #27272a; }
+[data-theme="dark"] .ing-status           { border-right-color: #3f3f46 !important; }
+[data-theme="dark"] .ing-row:hover        { background: rgba(249,115,22,0.06); }
+[data-theme="dark"] .ing-qty              { color: #9ca3af; }
+[data-theme="dark"] .ing-name             { color: #f3f4f6; }
+[data-theme="dark"] .ing-name a           { color: #fb923c; }
+[data-theme="dark"] .ing-prep             { color: #71717a; }
+
+/* Pantry green overrides */
+.bot-bubble.pantry-bubble .ing-table-wrap  { border-color: #bbf7d0; }
+.bot-bubble.pantry-bubble .ing-table thead tr { background: #f0fdf4; border-bottom-color: #bbf7d0; }
+.bot-bubble.pantry-bubble .ing-status      { border-right-color: #bbf7d0 !important; }
+.bot-bubble.pantry-bubble .ing-td          { border-bottom-color: #f0fdf4; border-right-color: #f0fdf4; }
+.bot-bubble.pantry-bubble .ing-row:hover   { background: #dcfce7; }
+.bot-bubble.pantry-bubble .ing-name a      { color: #16a34a; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .ing-table-wrap { border-color: #166534; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .ing-table thead tr { background: #052e16; border-bottom-color: #166534; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .ing-status     { border-right-color: #166534 !important; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .ing-td         { border-bottom-color: #0a1f0f; border-right-color: #0a1f0f; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .ing-row:hover  { background: rgba(22,163,74,0.08); }
+[data-theme="dark"] .bot-bubble.pantry-bubble .ing-name a     { color: #4ade80; }
+
 /* ── Instruction steps (ol) ── */
 .bot-bubble ol {
     list-style: none;
