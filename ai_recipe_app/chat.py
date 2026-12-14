@@ -3,7 +3,7 @@ from langchain_core.messages import SystemMessage, HumanMessage, BaseMessage
 from langchain_core.output_parsers import StrOutputParser
 from django.conf import settings
 from loguru import logger
-from .prompt import RECIPE_SYSTEM_PROMPT, USER_PROFILE_BLOCK, IMAGE_IDENTIFY_PROMPT
+from .prompt import RECIPE_SYSTEM_PROMPT, USER_PROFILE_BLOCK
 from langchain_openai import AzureChatOpenAI
 
 
