@@ -1,3 +1,4 @@
+import hashlib
 import json
 import secrets
 import time
@@ -5,15 +6,19 @@ from urllib.parse import urlencode
 import httpx
 import jwt
 from django.core.files.base import ContentFile
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
 from django.conf import settings as django_settings
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect, csrf_exempt
 from django.views.decorators.http import require_http_methods
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from ai_recipe_app.models import Chat, ChatMessage
 from context_processors import VALID_LANGUAGES
 from .models import EmailOTP, Notification
 from .utils import email_users
@@ -108,6 +113,7 @@ def google_callback(request):
             user.save(update_fields=update_fields)
 
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        request.session["auth_method"] = "google"
     except Exception:
         pass
     return redirect("/chat/")
@@ -178,6 +184,7 @@ def apple_callback(request):
             user.save(update_fields=["name"])
 
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        request.session["auth_method"] = "apple"
     except Exception:
         pass
 
@@ -228,6 +235,7 @@ def verify_otp(request):
 
     is_new = user.last_login is None
     login(request, user)
+    request.session["auth_method"] = "email"
     if is_new:
         Notification.objects.create(
             user=user,
@@ -292,11 +300,16 @@ CUISINE_OPTIONS = [
     ("korean",        "Korean"),
 ]
 
+AUTH_METHOD_LABELS = {"email": "Email code", "google": "Google", "apple": "Apple"}
+
 @login_required()
 def settings_page(request):
     return render(request, "settings.html", {
         "dietary_options": DIETARY_OPTIONS,
         "cuisine_options":  CUISINE_OPTIONS,
+        "auth_method_label": AUTH_METHOD_LABELS.get(request.session.get("auth_method"), ""),
+        "chat_count":   Chat.objects.filter(user=request.user).count(),
+        "recipe_count": ChatMessage.objects.filter(chat__user=request.user, sender="bot").count(),
     })
 
 @csrf_protect
@@ -440,3 +453,139 @@ def update_display_name(request):
     request.user.name = name
     request.user.save(update_fields=["name"])
     return JsonResponse({"ok": True, "name": name})
+
+
+# ── Account ───────────────────────────────────────────────────
+
+EMAIL_CHANGE_TTL_SECONDS  = 300
+EMAIL_CHANGE_MAX_ATTEMPTS = 5
+
+
+def _hash_code(code: str) -> str:
+    return hashlib.sha256(code.encode()).hexdigest()
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def request_email_change(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    email = data.get("email", "").strip().lower()
+    try:
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse({"error": "Please enter a valid email address."}, status=400)
+    if email == request.user.email.lower():
+        return JsonResponse({"error": "That's already your email address."}, status=400)
+    if User.objects.filter(email__iexact=email).exists():
+        return JsonResponse({"error": "That email is already in use by another account."}, status=400)
+
+    code = "".join(secrets.choice("0123456789") for _ in range(6))
+    request.session["pending_email_change"] = {
+        "email":     email,
+        "code_hash": _hash_code(code),
+        "expires":   time.time() + EMAIL_CHANGE_TTL_SECONDS,
+        "attempts":  0,
+    }
+    try:
+        email_users.enqueue(email=email, otp=code)
+    except Exception:
+        request.session.pop("pending_email_change", None)
+        return JsonResponse({"error": "Failed to send email. Please try again."}, status=500)
+
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def verify_email_change(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    pending = request.session.get("pending_email_change")
+    if not pending or time.time() > pending["expires"]:
+        request.session.pop("pending_email_change", None)
+        return JsonResponse({"error": "Code expired. Please request a new one."}, status=400)
+
+    code = data.get("code", "").strip()
+    if not secrets.compare_digest(_hash_code(code), pending["code_hash"]):
+        pending["attempts"] += 1
+        if pending["attempts"] >= EMAIL_CHANGE_MAX_ATTEMPTS:
+            request.session.pop("pending_email_change", None)
+            return JsonResponse({"error": "Too many attempts. Please request a new code."}, status=400)
+        request.session["pending_email_change"] = pending
+        return JsonResponse({"error": "Invalid code. Please try again."}, status=400)
+
+    user = request.user
+    user.email = pending["email"]
+    try:
+        user.save(update_fields=["email"])
+    except IntegrityError:
+        return JsonResponse({"error": "That email is already in use by another account."}, status=400)
+    request.session.pop("pending_email_change", None)
+    return JsonResponse({"ok": True, "email": user.email})
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def sign_out_other_sessions(request):
+    user = request.user
+    if user.has_usable_password():
+        # Rotating the password hash would wipe a real (admin) password
+        return JsonResponse({"error": "Not available for password-based accounts."}, status=400)
+    # Session auth hashes derive from the password field, so a fresh unusable
+    # password invalidates every other session; then re-sign the current one.
+    user.set_unusable_password()
+    user.save(update_fields=["password"])
+    update_session_auth_hash(request, user)
+    return JsonResponse({"ok": True})
+
+
+def _delete_chat_images(user):
+    for msg in ChatMessage.objects.filter(chat__user=user).exclude(image="").exclude(image=None):
+        msg.image.delete(save=False)
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def delete_all_chats(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    if data.get("confirm") != "DELETE":
+        return JsonResponse({"error": "Confirmation text does not match."}, status=400)
+
+    _delete_chat_images(request.user)
+    Chat.objects.filter(user=request.user).delete()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def delete_account(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    user = request.user
+    if data.get("confirm", "").strip().lower() != user.email.lower():
+        return JsonResponse({"error": "Confirmation text does not match."}, status=400)
+
+    _delete_chat_images(user)
+    if user.profile_picture and "default.png" not in str(user.profile_picture):
+        user.profile_picture.delete(save=False)
+    logout(request)
+    user.delete()
+    return JsonResponse({"ok": True})

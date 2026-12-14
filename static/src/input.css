@@ -1518,6 +1518,30 @@ body {
     @apply text-zinc-100;
 }
 
+/* ── Account settings ── */
+.account-btn {
+    @apply px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium text-gray-700
+           hover:bg-gray-50 transition-colors disabled:opacity-60;
+}
+[data-theme="dark"] .account-btn {
+    @apply border-zinc-700 text-zinc-300 hover:bg-zinc-800;
+}
+.danger-card { @apply border-red-200; }
+[data-theme="dark"] .danger-card { @apply border-red-900/60; }
+.danger-btn {
+    @apply px-3 py-1.5 border border-red-300 rounded-lg text-xs font-medium text-red-600
+           hover:bg-red-50 transition-colors;
+}
+[data-theme="dark"] .danger-btn {
+    @apply border-red-900 text-red-400 hover:bg-red-950/40;
+}
+.danger-btn-solid {
+    @apply px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl
+           transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-red-600;
+}
+.account-error { @apply text-red-600; }
+[data-theme="dark"] .settings-card .account-error { @apply text-red-400; }
+
 /* ── Toggle switch ── */
 .toggle-switch {
     @apply relative w-10 h-6 rounded-full bg-gray-200 transition-colors duration-200 shrink-0;

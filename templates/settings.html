@@ -355,14 +355,158 @@
                 </div>
 
                 <!-- ── Account ── -->
-                <div id="panel-account" class="settings-panel hidden">
-                    <div class="flex flex-col items-center justify-center py-20 text-center">
-                        <div class="settings-card w-12 h-12 rounded-2xl flex items-center justify-center mb-4 border">
-                            <svg class="page-text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <div id="panel-account" class="settings-panel hidden space-y-10">
+
+                    <!-- Account info -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Account</h2>
+                            <p class="page-text-muted text-xs">Your sign-in email and account details.</p>
                         </div>
-                        <p class="text-sm font-medium">Account settings coming soon</p>
-                        <p class="page-text-muted text-xs mt-1">Password, linked accounts, and subscription</p>
-                    </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+
+                            <!-- Email row -->
+                            <div class="px-5 py-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                                    <div class="sm:w-40 shrink-0">
+                                        <p class="text-sm font-medium">Email</p>
+                                        <p class="page-text-muted text-xs mt-0.5">Used to sign in</p>
+                                    </div>
+                                    <div class="flex flex-1 items-center justify-between gap-3 min-w-0">
+                                        <span id="account-email" class="text-sm truncate">{{ user.email }}</span>
+                                        <button id="change-email-btn" type="button" class="account-btn shrink-0">Change</button>
+                                    </div>
+                                </div>
+
+                                <!-- Change email flow -->
+                                <div id="email-change-form" class="hidden mt-4 sm:pl-43 space-y-3">
+                                    <div id="email-step-address" class="flex flex-col sm:flex-row gap-2">
+                                        <input id="new-email" type="email" placeholder="New email address" autocomplete="email"
+                                            class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
+                                        <div class="flex gap-2">
+                                            <button id="send-email-code-btn" type="button"
+                                                class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors">Send code</button>
+                                            <button type="button" class="email-change-cancel account-btn">Cancel</button>
+                                        </div>
+                                    </div>
+                                    <div id="email-step-code" class="hidden space-y-2">
+                                        <p class="page-text-muted text-xs">Enter the 6-digit code sent to <strong id="pending-email"></strong>.</p>
+                                        <div class="flex flex-col sm:flex-row gap-2">
+                                            <input id="email-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"
+                                                class="settings-input sm:w-36 px-3 py-2 border rounded-xl text-sm tracking-widest outline-none transition-all">
+                                            <div class="flex gap-2">
+                                                <button id="verify-email-code-btn" type="button"
+                                                    class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors">Verify</button>
+                                                <button type="button" class="email-change-cancel account-btn">Cancel</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p id="email-change-error" class="account-error text-xs hidden"></p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-3 px-5 py-4">
+                                <p class="text-sm font-medium">Signed in with</p>
+                                <span class="page-text-muted text-sm">{{ auth_method_label|default:"—" }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 px-5 py-4">
+                                <p class="text-sm font-medium">Member since</p>
+                                <span class="page-text-muted text-sm">{{ user.date_joined|date:"F j, Y" }}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-3 px-5 py-4">
+                                <p class="text-sm font-medium">Activity</p>
+                                <span id="account-activity" class="page-text-muted text-sm">{{ chat_count }} chat{{ chat_count|pluralize }} · {{ recipe_count }} repl{{ recipe_count|pluralize:"y,ies" }}</span>
+                            </div>
+
+                            <div id="email-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                Email updated
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Sessions -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Sessions</h2>
+                            <p class="page-text-muted text-xs">Manage where you're signed in.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="flex items-center justify-between gap-4 px-5 py-4">
+                                <div>
+                                    <p class="text-sm font-medium">Sign out</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Sign out of Recipe Chef on this device</p>
+                                </div>
+                                <button id="account-logout-btn" type="button" class="account-btn shrink-0">Sign out</button>
+                            </div>
+                            <div class="flex items-center justify-between gap-4 px-5 py-4">
+                                <div>
+                                    <p class="text-sm font-medium">Sign out of other devices</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Ends every session except this one</p>
+                                </div>
+                                <button id="sign-out-others-btn" type="button" class="account-btn shrink-0">Sign out others</button>
+                            </div>
+                            <div id="sessions-msg" class="hidden flex items-center gap-2 px-5 py-2.5 text-xs font-medium"></div>
+                        </div>
+                    </section>
+
+                    <!-- Danger zone -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Danger zone</h2>
+                            <p class="page-text-muted text-xs">These actions are permanent and can't be undone.</p>
+                        </div>
+                        <div class="settings-card danger-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+
+                            <div class="danger-row px-5 py-4" data-confirm="DELETE" data-url="{% url 'delete_all_chats' %}">
+                                <div class="flex items-center justify-between gap-4">
+                                    <div>
+                                        <p class="text-sm font-medium">Delete chat history</p>
+                                        <p class="page-text-muted text-xs mt-0.5">Removes all chats, recipes and uploaded images</p>
+                                    </div>
+                                    <button type="button" class="danger-open danger-btn shrink-0">Delete history</button>
+                                </div>
+                                <div class="danger-confirm hidden mt-4 space-y-2">
+                                    <p class="page-text-muted text-xs">Type <strong>DELETE</strong> to confirm.</p>
+                                    <div class="flex flex-col sm:flex-row gap-2">
+                                        <input type="text" autocomplete="off" class="danger-input settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
+                                        <div class="flex gap-2">
+                                            <button type="button" class="danger-submit danger-btn-solid" disabled>Delete history</button>
+                                            <button type="button" class="danger-cancel account-btn">Cancel</button>
+                                        </div>
+                                    </div>
+                                    <p class="danger-error account-error text-xs hidden"></p>
+                                </div>
+                            </div>
+
+                            <div class="danger-row px-5 py-4" data-confirm="{{ user.email }}" data-url="{% url 'delete_account' %}">
+                                <div class="flex items-center justify-between gap-4">
+                                    <div>
+                                        <p class="text-sm font-medium">Delete account</p>
+                                        <p class="page-text-muted text-xs mt-0.5">Permanently deletes your account and all of its data</p>
+                                    </div>
+                                    <button type="button" class="danger-open danger-btn shrink-0">Delete account</button>
+                                </div>
+                                <div class="danger-confirm hidden mt-4 space-y-2">
+                                    <p class="page-text-muted text-xs">Type your email <strong class="account-confirm-email">{{ user.email }}</strong> to confirm.</p>
+                                    <div class="flex flex-col sm:flex-row gap-2">
+                                        <input type="text" autocomplete="off" class="danger-input settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
+                                        <div class="flex gap-2">
+                                            <button type="button" class="danger-submit danger-btn-solid" disabled>Delete account</button>
+                                            <button type="button" class="danger-cancel account-btn">Cancel</button>
+                                        </div>
+                                    </div>
+                                    <p class="danger-error account-error text-xs hidden"></p>
+                                </div>
+                            </div>
+
+                            <div id="history-deleted-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                Chat history deleted
+                            </div>
+                        </div>
+                    </section>
+
                 </div>
 
             </div>
@@ -578,6 +722,156 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e)
     if (systemCard?.classList.contains("active")) {
         document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light");
     }
+});
+// ── Account ─────────────────────────────────────────────────────
+async function postJSON(url, body = {}) {
+    const res  = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF() },
+        body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+}
+
+function showError(el, message) {
+    el.textContent = message;
+    el.classList.toggle("hidden", !message);
+}
+
+function flash(el, ms = 3000) {
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), ms);
+}
+
+async function withBusy(btn, label, fn) {
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = label;
+    try { return await fn(); }
+    finally { btn.disabled = false; btn.textContent = original; }
+}
+
+// Change email — two steps: send code to the new address, then verify it
+const acctEmailForm      = document.getElementById("email-change-form");
+const acctEmailStepAddr  = document.getElementById("email-step-address");
+const acctEmailStepCode  = document.getElementById("email-step-code");
+const acctEmailError     = document.getElementById("email-change-error");
+
+function resetEmailChange() {
+    acctEmailForm.classList.add("hidden");
+    acctEmailStepAddr.classList.remove("hidden");
+    acctEmailStepCode.classList.add("hidden");
+    document.getElementById("new-email").value  = "";
+    document.getElementById("email-code").value = "";
+    showError(acctEmailError, "");
+}
+
+document.getElementById("change-email-btn")?.addEventListener("click", () => {
+    resetEmailChange();
+    acctEmailForm.classList.remove("hidden");
+    document.getElementById("new-email").focus();
+});
+document.querySelectorAll(".email-change-cancel").forEach((btn) => btn.addEventListener("click", resetEmailChange));
+
+document.getElementById("send-email-code-btn")?.addEventListener("click", (e) => {
+    const email = document.getElementById("new-email").value.trim();
+    withBusy(e.currentTarget, "Sending…", async () => {
+        try {
+            await postJSON("{% url 'request_email_change' %}", { email });
+            document.getElementById("pending-email").textContent = email;
+            acctEmailStepAddr.classList.add("hidden");
+            acctEmailStepCode.classList.remove("hidden");
+            showError(acctEmailError, "");
+            document.getElementById("email-code").focus();
+        } catch (err) { showError(acctEmailError, err.message); }
+    });
+});
+
+document.getElementById("verify-email-code-btn")?.addEventListener("click", (e) => {
+    const code = document.getElementById("email-code").value.trim();
+    withBusy(e.currentTarget, "Verifying…", async () => {
+        try {
+            const data = await postJSON("{% url 'verify_email_change' %}", { code });
+            document.getElementById("account-email").textContent = data.email;
+            // Account deletion confirms against the current email
+            const deleteRow = document.querySelector('.danger-row[data-url="{% url 'delete_account' %}"]');
+            if (deleteRow) {
+                deleteRow.dataset.confirm = data.email;
+                deleteRow.querySelector(".account-confirm-email").textContent = data.email;
+            }
+            resetEmailChange();
+            flash(document.getElementById("email-saved-msg"));
+        } catch (err) { showError(acctEmailError, err.message); }
+    });
+});
+
+// Sessions
+document.getElementById("account-logout-btn")?.addEventListener("click", async () => {
+    await fetch("{% url 'logout' %}", { method: "POST", headers: { "X-CSRFToken": CSRF() } });
+    window.location.href = "/";
+});
+
+document.getElementById("sign-out-others-btn")?.addEventListener("click", (e) => {
+    const msg = document.getElementById("sessions-msg");
+    withBusy(e.currentTarget, "Signing out…", async () => {
+        try {
+            await postJSON("{% url 'sign_out_other_sessions' %}");
+            msg.className = "flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-green-50 text-green-700";
+            msg.textContent = "Signed out of all other devices";
+        } catch (err) {
+            msg.className = "flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-red-50 text-red-700";
+            msg.textContent = err.message;
+        }
+        setTimeout(() => msg.classList.add("hidden"), 3000);
+    });
+});
+
+// Danger zone — each action requires typing a confirmation phrase
+document.querySelectorAll(".danger-row").forEach((row) => {
+    const confirmBox = row.querySelector(".danger-confirm");
+    const openBtn    = row.querySelector(".danger-open");
+    const input      = row.querySelector(".danger-input");
+    const submit     = row.querySelector(".danger-submit");
+    const error      = row.querySelector(".danger-error");
+    const matches    = () => input.value.trim().toLowerCase() === row.dataset.confirm.toLowerCase();
+
+    const close = () => {
+        confirmBox.classList.add("hidden");
+        openBtn.classList.remove("hidden");
+        input.value = ""; submit.disabled = true;
+        showError(error, "");
+    };
+
+    openBtn.addEventListener("click", () => {
+        confirmBox.classList.remove("hidden");
+        openBtn.classList.add("hidden");
+        input.focus();
+    });
+    row.querySelector(".danger-cancel").addEventListener("click", close);
+    input.addEventListener("input", () => { submit.disabled = !matches(); });
+
+    submit.addEventListener("click", async () => {
+        if (!matches()) return;
+        const label = submit.textContent;
+        submit.disabled = true; submit.textContent = "Deleting…";
+        try {
+            await postJSON(row.dataset.url, { confirm: input.value.trim() });
+            if (row.dataset.url === "{% url 'delete_account' %}") {
+                window.location.href = "/";
+                return;
+            }
+            close();
+            document.getElementById("account-activity").textContent = "0 chats · 0 replies";
+            document.querySelectorAll('#sidebar-history [id^="sidebar-section-"]').forEach((el) => el.remove());
+            flash(document.getElementById("history-deleted-msg"));
+        } catch (err) {
+            showError(error, err.message);
+        } finally {
+            submit.textContent = label;
+            submit.disabled = !matches();
+        }
+    });
 });
 </script>
 {% endblock %}

@@ -706,3 +706,146 @@ class SaveNotificationPrefsViewTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
+
+
+# ── Account settings ─────────────────────────────────────────────────────────
+
+class AccountTestMixin:
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(email="account@example.com")
+        self.client.force_login(self.user)
+
+    def _post(self, name, body=None):
+        return self.client.post(reverse(name), data=json.dumps(body or {}), content_type="application/json")
+
+
+class EmailChangeViewTests(AccountTestMixin, TestCase):
+    def _request_code(self, email="new@example.com"):
+        with patch("authentication.views.email_users") as mock_task:
+            response = self._post("request_email_change", {"email": email})
+        code = mock_task.enqueue.call_args.kwargs["otp"] if mock_task.enqueue.called else None
+        return response, code
+
+    def test_change_email_with_valid_code(self):
+        response, code = self._request_code()
+        self.assertEqual(response.status_code, 200)
+        response = self._post("verify_email_change", {"code": code})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["email"], "new@example.com")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "new@example.com")
+
+    def test_code_is_sent_to_new_address(self):
+        with patch("authentication.views.email_users") as mock_task:
+            self._post("request_email_change", {"email": "New@Example.com"})
+        self.assertEqual(mock_task.enqueue.call_args.kwargs["email"], "new@example.com")
+
+    def test_rejects_invalid_email(self):
+        response, _ = self._request_code("not-an-email")
+        self.assertEqual(response.status_code, 400)
+
+    def test_rejects_same_email(self):
+        response, _ = self._request_code("ACCOUNT@example.com")
+        self.assertEqual(response.status_code, 400)
+
+    def test_rejects_email_in_use(self):
+        User.objects.create_user(email="taken@example.com")
+        response, _ = self._request_code("taken@example.com")
+        self.assertEqual(response.status_code, 400)
+
+    def test_wrong_code_does_not_change_email(self):
+        self._request_code()
+        response = self._post("verify_email_change", {"code": "000000x"})
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "account@example.com")
+
+    def test_too_many_attempts_invalidates_code(self):
+        _, code = self._request_code()
+        for _ in range(5):
+            self._post("verify_email_change", {"code": "bad"})
+        response = self._post("verify_email_change", {"code": code})
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "account@example.com")
+
+    def test_expired_code_rejected(self):
+        _, code = self._request_code()
+        session = self.client.session
+        session["pending_email_change"]["expires"] = 0
+        session.save()
+        response = self._post("verify_email_change", {"code": code})
+        self.assertEqual(response.status_code, 400)
+
+    def test_verify_without_request_rejected(self):
+        response = self._post("verify_email_change", {"code": "123456"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_unauthenticated_redirects(self):
+        self.client.logout()
+        response = self._post("request_email_change", {"email": "x@example.com"})
+        self.assertEqual(response.status_code, 302)
+
+
+class SignOutOtherSessionsViewTests(AccountTestMixin, TestCase):
+    def test_other_sessions_signed_out_current_kept(self):
+        other = Client()
+        other.force_login(self.user)
+        response = self._post("sign_out_other_sessions")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(self.client.get(reverse("settings")).wsgi_request.user.is_authenticated)
+        self.assertFalse(other.get(reverse("settings")).wsgi_request.user.is_authenticated)
+
+    def test_password_account_rejected(self):
+        admin = User.objects.create_superuser(email="admin@example.com", password="pass")
+        self.client.force_login(admin)
+        response = self._post("sign_out_other_sessions")
+        self.assertEqual(response.status_code, 400)
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password("pass"))
+
+
+class DeleteAllChatsViewTests(AccountTestMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        from ai_recipe_app.models import Chat
+        self.Chat = Chat
+        Chat.objects.create(user=self.user, title="Mine")
+        Chat.objects.create(user=User.objects.create_user(email="other@example.com"), title="Theirs")
+
+    def test_deletes_only_own_chats(self):
+        response = self._post("delete_all_chats", {"confirm": "DELETE"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.Chat.objects.filter(user=self.user).exists())
+        self.assertEqual(self.Chat.objects.count(), 1)
+
+    def test_requires_confirmation(self):
+        response = self._post("delete_all_chats", {"confirm": "delete"})
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(self.Chat.objects.filter(user=self.user).exists())
+
+
+class DeleteAccountViewTests(AccountTestMixin, TestCase):
+    def test_deletes_account_and_logs_out(self):
+        response = self._post("delete_account", {"confirm": "Account@Example.com"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_requires_matching_email(self):
+        response = self._post("delete_account", {"confirm": "wrong@example.com"})
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+
+class SettingsAccountContextTests(TestCase):
+    def test_verify_otp_records_auth_method(self):
+        user = User.objects.create_user(email="method@example.com")
+        otp = EmailOTP.generate_for_user(user)
+        client = Client()
+        client.post(reverse("verify_otp"), data=json.dumps({"email": user.email, "code": otp.code}),
+                    content_type="application/json")
+        response = client.get(reverse("settings"))
+        self.assertEqual(response.context["auth_method_label"], "Email code")
+        self.assertEqual(response.context["chat_count"], 0)

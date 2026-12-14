@@ -20,4 +20,9 @@ urlpatterns = [
     path("api/notifications/mark-all-read/", views.mark_all_notifications_read, name="mark_all_notifications_read"),
     path("api/update-display-name/", views.update_display_name, name="update_display_name"),
     path("api/save-notification-prefs/", views.save_notification_prefs, name="save_notification_prefs"),
+    path("api/email-change/request/", views.request_email_change, name="request_email_change"),
+    path("api/email-change/verify/",  views.verify_email_change,  name="verify_email_change"),
+    path("api/sign-out-others/",      views.sign_out_other_sessions, name="sign_out_other_sessions"),
+    path("api/delete-all-chats/",     views.delete_all_chats,     name="delete_all_chats"),
+    path("api/delete-account/",       views.delete_account,       name="delete_account"),
 ]
