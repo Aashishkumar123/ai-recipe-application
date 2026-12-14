@@ -2345,7 +2345,6 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
 }
 .recipe-video-card:hover .recipe-video-yt-icon { opacity: 1; }
 
-/* ── Follow-up chips (rendered outside .bot-bubble) ── */
 /* ── Follow-up answer badge ── */
 .followup-badge {
     display: inline-flex;
@@ -2368,85 +2367,6 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
 }
 .followup-answer-body > *:first-child { margin-top: 0; }
 .followup-answer-body > *:last-child  { margin-bottom: 0; }
-
-/* ── Follow-up chips container ── */
-.followup-chips {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    margin-top: 0.75rem;
-    padding: 0.6rem;
-    background: #f9fafb;
-    border: 1px solid #f0f0f2;
-    border-radius: 14px;
-}
-[data-theme="dark"] .followup-chips {
-    background: #18181b;
-    border-color: #27272a;
-}
-.followup-chips-label {
-    font-size: 0.67rem;
-    font-weight: 700;
-    color: #9ca3af;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    padding: 0 0.3rem;
-    margin-bottom: 0.1rem;
-}
-[data-theme="dark"] .followup-chips-label { color: #52525b; }
-
-/* ── Individual chip ── */
-.followup-chip {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    width: 100%;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: #374151;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 9px;
-    padding: 0.5rem 0.75rem;
-    cursor: pointer;
-    text-align: left;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-.followup-chip-icon {
-    font-size: 0.82rem;
-    flex-shrink: 0;
-    opacity: 0.6;
-}
-.followup-chip-text {
-    flex: 1;
-    line-height: 1.4;
-}
-.followup-chip-arrow {
-    flex-shrink: 0;
-    color: #d1d5db;
-    font-size: 0.85rem;
-    transition: transform 0.15s, color 0.15s;
-}
-.followup-chip:hover {
-    background: #fff7ed;
-    border-color: #fed7aa;
-    color: #c2410c;
-}
-.followup-chip:hover .followup-chip-arrow {
-    color: #f97316;
-    transform: translateX(3px);
-}
-[data-theme="dark"] .followup-chip {
-    background: #1c1c1f;
-    border-color: #3f3f46;
-    color: #d1d5db;
-}
-[data-theme="dark"] .followup-chip:hover {
-    background: rgba(249,115,22,0.1);
-    border-color: rgba(249,115,22,0.35);
-    color: #fb923c;
-}
-[data-theme="dark"] .followup-chip:hover .followup-chip-arrow { color: #f97316; }
 
 /* ── Pantry bubble — unified green theme ── */
 .bot-bubble.pantry-bubble h1 {

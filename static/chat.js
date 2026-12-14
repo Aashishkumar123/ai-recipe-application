@@ -628,11 +628,6 @@ function _buildNutritionTable(n) {
         </table>`;
 }
 
-function _buildFollowUpsSection(followUps) {
-    if (!followUps?.length) return "";
-    return `${_h2("💬", "Try asking")}<ul>${followUps.map(q => `<li>${escHtml(q)}</li>`).join("")}</ul>`;
-}
-
 const CHECK_SVG   = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 const CROSS_SVG   = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 
@@ -708,7 +703,6 @@ function buildRecipeHtml(bubble, data) {
         `<button class="cook-now-btn" type="button">🍳 Cook Now — Step by Step</button>`,
         tipsHtml ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>` : "",
         _buildNutritionTable(data.nutrition),
-        _buildFollowUpsSection(data.follow_ups),
     ].filter(Boolean).join("\n");
 
     applyRecipeStyles(bubble);
@@ -745,7 +739,6 @@ function buildPantryHtml(bubble, data) {
         `<button class="cook-now-btn" type="button">🍳 Cook Now — Step by Step</button>`,
         tipsHtml ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>` : "",
         _buildNutritionTable(data.nutrition),
-        _buildFollowUpsSection(data.follow_ups),
     ].filter(Boolean).join("\n");
 
     applyRecipeStyles(bubble);
@@ -787,7 +780,6 @@ function buildMealPlanHtml(bubble, data) {
         `<table><thead><tr>${headRow}</tr></thead><tbody>${bodyRows}</tbody></table>`,
         tipsHtml  ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>`         : "",
         stockHtml ? `${_h2("🛒", "Stock up")}<ul>${stockHtml}</ul>` : "",
-        _buildFollowUpsSection(data.follow_ups),
     ].filter(Boolean).join("\n");
 
     applyRecipeStyles(bubble);
@@ -799,7 +791,6 @@ function buildFollowupHtml(bubble, data) {
             <span class="followup-badge">💬 Follow-up</span>
             <div class="followup-answer-body">${marked.parse(data.answer || "")}</div>
         </div>`,
-        _buildFollowUpsSection(data.follow_ups),
     ].filter(Boolean).join("\n");
     applyRecipeStyles(bubble);
 }
@@ -870,7 +861,6 @@ function applyRecipeStyles(bubble) {
     styleNutritionTable(bubble);
     styleMealPlanTable(bubble);
     animateInstructions(bubble);
-    styleFollowUpSuggestions(bubble);
     injectRecipeImage(bubble);
 }
 
@@ -939,58 +929,6 @@ async function injectYouTubeVideos(bubble) {
     } finally {
         delete bubble.dataset.ytState;
     }
-}
-
-function styleFollowUpSuggestions(bubble) {
-    // Guard: chips already placed immediately after this element (handles both single-bubble and multi-block)
-    if (bubble.nextElementSibling?.classList?.contains("followup-chips")) return;
-    // Also migrate any old chips that are still inside the bubble
-    const oldChips = bubble.querySelector(".followup-chips");
-    if (oldChips) { bubble.insertAdjacentElement("afterend", oldChips); return; }
-
-    let h2 = null;
-    bubble.querySelectorAll("h2").forEach(el => {
-        if (el.textContent.includes("💬")) h2 = el;
-    });
-    if (!h2) return;
-
-    let ul = h2.nextElementSibling;
-    while (ul && ul.tagName !== "UL") ul = ul.nextElementSibling;
-    if (!ul) return;
-
-    const questions = [...ul.querySelectorAll("li")]
-        .map(li => li.textContent.trim())
-        .filter(Boolean);
-    if (!questions.length) return;
-
-    // Hide heading and list inside bubble (keep in DOM so saved HTML preserves them for history reloads)
-    h2.style.display = "none";
-    ul.style.display = "none";
-
-    // Store the recipe name so the click handler can anchor the question to the right dish
-    const recipeName = (bubble.querySelector("h1")?.textContent ?? "")
-        .replace(/\p{Emoji}/gu, "").trim();
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "followup-chips";
-    if (recipeName) wrapper.dataset.recipe = recipeName;
-
-    const label = document.createElement("p");
-    label.className = "followup-chips-label";
-    label.textContent = "You might also ask";
-    wrapper.appendChild(label);
-
-    questions.forEach(q => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "followup-chip";
-        btn.dataset.question = q;
-        btn.innerHTML = `<span class="followup-chip-icon">💬</span><span class="followup-chip-text">${escHtml(q)}</span><span class="followup-chip-arrow">→</span>`;
-        wrapper.appendChild(btn);
-    });
-
-    // Place chips after the bubble, outside it
-    bubble.insertAdjacentElement("afterend", wrapper);
 }
 
 function injectCountryBadge(bubble) {
@@ -1428,18 +1366,6 @@ function appendBotMessage() {
 }
 
 // Bot message copy — delegated
-// Follow-up chip clicks — delegated so history bubbles work too
-messageList?.addEventListener("click", (e) => {
-    const chip = e.target.closest(".followup-chip");
-    if (!chip || abortController) return;
-    const recipe = chip.closest(".followup-chips")?.dataset.recipe;
-    // Anchor question to the specific recipe so multi-recipe sessions don't confuse the LLM
-    const question = chip.dataset.question || chip.querySelector(".followup-chip-text")?.textContent.trim() || chip.textContent.trim();
-    input.value = recipe ? `For the ${recipe}: ${question}` : question;
-    input.dispatchEvent(new Event("input"));
-    form.requestSubmit();
-});
-
 // Meal plan recipe button clicks — generate recipe for selected meal
 messageList?.addEventListener("click", (e) => {
     const btn = e.target.closest(".meal-plan-recipe-btn");
