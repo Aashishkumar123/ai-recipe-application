@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'output.css' %}?v=25">
+    <link rel="stylesheet" href="{% static 'output.css' %}?v=26">
     <style>
         [data-font="inter"]   { font-family: 'Inter',   ui-sans-serif, system-ui, sans-serif; }
         [data-font="lora"]    { font-family: 'Lora',    ui-serif, Georgia, serif; }
@@ -40,7 +40,7 @@
     <div id="notif-dropdown" class="hidden fixed z-[200] w-80 bg-zinc-800 border border-zinc-700/80 rounded-xl shadow-2xl overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-700/60">
             <span class="text-sm font-semibold text-zinc-100">Notifications</span>
-            <button id="notif-mark-all" class="text-xs text-orange-400 hover:text-orange-300 transition-colors">Mark all read</button>
+            <button id="notif-mark-all" class="text-xs text-brand-400 hover:text-brand-300 transition-colors">Mark all read</button>
         </div>
         <div id="notif-list" class="max-h-80 overflow-y-auto">
             <div id="notif-empty" class="flex flex-col items-center gap-2 py-8 px-4">
@@ -83,24 +83,24 @@
     <div id="page-spinner" class="hidden fixed inset-0 z-[200] bg-white/80 backdrop-blur-sm flex items-center justify-center">
         <div class="flex flex-col items-center gap-5">
             <div class="relative w-20 h-20">
-                <svg class="absolute inset-0 text-orange-100" viewBox="0 0 80 80" fill="none">
+                <svg class="absolute inset-0 text-brand-100" viewBox="0 0 80 80" fill="none">
                     <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="6"/>
                 </svg>
-                <svg class="absolute inset-0 text-orange-500 animate-spin" viewBox="0 0 80 80" fill="none" style="animation-duration:0.8s">
+                <svg class="absolute inset-0 text-brand-500 animate-spin" viewBox="0 0 80 80" fill="none" style="animation-duration:0.8s">
                     <circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="6"
                         stroke-linecap="round" stroke-dasharray="60 154"/>
                 </svg>
                 <div class="absolute inset-0 flex items-center justify-center text-2xl select-none">🍳</div>
             </div>
             <div class="flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce" style="animation-delay:0s"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce" style="animation-delay:0.15s"></span>
-                <span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-bounce" style="animation-delay:0.3s"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce" style="animation-delay:0s"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce" style="animation-delay:0.15s"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce" style="animation-delay:0.3s"></span>
             </div>
         </div>
     </div>
 
-    <script src="{% static 'sidebar.js' %}?v=2"></script>
+    <script src="{% static 'sidebar.js' %}?v=3"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -964,12 +964,12 @@ function styleMealPlanTable(bubble) {
 const TOOLTIP_MODE_COLORS = {
     "Pantry":    { bg: "#16a34a", text: "#fff" },
     "Meal Plan": { bg: "#7c3aed", text: "#fff" },
-    "Recipe":    { bg: "#f97316", text: "#fff" },
+    "Recipe":    { bg: "var(--color-brand-500)", text: "#fff" },
 };
 const TOOLTIP_MODE_COLORS_DARK = {
     "Pantry":    { bg: "#15803d", text: "#d1fae5" },
     "Meal Plan": { bg: "#6d28d9", text: "#ede9fe" },
-    "Recipe":    { bg: "#c2410c", text: "#ffedd5" },
+    "Recipe":    { bg: "var(--color-brand-700)", text: "var(--color-brand-100)" },
 };
 
 function _tooltipModeFromBubble(li) {

@@ -5,11 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recipe Chef — AI-Powered Recipe Generator</title>
-    <link rel="stylesheet" href="{% static 'output.css' %}">
+    <link rel="stylesheet" href="{% static 'output.css' %}?v=26">
     <style>
         /* ── Gradient text ── */
         .gradient-text {
-            background: linear-gradient(135deg, #f97316 0%, #ea580c 60%, #c2410c 100%);
+            background: linear-gradient(135deg, var(--color-brand-500) 0%, var(--color-brand-600) 60%, var(--color-brand-700) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
@@ -52,7 +52,7 @@
         }
 
         /* ── Chat bubble in mockup ── */
-        .mock-user { background:#f97316; color:#fff; border-radius:1rem .25rem 1rem 1rem; }
+        .mock-user { background:var(--color-brand-500); color:#fff; border-radius:1rem .25rem 1rem 1rem; }
         .mock-bot  { background:#f9fafb; border:1px solid #f3f4f6; border-radius:.25rem 1rem 1rem 1rem; }
 
         /* ── Feature card hover ── */
@@ -61,7 +61,7 @@
         }
         .feature-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 12px 32px rgba(249,115,22,.12);
+            box-shadow: 0 12px 32px color-mix(in srgb, var(--color-brand-500) 12%, transparent);
         }
 
         /* ── Step connector line ── */
@@ -72,7 +72,7 @@
             left: calc(50% + 40px);
             width: calc(100% - 80px);
             height: 2px;
-            background: linear-gradient(90deg, #fed7aa, #fdba74);
+            background: linear-gradient(90deg, var(--color-brand-200), var(--color-brand-300));
         }
 
         /* ── Streaming cursor for mockup ── */
@@ -80,13 +80,13 @@
         .cursor::after {
             content: '▊';
             animation: blink 1s step-end infinite;
-            color: #f97316;
+            color: var(--color-brand-500);
             font-size: .85em;
         }
 
         /* ── Gradient CTA background ── */
         .cta-bg {
-            background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #fb923c 100%);
+            background: linear-gradient(135deg, var(--color-brand-600) 0%, var(--color-brand-500) 50%, var(--color-brand-400) 100%);
         }
 
         /* ── Scroll snap for mobile steps ── */
@@ -104,7 +104,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14">
         <!-- Logo -->
         <a href="/" class="flex items-center gap-2 shrink-0">
-            <div class="w-7 h-7 bg-orange-500 rounded-lg flex items-center justify-center text-sm leading-none shadow-sm">🍳</div>
+            <div class="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-sm leading-none shadow-sm">🍳</div>
             <span class="font-bold text-sm tracking-tight text-gray-900">Recipe Chef</span>
         </a>
 
@@ -119,14 +119,14 @@
         <div class="flex items-center gap-2">
             {% if user.is_authenticated %}
             <a href="/chat/"
-               class="inline-flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+               class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
                 Open App
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </a>
             {% else %}
             <a href="/chat/" class="hidden sm:inline text-sm text-gray-500 hover:text-gray-900 transition-colors px-3 py-2">Sign in</a>
             <a href="/chat/"
-               class="inline-flex items-center gap-1.5 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
+               class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
                 Start Cooking
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </a>
@@ -156,7 +156,7 @@
     <div class="relative max-w-4xl mx-auto px-4 sm:px-6 py-20 text-center">
 
         <!-- Badge -->
-        <div class="fade-in inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-semibold mb-6 shadow-sm">
+        <div class="fade-in inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-600 text-xs font-semibold mb-6 shadow-sm">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
             Powered by Mistral AI — Large Model
         </div>
@@ -175,7 +175,7 @@
         <!-- CTA buttons -->
         <div class="fade-in delay-3 flex flex-col sm:flex-row items-center justify-center gap-3 mb-14">
             <a href="/chat/"
-               class="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-2xl transition-all shadow-lg hover:shadow-orange-200 hover:-translate-y-0.5">
+               class="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-2xl transition-all shadow-lg hover:shadow-brand-200 hover:-translate-y-0.5">
                 Start Cooking for Free
                 <svg class="group-hover:translate-x-0.5 transition-transform" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </a>
@@ -189,15 +189,15 @@
         <!-- Stats bar -->
         <div class="fade-in delay-4 grid grid-cols-3 gap-4 max-w-lg mx-auto">
             <div class="bg-white/80 border border-gray-100 rounded-2xl px-4 py-3 shadow-sm">
-                <p class="text-2xl font-black text-orange-500">100+</p>
+                <p class="text-2xl font-black text-brand-500">100+</p>
                 <p class="text-xs text-gray-500 mt-0.5">Cuisines</p>
             </div>
             <div class="bg-white/80 border border-gray-100 rounded-2xl px-4 py-3 shadow-sm">
-                <p class="text-2xl font-black text-orange-500">Live</p>
+                <p class="text-2xl font-black text-brand-500">Live</p>
                 <p class="text-xs text-gray-500 mt-0.5">Streaming</p>
             </div>
             <div class="bg-white/80 border border-gray-100 rounded-2xl px-4 py-3 shadow-sm">
-                <p class="text-2xl font-black text-orange-500">Free</p>
+                <p class="text-2xl font-black text-brand-500">Free</p>
                 <p class="text-xs text-gray-500 mt-0.5">To Use</p>
             </div>
         </div>
@@ -212,7 +212,7 @@
     <div class="max-w-6xl mx-auto">
 
         <div class="text-center mb-14">
-            <span class="inline-block text-xs font-semibold text-orange-500 uppercase tracking-widest mb-3">Features</span>
+            <span class="inline-block text-xs font-semibold text-brand-500 uppercase tracking-widest mb-3">Features</span>
             <h2 class="text-3xl sm:text-4xl font-black tracking-tight">Everything you need to cook smarter</h2>
             <p class="text-gray-500 mt-3 max-w-lg mx-auto">From quick weeknight dinners to complex gourmet dishes — Recipe Chef has you covered.</p>
         </div>
@@ -221,41 +221,41 @@
 
             <!-- Card 1 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-                <div class="w-11 h-11 bg-orange-50 rounded-2xl flex items-center justify-center text-xl mb-4">🤖</div>
+                <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">🤖</div>
                 <h3 class="font-bold text-base mb-2">Mistral Large AI</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Powered by Mistral's most capable model for accurate, creative, and detailed recipes every single time.</p>
             </div>
 
             <!-- Card 2 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-                <div class="w-11 h-11 bg-orange-50 rounded-2xl flex items-center justify-center text-xl mb-4">⚡</div>
+                <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">⚡</div>
                 <h3 class="font-bold text-base mb-2">Real-time Streaming</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Watch your recipe appear word by word with live token streaming — no waiting for the full response to load.</p>
             </div>
 
             <!-- Card 3 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-                <div class="w-11 h-11 bg-orange-50 rounded-2xl flex items-center justify-center text-xl mb-4">📝</div>
+                <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">📝</div>
                 <h3 class="font-bold text-base mb-2">Rich Markdown Output</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Recipes are beautifully formatted with headings, ingredient lists, numbered steps, and cooking tips.</p>
             </div>
 
             <!-- Card 4 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-                <div class="w-11 h-11 bg-orange-50 rounded-2xl flex items-center justify-center text-xl mb-4">💬</div>
+                <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">💬</div>
                 <h3 class="font-bold text-base mb-2">Chat History</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Every conversation is saved. Revisit any past recipe instantly — organised by Today, Yesterday, and older.</p>
             </div>
 
             <!-- Card 5 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
-                <div class="w-11 h-11 bg-orange-50 rounded-2xl flex items-center justify-center text-xl mb-4">🌍</div>
+                <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">🌍</div>
                 <h3 class="font-bold text-base mb-2">Multi-language Support</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Get recipes in English, Hindi, Spanish, French, or Japanese. Cook in the language you're most comfortable with.</p>
             </div>
 
             <!-- Card 6 -->
-            <div class="feature-card bg-gradient-to-br from-orange-500 to-orange-600 rounded-3xl p-6 shadow-sm text-white">
+            <div class="feature-card bg-gradient-to-br from-brand-500 to-brand-600 rounded-3xl p-6 shadow-sm text-white">
                 <div class="w-11 h-11 bg-white/20 rounded-2xl flex items-center justify-center text-xl mb-4">🎨</div>
                 <h3 class="font-bold text-base mb-2">Light & Dark Mode</h3>
                 <p class="text-sm text-white/80 leading-relaxed">Switch between light, dark, or system theme. Cook comfortably at any hour without straining your eyes.</p>
@@ -273,7 +273,7 @@
     <div class="max-w-5xl mx-auto">
 
         <div class="text-center mb-16">
-            <span class="inline-block text-xs font-semibold text-orange-500 uppercase tracking-widest mb-3">How it works</span>
+            <span class="inline-block text-xs font-semibold text-brand-500 uppercase tracking-widest mb-3">How it works</span>
             <h2 class="text-3xl sm:text-4xl font-black tracking-tight">From craving to recipe in 3 steps</h2>
         </div>
 
@@ -282,8 +282,8 @@
             <!-- Step 1 -->
             <div class="relative flex flex-col items-center text-center">
                 <div class="relative w-16 h-16 mb-5">
-                    <div class="w-16 h-16 bg-orange-100 rounded-2xl flex items-center justify-center text-2xl">🍽️</div>
-                    <span class="absolute -top-2 -right-2 w-6 h-6 bg-orange-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">1</span>
+                    <div class="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center text-2xl">🍽️</div>
+                    <span class="absolute -top-2 -right-2 w-6 h-6 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">1</span>
                 </div>
                 <h3 class="font-bold text-base mb-2">Type a dish name</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Enter any dish — "Butter Chicken", "Tiramisu", "Pad Thai" — or just describe a craving.</p>
@@ -291,7 +291,7 @@
 
             <!-- Connector -->
             <div class="hidden sm:flex items-center justify-center -mt-8">
-                <svg width="80" height="24" viewBox="0 0 80 24" fill="none" class="text-orange-200">
+                <svg width="80" height="24" viewBox="0 0 80 24" fill="none" class="text-brand-200">
                     <path d="M0 12 Q20 4 40 12 Q60 20 80 12" stroke="currentColor" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
                     <path d="M72 8 L80 12 L72 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 </svg>
@@ -300,8 +300,8 @@
             <!-- Step 2 -->
             <div class="relative flex flex-col items-center text-center">
                 <div class="relative w-16 h-16 mb-5">
-                    <div class="w-16 h-16 bg-orange-100 rounded-2xl flex items-center justify-center text-2xl">🤖</div>
-                    <span class="absolute -top-2 -right-2 w-6 h-6 bg-orange-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">2</span>
+                    <div class="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center text-2xl">🤖</div>
+                    <span class="absolute -top-2 -right-2 w-6 h-6 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">2</span>
                 </div>
                 <h3 class="font-bold text-base mb-2">AI generates your recipe</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Mistral AI streams a complete recipe live — ingredients, steps, tips, serving suggestions.</p>
@@ -309,7 +309,7 @@
 
             <!-- Connector -->
             <div class="hidden sm:flex items-center justify-center -mt-8">
-                <svg width="80" height="24" viewBox="0 0 80 24" fill="none" class="text-orange-200">
+                <svg width="80" height="24" viewBox="0 0 80 24" fill="none" class="text-brand-200">
                     <path d="M0 12 Q20 4 40 12 Q60 20 80 12" stroke="currentColor" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
                     <path d="M72 8 L80 12 L72 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 </svg>
@@ -318,8 +318,8 @@
             <!-- Step 3 -->
             <div class="relative flex flex-col items-center text-center">
                 <div class="relative w-16 h-16 mb-5">
-                    <div class="w-16 h-16 bg-orange-100 rounded-2xl flex items-center justify-center text-2xl">🍳</div>
-                    <span class="absolute -top-2 -right-2 w-6 h-6 bg-orange-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">3</span>
+                    <div class="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center text-2xl">🍳</div>
+                    <span class="absolute -top-2 -right-2 w-6 h-6 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">3</span>
                 </div>
                 <h3 class="font-bold text-base mb-2">Cook and enjoy!</h3>
                 <p class="text-sm text-gray-500 leading-relaxed">Follow the beautifully formatted recipe and impress everyone at the table. Save it to your history anytime.</p>
@@ -337,7 +337,7 @@
     <div class="max-w-5xl mx-auto">
 
         <div class="text-center mb-12">
-            <span class="inline-block text-xs font-semibold text-orange-400 uppercase tracking-widest mb-3">Live Preview</span>
+            <span class="inline-block text-xs font-semibold text-brand-400 uppercase tracking-widest mb-3">Live Preview</span>
             <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">See it in action</h2>
             <p class="text-zinc-400 mt-3 max-w-md mx-auto text-sm">A real conversation with Recipe Chef — streaming recipe generation right in the browser.</p>
         </div>
@@ -361,7 +361,7 @@
                 <!-- Sidebar strip -->
                 <div class="hidden sm:flex w-48 bg-zinc-950 border-r border-zinc-800/60 flex-col p-3 gap-2 shrink-0">
                     <div class="flex items-center gap-2 px-1 py-1 mb-1">
-                        <div class="w-6 h-6 bg-orange-500 rounded-md flex items-center justify-center text-xs">🍳</div>
+                        <div class="w-6 h-6 bg-brand-500 rounded-md flex items-center justify-center text-xs">🍳</div>
                         <span class="text-white text-xs font-semibold">Recipe Chef</span>
                     </div>
                     <div class="text-zinc-600 text-[9px] font-semibold uppercase tracking-widest px-2 pt-1">Today</div>
@@ -382,7 +382,7 @@
                     <!-- Top bar -->
                     <div class="flex items-center justify-between px-4 py-2.5 border-b border-zinc-800/60 shrink-0">
                         <span class="text-zinc-200 text-xs font-semibold">Recipe Chef</span>
-                        <span class="text-[10px] bg-orange-900/40 text-orange-400 px-2 py-0.5 rounded-full font-medium">mistral-large</span>
+                        <span class="text-[10px] bg-brand-900/40 text-brand-400 px-2 py-0.5 rounded-full font-medium">mistral-large</span>
                     </div>
 
                     <!-- Messages -->
@@ -418,7 +418,7 @@
                                         <li>Grill or pan-fry until lightly charred...</li>
                                     </ol>
                                 </div>
-                                <p class="text-orange-500 text-[10px] font-medium cursor">Generating</p>
+                                <p class="text-brand-500 text-[10px] font-medium cursor">Generating</p>
                             </div>
                         </div>
 
@@ -428,7 +428,7 @@
                     <div class="px-3 pb-3 shrink-0">
                         <div class="flex items-center gap-2 bg-zinc-800 border border-zinc-700/80 rounded-xl px-3 py-2">
                             <span class="text-zinc-600 text-xs flex-1">Ask for a recipe...</span>
-                            <div class="w-6 h-6 bg-orange-500 rounded-lg flex items-center justify-center shrink-0">
+                            <div class="w-6 h-6 bg-brand-500 rounded-lg flex items-center justify-center shrink-0">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
                             </div>
                         </div>
@@ -448,18 +448,18 @@
     <div class="max-w-5xl mx-auto text-center">
         <p class="text-sm text-gray-400 mb-8 font-medium">Works with cuisines from around the world</p>
         <div class="flex flex-wrap justify-center gap-3">
-                    <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇮🇳 Indian</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇯🇵 Japanese</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇮🇹 Italian</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇲🇽 Mexican</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇹🇭 Thai</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇫🇷 French</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇨🇳 Chinese</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇬🇷 Greek</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇱🇧 Lebanese</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇪🇸 Spanish</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇺🇸 American</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600 transition-colors cursor-default">🇰🇷 Korean</span>
+                    <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇮🇳 Indian</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇯🇵 Japanese</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇮🇹 Italian</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇲🇽 Mexican</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇹🇭 Thai</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇫🇷 French</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇨🇳 Chinese</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇬🇷 Greek</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇱🇧 Lebanese</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇪🇸 Spanish</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇺🇸 American</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇰🇷 Korean</span>
         </div>
     </div>
 </section>
@@ -474,11 +474,11 @@
         <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
             Ready to start cooking?
         </h2>
-        <p class="text-orange-100 mb-8 max-w-md mx-auto leading-relaxed">
+        <p class="text-brand-100 mb-8 max-w-md mx-auto leading-relaxed">
             Join thousands of home cooks using Recipe Chef to discover new dishes every day. It's completely free.
         </p>
         <a href="/chat/"
-           class="inline-flex items-center gap-2 px-8 py-4 bg-white text-orange-600 font-bold rounded-2xl hover:bg-orange-50 transition-all shadow-lg hover:-translate-y-0.5 text-sm">
+           class="inline-flex items-center gap-2 px-8 py-4 bg-white text-brand-600 font-bold rounded-2xl hover:bg-brand-50 transition-all shadow-lg hover:-translate-y-0.5 text-sm">
             Open Recipe Chef
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </a>
@@ -492,12 +492,12 @@
 <footer class="bg-gray-950 text-zinc-500 py-10 px-4 sm:px-6">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2">
-            <div class="w-6 h-6 bg-orange-500 rounded-md flex items-center justify-center text-xs">🍳</div>
+            <div class="w-6 h-6 bg-brand-500 rounded-md flex items-center justify-center text-xs">🍳</div>
             <span class="text-zinc-300 font-semibold text-sm">Recipe Chef</span>
         </div>
         <p class="text-xs text-center">
             Built with ❤️ using Django &amp; Mistral AI ·
-            <a href="/chat/" class="hover:text-orange-400 transition-colors">Open App</a>
+            <a href="/chat/" class="hover:text-brand-400 transition-colors">Open App</a>
         </p>
         <p class="text-xs">© 2026 Recipe Chef. All rights reserved.</p>
     </div>

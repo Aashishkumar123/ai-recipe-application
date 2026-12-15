@@ -45,7 +45,7 @@
         <div id="chat-title-wrap" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-0 max-w-[40vw] md:max-w-xs{% if not chat_obj %} invisible{% endif %}">
             <div class="flex items-center gap-1">
                 <span id="chat-title-display"
-                      class="text-sm font-medium truncate cursor-pointer hover:text-orange-500 transition-colors"
+                      class="text-sm font-medium truncate cursor-pointer hover:text-brand-500 transition-colors"
                       title="Click to rename">{{ chat_obj.title|default:"" }}</span>
                 <span id="chat-title-pencil" class="shrink-0 opacity-40 hover:opacity-100 cursor-pointer transition-opacity">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -54,7 +54,7 @@
                     </svg>
                 </span>
                 <input id="chat-title-input" type="text" maxlength="255"
-                       class="hidden text-sm font-medium bg-transparent border-b border-orange-400 outline-none w-40 md:w-56 truncate"/>
+                       class="hidden text-sm font-medium bg-transparent border-b border-brand-400 outline-none w-40 md:w-56 truncate"/>
             </div>
             <div id="msg-nav-container">
                 <button id="msg-count-badge" class="msg-count-badge{% if not chat_history %} hidden{% endif %}" aria-haspopup="true" aria-expanded="false">
@@ -65,7 +65,7 @@
         </div>
 
         <div class="flex items-center gap-1">
-            <button id="header-new-chat-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-orange-50 text-orange-600 [data-theme=dark]:hover:bg-zinc-800{% if not chat_obj %} hidden{% endif %}" title="New chat">
+            <button id="header-new-chat-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-brand-50 text-brand-600 [data-theme=dark]:hover:bg-zinc-800{% if not chat_obj %} hidden{% endif %}" title="New chat">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                 </svg>
@@ -111,9 +111,9 @@
 
             <!-- Animated icon -->
             <div class="relative flex items-center justify-center mb-5 md:mb-7">
-                <span class="ring-pulse absolute w-20 h-20 rounded-full bg-orange-400 block"></span>
-                <span class="ring-pulse absolute w-20 h-20 rounded-full bg-orange-300 block" style="animation-delay:0.65s;"></span>
-                <div class="relative w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-md z-10">
+                <span class="ring-pulse absolute w-20 h-20 rounded-full bg-brand-400 block"></span>
+                <span class="ring-pulse absolute w-20 h-20 rounded-full bg-brand-300 block" style="animation-delay:0.65s;"></span>
+                <div class="relative w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-brand-50 to-brand-100 border border-brand-200 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-md z-10">
                     <span class="pan-wobble">🍳</span>
                 </div>
             </div>
@@ -302,7 +302,7 @@
                     </svg>
                 </button>
                 <button type="submit" id="send-btn"
-                    class="shrink-0 w-8 h-8 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-xl flex items-center justify-center transition-colors">
+                    class="shrink-0 w-8 h-8 bg-brand-500 hover:bg-brand-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-xl flex items-center justify-center transition-colors">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/>
                     </svg>
@@ -355,8 +355,8 @@
         <!-- Header -->
         <div class="flex items-center justify-between mb-5">
             <div class="flex items-center gap-2">
-                <div class="w-7 h-7 bg-orange-100 rounded-lg flex items-center justify-center shrink-0">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <div class="w-7 h-7 bg-brand-100 rounded-lg flex items-center justify-center shrink-0">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="text-brand-500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
                         <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
                     </svg>
@@ -383,7 +383,7 @@
                 <button id="share-keep-private-btn" class="share-btn-secondary flex-1 px-4 py-2.5 text-xs font-medium rounded-xl transition-colors">
                     Keep Private
                 </button>
-                <button id="share-make-public-btn" class="flex-1 px-4 py-2.5 text-xs font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                <button id="share-make-public-btn" class="flex-1 px-4 py-2.5 text-xs font-semibold text-white bg-brand-500 hover:bg-brand-600 rounded-xl transition-colors flex items-center justify-center gap-1.5">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
                         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
@@ -408,7 +408,7 @@
                 <div class="share-link-box flex-1 min-w-0 px-3 py-2.5 rounded-xl border">
                     <p id="share-public-url" class="share-link-text text-xs truncate select-all font-mono"></p>
                 </div>
-                <button id="share-copy-btn" class="shrink-0 px-3.5 py-2.5 text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-colors">
+                <button id="share-copy-btn" class="shrink-0 px-3.5 py-2.5 text-xs font-semibold bg-brand-500 hover:bg-brand-600 text-white rounded-xl transition-colors">
                     Copy
                 </button>
             </div>
@@ -425,7 +425,7 @@
 
         <!-- Loading overlay -->
         <div id="share-loading" class="share-loading-overlay hidden absolute inset-0 rounded-2xl flex items-center justify-center">
-            <svg class="animate-spin text-orange-500" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="animate-spin text-brand-500" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
             </svg>
         </div>
@@ -437,7 +437,7 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script>window.TODOIST_CONNECTED = {{ todoist_connected|yesno:"true,false" }};</script>
-<script src="{% static 'chat.js' %}?v=17"></script>
+<script src="{% static 'chat.js' %}?v=18"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

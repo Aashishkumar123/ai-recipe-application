@@ -89,13 +89,13 @@
                                     <div class="relative group shrink-0">
                                         {% if user.is_authenticated and user.profile_picture %}
                                         <img id="avatar-preview" src="{{ user.profile_picture.url }}"
-                                            class="w-12 h-12 rounded-full object-cover ring-2 ring-orange-200" alt="Profile photo">
+                                            class="w-12 h-12 rounded-full object-cover ring-2 ring-brand-200" alt="Profile photo">
                                         {% else %}
                                         <div id="avatar-preview-initials"
-                                            class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-2xl font-bold select-none ring-2 ring-orange-200">
+                                            class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-2xl font-bold select-none ring-2 ring-brand-200">
                                             {% if user.is_authenticated %}{{ user.get_short_name|first|upper }}{% else %}?{% endif %}
                                         </div>
-                                        <img id="avatar-preview" src="" class="hidden w-16 h-16 rounded-full object-cover ring-2 ring-orange-200" alt="Profile photo">
+                                        <img id="avatar-preview" src="" class="hidden w-16 h-16 rounded-full object-cover ring-2 ring-brand-200" alt="Profile photo">
                                         {% endif %}
                                         <!-- Overlay -->
                                         <label for="avatar-input"
@@ -130,7 +130,7 @@
                                         maxlength="150"
                                         class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                     <button id="save-name-btn"
-                                        class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">
+                                        class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">
                                         Save
                                     </button>
                                 </div>
@@ -246,7 +246,7 @@
                                 <p id="prefs-saved-msg" class="text-xs text-green-600 font-medium hidden">✓ Preferences saved</p>
                                 <span></span>
                                 <button id="save-prefs-btn"
-                                    class="px-5 py-2 bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold rounded-xl transition-colors">
+                                    class="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl transition-colors">
                                     Save Preferences
                                 </button>
                             </div>
@@ -277,12 +277,12 @@
                                             <div class="flex-1 bg-white p-2 space-y-1.5">
                                                 <div class="h-1.5 rounded-sm bg-gray-200 w-4/5"></div>
                                                 <div class="h-1.5 rounded-sm bg-gray-200 w-3/5"></div>
-                                                <div class="h-3 rounded-sm bg-orange-100 mt-1 w-full"></div>
+                                                <div class="h-3 rounded-sm bg-brand-100 mt-1 w-full"></div>
                                             </div>
                                         </div>
                                         <div class="flex items-center justify-between px-3 py-2">
                                             <span class="text-xs font-medium">Light</span>
-                                            <svg class="theme-check {% if theme != 'light' %}hidden{% endif %} text-orange-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                            <svg class="theme-check {% if theme != 'light' %}hidden{% endif %} text-brand-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </div>
                                     </button>
 
@@ -299,7 +299,7 @@
                                         </div>
                                         <div class="flex items-center justify-between px-3 py-2">
                                             <span class="text-xs font-medium">Dark</span>
-                                            <svg class="theme-check {% if theme != 'dark' %}hidden{% endif %} text-orange-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                            <svg class="theme-check {% if theme != 'dark' %}hidden{% endif %} text-brand-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </div>
                                     </button>
 
@@ -321,7 +321,7 @@
                                         </div>
                                         <div class="flex items-center justify-between px-3 py-2">
                                             <span class="text-xs font-medium">System</span>
-                                            <svg class="theme-check {% if theme != 'system' %}hidden{% endif %} text-orange-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                            <svg class="theme-check {% if theme != 'system' %}hidden{% endif %} text-brand-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </div>
                                     </button>
 
@@ -451,7 +451,7 @@
                                     <p class="text-sm font-medium">Meal plan calendar feed</p>
                                     <p class="page-text-muted text-xs mt-0.5">Each meal plan day appears as an all-day event. New plans show up automatically.</p>
                                 </div>
-                                <button id="calendar-enable-btn" type="button" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Turn on</button>
+                                <button id="calendar-enable-btn" type="button" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Turn on</button>
                             </div>
                             <div id="calendar-on" class="px-5 py-4 space-y-3 {% if not calendar_urls %}hidden{% endif %}">
                                 <div>
@@ -489,7 +489,7 @@
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input id="todoist-token" type="password" autocomplete="off" placeholder="Todoist API token"
                                         class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
-                                    <button id="todoist-connect-btn" type="button" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Connect</button>
+                                    <button id="todoist-connect-btn" type="button" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Connect</button>
                                 </div>
                                 <p id="todoist-error" class="account-error text-xs hidden"></p>
                             </div>
@@ -518,7 +518,7 @@
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input id="webhook-url" type="url" placeholder="https://hooks.zapier.com/…" value="{{ integrations.webhook_url }}"
                                         class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
-                                    <button id="webhook-save-btn" type="button" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Save</button>
+                                    <button id="webhook-save-btn" type="button" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Save</button>
                                 </div>
                                 <p id="webhook-error" class="account-error text-xs hidden"></p>
                             </div>
@@ -609,7 +609,7 @@
                                             class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                         <div class="flex gap-2">
                                             <button id="send-email-code-btn" type="button"
-                                                class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors">Send code</button>
+                                                class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">Send code</button>
                                             <button type="button" class="email-change-cancel account-btn">Cancel</button>
                                         </div>
                                     </div>
@@ -620,7 +620,7 @@
                                                 class="settings-input sm:w-36 px-3 py-2 border rounded-xl text-sm tracking-widest outline-none transition-all">
                                             <div class="flex gap-2">
                                                 <button id="verify-email-code-btn" type="button"
-                                                    class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors">Verify</button>
+                                                    class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">Verify</button>
                                                 <button type="button" class="email-change-cancel account-btn">Cancel</button>
                                             </div>
                                         </div>

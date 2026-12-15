@@ -240,7 +240,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeChatMenu();
 });
 
-const pinSvg = `<svg class="shrink-0 ml-2.5 text-orange-500/50" width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>`;
+const pinSvg = `<svg class="shrink-0 ml-2.5 text-brand-500/50" width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>`;
 
 function showSidebarToast(msg) {
     const toast = document.createElement("div");
@@ -283,7 +283,7 @@ document.getElementById("chat-menu-pin")?.addEventListener("click", async () => 
             pinnedSection = document.createElement("div");
             pinnedSection.id = "sidebar-section-pinned";
             pinnedSection.innerHTML =
-                `<p class="text-orange-500/70 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1 flex items-center gap-1.5">` +
+                `<p class="text-brand-500/70 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1 flex items-center gap-1.5">` +
                 `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>Pinned</p>` +
                 `<div id="sidebar-list-pinned" class="space-y-0.5"></div>`;
             const history = document.getElementById("sidebar-history");
@@ -292,7 +292,7 @@ document.getElementById("chat-menu-pin")?.addEventListener("click", async () => 
 
         // Clone item, add pin indicator, move to pinned list
         const clone = item.cloneNode(true);
-        clone.classList.add("border", "border-orange-500/10");
+        clone.classList.add("border", "border-brand-500/10");
         // Add small pin icon before the link
         const link = clone.querySelector("a");
         if (link && !clone.querySelector(".pin-dot")) {
@@ -335,7 +335,7 @@ document.getElementById("chat-menu-rename")?.addEventListener("click", () => {
     const input = document.createElement("input");
     input.type  = "text";
     input.value = savedTitle;
-    input.className = "flex-1 min-w-0 px-3 py-1.5 text-xs bg-zinc-700 text-zinc-100 rounded-md outline-none border border-zinc-500 focus:border-orange-500";
+    input.className = "flex-1 min-w-0 px-3 py-1.5 text-xs bg-zinc-700 text-zinc-100 rounded-md outline-none border border-zinc-500 focus:border-brand-500";
 
     link.replaceWith(input);
     input.focus();
