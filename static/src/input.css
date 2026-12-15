@@ -2853,6 +2853,19 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     transform: translateY(-1px);
 }
 .cook-now-btn:active { transform: translateY(0); box-shadow: none; }
+/* Compact variant inside the Instructions heading — sits after the heading's divider line */
+.bot-bubble h2::after { order: 1; }
+.bot-bubble h2 .cook-now-btn {
+    order: 2;
+    flex-shrink: 0;
+    margin: 0 0 0 0.25rem;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: nowrap;
+}
 [data-theme="dark"] .cook-now-btn {
     background: color-mix(in srgb, var(--color-brand-500) 8%, transparent);
     color: var(--color-brand-400);

@@ -858,6 +858,7 @@ function applyRecipeStyles(bubble) {
     injectCountryBadge(bubble);
     injectUnitToggle(bubble);
     injectTodoistButtons(bubble);
+    placeCookNowButtons(bubble);
     stylePantryIngredients(bubble);
     styleNutritionTable(bubble);
     styleMealPlanTable(bubble);
@@ -1234,6 +1235,17 @@ async function injectRecipeImage(bubble) {
     } finally {
         delete bubble.dataset.imgState;
     }
+}
+
+// Move each Cook Now button into its recipe's Instructions heading (right end of the row)
+function placeCookNowButtons(bubble) {
+    bubble.querySelectorAll(".cook-now-btn").forEach((btn) => {
+        if (btn.closest("h2")) return;
+        const scope = btn.closest(".recipe-block") || btn.closest(".bot-bubble") || bubble;
+        const heading = [...scope.querySelectorAll("h2")].find((h2) =>
+            h2.textContent.includes("👨") || h2.textContent.toLowerCase().includes("instruction"));
+        if (heading) heading.appendChild(btn);
+    });
 }
 
 // ── Todoist shopping list ──

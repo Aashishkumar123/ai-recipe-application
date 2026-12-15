@@ -26,6 +26,9 @@ def html_to_text(raw: str) -> str:
         '', text, flags=re.DOTALL | re.IGNORECASE,
     )
 
+    # UI buttons (Cook Now, Send to Todoist) carry no recipe content
+    text = re.sub(r'<button[^>]*>.*?</button>', '', text, flags=re.DOTALL | re.IGNORECASE)
+
     # ── Headings ──────────────────────────────────────────────────────────
     text = re.sub(r'<h1[^>]*>(.*?)</h1>', r'\n# \1\n',   text, flags=re.DOTALL | re.IGNORECASE)
     text = re.sub(r'<h2[^>]*>(.*?)</h2>', r'\n## \1\n',  text, flags=re.DOTALL | re.IGNORECASE)
