@@ -16,6 +16,9 @@
     let openMenuId = null;
     let confirmDeleteId = null;
     let creating = false;
+    let aisles = [];             // [{key, label, emoji}] in store order, from the API
+    let movingItemId = null;     // item whose "move to aisle" chips are showing
+    const sortRequested = new Set();   // lists already sent for AI aisle sorting this session
 
     // ── Utilities ──────────────────────────────────────────────
     function readJSON(key, fallback) {
@@ -56,6 +59,7 @@
         if (!loading) {
             loading = api("").then((data) => {
                 lists = data.lists;
+                aisles = data.aisles || [];
                 loaded = true;
                 return lists;
             }).finally(() => { loading = null; });
@@ -109,17 +113,40 @@
         dots:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>',
         check:   '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
         x:       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        move:    '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
     };
 
-    function renderItem(item) {
+    function renderItem(item, { canMove = false } = {}) {
         const isEditing = editing?.type === "item" && editing.id === item.id;
+        const moving = canMove && movingItemId === item.id;
         return `<li class="sl-item${item.checked ? " is-checked" : ""}" data-item-id="${item.id}">
             <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="Mark ${esc(item.text)} as bought">${ICONS.check}</button>
             ${isEditing
                 ? `<input class="sl-input sl-item-edit" value="${esc(item.text)}" maxlength="300">`
                 : `<span class="sl-text" title="Click to edit">${esc(item.text)}</span>`}
+            ${canMove ? `<button type="button" class="sl-icon-btn sl-item-move${moving ? " is-active" : ""}" aria-label="Move to another aisle" aria-expanded="${moving}">${ICONS.move}</button>` : ""}
             <button type="button" class="sl-icon-btn sl-item-delete" aria-label="Delete item">${ICONS.x}</button>
-        </li>`;
+        </li>
+        ${moving ? `<li class="sl-move-row" data-item-id="${item.id}">${aisles.map((a) =>
+            `<button type="button" class="sl-aisle-chip${a.key === item.aisle ? " is-current" : ""}" data-aisle="${a.key}" title="${esc(a.label)}">${a.emoji}<span>${esc(a.label)}</span></button>`
+        ).join("")}</li>` : ""}`;
+    }
+
+    // Aisle view: unchecked items grouped in store order, ticked items in an "In cart" section
+    function renderGrouped(list) {
+        // Items without an aisle are waiting for the AI (a failed sort moves them to "other" locally)
+        const pending = list.items.filter((i) => !i.checked && !i.aisle);
+        const groups = aisles.map((a) => ({
+            ...a,
+            items: list.items.filter((i) => !i.checked && i.aisle === a.key),
+        })).filter((g) => g.items.length);
+        const inCart = list.items.filter((i) => i.checked);
+        const section = (title, items, extraClass = "") => `<li class="sl-group-title${extraClass}">${title}</li>${items.map((i) => renderItem(i, { canMove: true })).join("")}`;
+        return `<ul class="sl-items is-grouped">
+            ${groups.map((g) => section(`<span>${g.emoji}</span>${esc(g.label)}`, g.items)).join("")}
+            ${pending.length ? section(`<span class="sl-spinner"></span>Sorting into aisles…`, pending, " is-pending") : ""}
+            ${inCart.length ? section(`<span>✓</span>In cart`, inCart, " is-done") : ""}
+        </ul>`;
     }
 
     function renderList(list) {
@@ -138,12 +165,17 @@
             </div>
             ${menuOpen ? `<div class="sl-menu">
                 <button type="button" data-action="rename">Rename</button>
+                <button type="button" data-action="aisles">${list.group_by_aisle ? "Show as added" : "Group by aisle"}</button>
                 <button type="button" data-action="copy">Copy as text</button>
                 <button type="button" data-action="clear"${done ? "" : " disabled"}>Clear checked (${done})</button>
                 <button type="button" data-action="delete" class="sl-danger">${confirmDeleteId === list.id ? "Click again to delete" : "Delete list"}</button>
             </div>` : ""}
             ${isOpen ? `<div class="sl-body">
-                ${list.items.length ? `<ul class="sl-items">${list.items.map(renderItem).join("")}</ul>` : `<p class="sl-muted sl-empty-items">No items yet.</p>`}
+                ${!list.items.length
+                    ? `<p class="sl-muted sl-empty-items">No items yet.</p>`
+                    : list.group_by_aisle
+                        ? renderGrouped(list)
+                        : `<ul class="sl-items">${list.items.map((i) => renderItem(i)).join("")}</ul>`}
                 <form class="sl-add-form">
                     <input class="sl-input sl-add-input" placeholder="Add an item…" maxlength="300" aria-label="Add an item">
                 </form>
@@ -171,6 +203,26 @@
             if (input) { input.focus(); input.select(); }
         }
         if (keepAddFocus) panel.querySelector(`.sl-card[data-list-id="${keepAddFocus}"] .sl-add-input`)?.focus();
+        sortPendingAisles();
+    }
+
+    // Items the keyword classifier couldn't place get sorted by one AI call per list, only in aisle view
+    function sortPendingAisles() {
+        lists.forEach((list) => {
+            if (!list.group_by_aisle || !expanded.has(list.id)) return;
+            if (!list.items.some((i) => !i.checked && !i.aisle)) { sortRequested.delete(list.id); return; }
+            if (sortRequested.has(list.id)) return;
+            sortRequested.add(list.id);
+            api(`${list.id}/sort-aisles/`, {}).then((data) => {
+                upsert(data.list);
+                sortRequested.delete(list.id);
+                render();
+            }).catch(() => {
+                // Show them under "Other" rather than retrying on every render (the server keeps them unsorted)
+                list.items.forEach((i) => { if (!i.aisle) i.aisle = "other"; });
+                render();
+            });
+        });
     }
 
     // ── Mutations ──────────────────────────────────────────────
@@ -196,7 +248,16 @@
     }
 
     function listAsText(list) {
-        return [list.name, ...list.items.map((i) => `${i.checked ? "[x]" : "[ ]"} ${i.text}`)].join("\n");
+        const line = (i) => `${i.checked ? "[x]" : "[ ]"} ${i.text}`;
+        if (!list.group_by_aisle) return [list.name, ...list.items.map(line)].join("\n");
+        const lines = [list.name];
+        aisles.forEach((a) => {
+            const items = list.items.filter((i) => !i.checked && (i.aisle || "other") === a.key);
+            if (items.length) lines.push("", `${a.emoji} ${a.label}`, ...items.map(line));
+        });
+        const done = list.items.filter((i) => i.checked);
+        if (done.length) lines.push("", "✓ In cart", ...done.map(line));
+        return lines.join("\n");
     }
 
     function commitItemEdit(input) {
@@ -245,6 +306,12 @@
         if (action) {
             if (action === "rename") {
                 openMenuId = null; editing = { type: "list", id: listId }; render();
+            } else if (action === "aisles") {
+                openMenuId = null;
+                list.group_by_aisle = !list.group_by_aisle;   // optimistic
+                expanded.add(listId); saveExpanded();
+                render();
+                mutate(`${listId}/update/`, { group_by_aisle: list.group_by_aisle }).catch(() => {});
             } else if (action === "copy") {
                 openMenuId = null; render();
                 navigator.clipboard?.writeText(listAsText(list)).then(() => toast("List copied"), () => toast("Couldn't copy"));
@@ -264,6 +331,19 @@
             return;
         }
 
+        const chip = target.closest(".sl-aisle-chip");
+        if (chip) {
+            const itemId = Number(chip.closest(".sl-move-row").dataset.itemId);
+            const item = list.items.find((i) => i.id === itemId);
+            movingItemId = null;
+            if (item && item.aisle !== chip.dataset.aisle) {
+                item.aisle = chip.dataset.aisle;   // optimistic
+                mutate(`items/${itemId}/update/`, { aisle: chip.dataset.aisle }).catch(() => {});
+            }
+            render();
+            return;
+        }
+
         const itemEl = target.closest(".sl-item");
         if (!itemEl) return;
         const itemId = Number(itemEl.dataset.itemId);
@@ -273,6 +353,9 @@
             item.checked = !item.checked;   // optimistic
             render();
             mutate(`items/${itemId}/update/`, { checked: item.checked }).catch(() => {});
+        } else if (target.closest(".sl-item-move")) {
+            movingItemId = movingItemId === itemId ? null : itemId;
+            render();
         } else if (target.closest(".sl-item-delete")) {
             list.items = list.items.filter((i) => i.id !== itemId);
             render();

@@ -8,8 +8,9 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
+from .aisles import AISLES, aisle_options, classify
 from .models import ShoppingItem, ShoppingList
-from .services import ShoppingListError, clean_meal_plan, meal_plan_shopping_items
+from .services import ShoppingListError, classify_aisles, clean_meal_plan, meal_plan_shopping_items
 
 MAX_NAME = 100
 MAX_ITEM = 300
@@ -62,7 +63,7 @@ def _add_items(shopping_list, texts) -> tuple[int, int]:
         if text.lower() in existing:
             continue
         existing.add(text.lower())
-        new.append(ShoppingItem(shopping_list=shopping_list, text=text, position=start + len(new)))
+        new.append(ShoppingItem(shopping_list=shopping_list, text=text, aisle=classify(text), position=start + len(new)))
     ShoppingItem.objects.bulk_create(new)
     shopping_list.save(update_fields=["updated_at"])
     return len(new), len(texts) - len(new)
@@ -77,7 +78,7 @@ def _list_response(shopping_list, **extra):
 @require_http_methods(["GET"])
 def lists(request):
     qs = ShoppingList.objects.filter(user=request.user).prefetch_related("items")
-    return JsonResponse({"lists": [sl.to_dict() for sl in qs]})
+    return JsonResponse({"lists": [sl.to_dict() for sl in qs], "aisles": aisle_options()})
 
 
 @json_post
@@ -91,14 +92,38 @@ def create_list(request, data):
 
 
 @json_post
-def rename_list(request, data, list_id):
+def update_list(request, data, list_id):
+    """Rename a list and/or switch its aisle view."""
     shopping_list = _get_list(request, list_id)
-    name = _clean_name(data.get("name"))
-    if not name:
-        return JsonResponse({"error": "Name can't be empty."}, status=400)
-    shopping_list.name = name
-    shopping_list.save(update_fields=["name", "updated_at"])
+    fields = []
+    if "name" in data:
+        name = _clean_name(data.get("name"))
+        if not name:
+            return JsonResponse({"error": "Name can't be empty."}, status=400)
+        shopping_list.name = name
+        fields.append("name")
+    if "group_by_aisle" in data:
+        shopping_list.group_by_aisle = bool(data["group_by_aisle"])
+        fields.append("group_by_aisle")
+    if fields:
+        shopping_list.save(update_fields=[*fields, "updated_at"])
     return _list_response(shopping_list)
+
+
+@json_post
+def sort_aisles(request, data, list_id):
+    """Sort the list's not-yet-placed items into aisles with one LLM call."""
+    shopping_list = _get_list(request, list_id)
+    pending = list(shopping_list.items.filter(aisle=""))
+    if pending:
+        try:
+            aisles = classify_aisles([item.text for item in pending])
+        except ShoppingListError as exc:
+            return JsonResponse({"error": str(exc)}, status=502)
+        for item, aisle in zip(pending, aisles):
+            item.aisle = aisle
+        ShoppingItem.objects.bulk_update(pending, ["aisle"])
+    return _list_response(shopping_list, sorted=len(pending))
 
 
 @json_post
@@ -135,6 +160,14 @@ def update_item(request, data, item_id):
             return JsonResponse({"error": "Item can't be empty."}, status=400)
         item.text = text
         fields.append("text")
+        if "aisle" not in data:
+            item.aisle = classify(text)   # re-sort after an edit; "" lets the AI place it
+            fields.append("aisle")
+    if "aisle" in data:
+        if data["aisle"] not in AISLES:
+            return JsonResponse({"error": "Unknown aisle."}, status=400)
+        item.aisle = data["aisle"]
+        fields.append("aisle")
     if "checked" in data:
         item.checked = bool(data["checked"])
         fields.append("checked")

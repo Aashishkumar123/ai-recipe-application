@@ -200,3 +200,84 @@ class MealPlanItemsTests(ShoppingTestCase):
     def test_requires_login(self, mock_llm):
         self.client.logout()
         self.assertEqual(self._post("shopping_meal_plan_items", PLAN).status_code, 302)
+
+
+class AisleClassifierTests(TestCase):
+    def test_keyword_cases(self):
+        from .aisles import classify
+        cases = {
+            "3 onions": "produce", "500 g chicken thighs": "meat", "400 ml coconut milk": "pantry",
+            "1 L chicken stock": "pantry", "2 bell peppers": "produce", "1 tsp black pepper": "spices",
+            "Frozen spinach": "frozen", "2 cans chickpeas": "pantry", "6 eggs": "dairy", "eggplant": "produce",
+            "200 g egg noodles": "pantry", "Sourdough bread": "bakery", "2 tbsp lime juice": "produce",
+            "1 bottle red wine": "drinks", "Kitchen roll": "household", "Cherries": "produce",
+            "1 tsp ground coriander": "spices", "Can of tuna": "pantry", "Tuna steak": "meat",
+        }
+        for text, aisle in cases.items():
+            self.assertEqual(classify(text), aisle, text)
+
+    def test_unknown_left_for_ai(self):
+        from .aisles import classify
+        self.assertEqual(classify("Cebolla"), "")
+
+
+class AisleViewTests(ShoppingTestCase):
+    def test_items_get_aisles_on_add(self):
+        data = self._post("shopping_create_list", {"name": "Shop", "items": ["3 onions", "Cebolla"]}).json()
+        self.assertEqual([(i["text"], i["aisle"]) for i in data["list"]["items"]], [("3 onions", "produce"), ("Cebolla", "")])
+
+    def test_get_includes_aisle_options_in_store_order(self):
+        aisles = self.client.get(reverse("shopping_lists")).json()["aisles"]
+        self.assertEqual(aisles[0]["key"], "produce")
+        self.assertEqual(aisles[-1]["key"], "other")
+
+    def test_toggle_group_by_aisle(self):
+        sl = self._make_list()
+        data = self._post("shopping_update_list", {"group_by_aisle": True}, list_id=sl.id).json()
+        self.assertTrue(data["list"]["group_by_aisle"])
+        sl.refresh_from_db()
+        self.assertEqual(sl.name, "Groceries")
+
+    def test_move_item_to_aisle(self):
+        sl = self._make_list(items=["Milk"])
+        item = sl.items.get()
+        data = self._post("shopping_update_item", {"aisle": "drinks"}, item_id=item.id).json()
+        self.assertEqual(data["list"]["items"][0]["aisle"], "drinks")
+        self.assertEqual(self._post("shopping_update_item", {"aisle": "garage"}, item_id=item.id).status_code, 400)
+
+    def test_editing_text_reclassifies(self):
+        sl = self._make_list()
+        self._post("shopping_add_items", {"items": ["Milk"]}, list_id=sl.id)
+        item = sl.items.get()
+        data = self._post("shopping_update_item", {"text": "Frozen peas"}, item_id=item.id).json()
+        self.assertEqual(data["list"]["items"][0]["aisle"], "frozen")
+
+    @patch("ai_recipe_app.chat.llm")
+    def test_sort_aisles_sends_only_unplaced_items(self, mock_llm):
+        invoke = mock_llm.__or__.return_value.invoke
+        invoke.return_value = '{"aisles": ["produce", "nonsense"]}'
+        sl = self._make_list()
+        self._post("shopping_add_items", {"items": ["3 onions", "Cebolla", "Tamarindo"]}, list_id=sl.id)
+        data = self._post("shopping_sort_aisles", list_id=sl.id).json()
+        prompt = invoke.call_args.args[0][0].content
+        self.assertIn("0. Cebolla", prompt)
+        self.assertIn("1. Tamarindo", prompt)
+        self.assertNotIn("onions", prompt)
+        self.assertEqual(data["sorted"], 2)
+        aisles = {i["text"]: i["aisle"] for i in data["list"]["items"]}
+        self.assertEqual(aisles, {"3 onions": "produce", "Cebolla": "produce", "Tamarindo": "other"})
+
+    @patch("ai_recipe_app.chat.llm")
+    def test_sort_aisles_noop_when_all_placed(self, mock_llm):
+        sl = self._make_list()
+        self._post("shopping_add_items", {"items": ["3 onions"]}, list_id=sl.id)
+        self.assertEqual(self._post("shopping_sort_aisles", list_id=sl.id).json()["sorted"], 0)
+        mock_llm.__or__.return_value.invoke.assert_not_called()
+
+    @patch("ai_recipe_app.chat.llm")
+    def test_sort_aisles_failure(self, mock_llm):
+        mock_llm.__or__.return_value.invoke.side_effect = RuntimeError("boom")
+        sl = self._make_list()
+        self._post("shopping_add_items", {"items": ["Cebolla"]}, list_id=sl.id)
+        self.assertEqual(self._post("shopping_sort_aisles", list_id=sl.id).status_code, 502)
+        self.assertEqual(sl.items.get().aisle, "")

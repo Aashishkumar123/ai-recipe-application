@@ -1653,6 +1653,27 @@ body {
 .sl-item .sl-item-delete { @apply opacity-0 focus:opacity-100 transition-opacity; }
 .sl-item:hover .sl-item-delete { @apply opacity-100; }
 .sl-empty-items { @apply px-1 py-1.5; }
+
+/* Aisle view */
+.sl-group-title {
+    @apply flex items-center gap-1.5 px-1 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500;
+}
+.sl-items.is-grouped > .sl-group-title:first-child { @apply pt-1; }
+.sl-group-title.is-pending { @apply text-zinc-400 normal-case tracking-normal; }
+.sl-group-title.is-done { @apply text-zinc-600; }
+.sl-spinner {
+    @apply w-2.5 h-2.5 rounded-full border-2 border-zinc-500 border-r-transparent;
+    animation: spin 0.7s linear infinite;
+}
+.sl-item .sl-item-move { @apply opacity-0 focus:opacity-100 transition-opacity; }
+.sl-item:hover .sl-item-move, .sl-item .sl-item-move.is-active { @apply opacity-100; }
+.sl-item .sl-item-move.is-active { @apply text-brand-400 bg-zinc-700; }
+.sl-move-row { @apply flex flex-wrap gap-1 px-1 pb-1.5 pt-0.5; }
+.sl-aisle-chip {
+    @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] text-zinc-300
+           bg-zinc-800 border border-zinc-700 hover:border-brand-500/60 hover:text-white;
+}
+.sl-aisle-chip.is-current { @apply border-brand-500 text-white bg-brand-500/15; }
 .sl-add-form { @apply mt-1.5 px-1; }
 
 /* "Add to shopping list" picker (on the page, follows the theme) */
@@ -3280,6 +3301,7 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     .chat-msg .group-hover\:opacity-100,
     .chat-item .group-hover\:opacity-100,
     .sl-head .sl-menu-btn,
+    .sl-item .sl-item-move,
     .sl-item .sl-item-delete { opacity: 1 !important; }
 }
 

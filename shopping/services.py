@@ -1,8 +1,10 @@
 from langchain_core.messages import HumanMessage
 from loguru import logger
 
-from ai_recipe_app.prompt import MEAL_PLAN_SHOPPING_PROMPT
+from ai_recipe_app.prompt import AISLE_CLASSIFY_PROMPT, MEAL_PLAN_SHOPPING_PROMPT
 from integrations.services import parse_bot_json
+
+from .aisles import AISLES
 
 MEALS = ("breakfast", "lunch", "dinner")
 MAX_DAYS = 14
@@ -59,3 +61,23 @@ def meal_plan_shopping_items(title: str, days: list[dict], servings: int, langua
         raise ShoppingListError("Couldn't build the shopping list. Please try again.")
     cleaned = [" ".join(str(i).split())[:300] for i in items if str(i).strip()]
     return cleaned[:MAX_ITEMS]
+
+
+def classify_aisles(texts: list[str]) -> list[str]:
+    """Sort items the keyword classifier couldn't place, in one LLM call. Returns an aisle key per item."""
+    from ai_recipe_app.chat import llm, _parser
+
+    numbered = "\n".join(f"{i}. {t}" for i, t in enumerate(texts))
+    prompt = AISLE_CLASSIFY_PROMPT.substitute(
+        aisles=", ".join(k for k in AISLES if k != "other"), items=numbered,
+    )
+    try:
+        raw = (llm | _parser).invoke([HumanMessage(content=prompt)])
+    except Exception as exc:
+        logger.exception("aisle classification failed | items={}", len(texts))
+        raise ShoppingListError("Couldn't sort the items into aisles.") from exc
+    data = parse_bot_json(raw) or {}
+    answers = data.get("aisles") if isinstance(data.get("aisles"), list) else []
+    # Anything missing or not a known aisle goes to "other" so it isn't retried forever
+    return [a if i < len(answers) and (a := str(answers[i]).strip().lower()) in AISLES else "other"
+            for i in range(len(texts))]
