@@ -2872,6 +2872,67 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     margin: 0.375rem 0 0.5rem;
 }
 .ing-toolbar .unit-toggle-wrap { margin: 0; }
+
+/* Servings scaler: "− 2 servings +" pill at the start of the ingredients toolbar */
+.servings-scaler {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.125rem;
+    border: 1px solid var(--color-brand-200);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-brand-500) 6%, transparent);
+    transition: border-color 0.15s ease;
+}
+.servings-scaler.is-scaled { border-color: var(--color-brand-400); }
+.servings-btn {
+    width: 1.5rem;
+    height: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-brand-700);
+    transition: background 0.15s ease;
+}
+.servings-btn:hover:not(:disabled) { background: var(--color-brand-100); }
+.servings-btn:disabled { opacity: 0.35; cursor: default; }
+.servings-val {
+    min-width: 1.1rem;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-brand-800);
+}
+.servings-label { font-size: 0.7rem; font-weight: 500; color: var(--color-brand-700); margin-right: 0.15rem; }
+.recipe-meta-item-val.is-scaled { color: var(--color-brand-600); }
+
+[data-theme="dark"] .servings-scaler {
+    border-color: color-mix(in srgb, var(--color-brand-500) 30%, transparent);
+    background: color-mix(in srgb, var(--color-brand-500) 8%, transparent);
+}
+[data-theme="dark"] .servings-scaler.is-scaled { border-color: color-mix(in srgb, var(--color-brand-500) 60%, transparent); }
+[data-theme="dark"] .servings-btn { color: var(--color-brand-300); }
+[data-theme="dark"] .servings-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-brand-500) 18%, transparent); }
+[data-theme="dark"] .servings-val { color: var(--color-brand-200); }
+[data-theme="dark"] .servings-label { color: var(--color-brand-300); }
+[data-theme="dark"] .recipe-meta-item-val.is-scaled { color: var(--color-brand-400); }
+
+/* Pantry recipes use the green theme */
+.bot-bubble.pantry-bubble .servings-scaler { border-color: rgba(22,163,74,0.22); background: rgba(22,163,74,0.06); }
+.bot-bubble.pantry-bubble .servings-scaler.is-scaled { border-color: rgba(22,163,74,0.5); }
+.bot-bubble.pantry-bubble .servings-btn,
+.bot-bubble.pantry-bubble .servings-label { color: #166534; }
+.bot-bubble.pantry-bubble .servings-val { color: #14532d; }
+.bot-bubble.pantry-bubble .servings-btn:hover:not(:disabled) { background: #dcfce7; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .servings-btn,
+[data-theme="dark"] .bot-bubble.pantry-bubble .servings-label { color: #86efac; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .servings-val { color: #bbf7d0; }
+[data-theme="dark"] .bot-bubble.pantry-bubble .servings-btn:hover:not(:disabled) { background: rgba(22,163,74,0.18); }
 .ing-toolbar-actions {
     display: flex;
     flex-wrap: wrap;

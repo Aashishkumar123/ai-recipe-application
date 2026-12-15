@@ -403,6 +403,8 @@ function parseFraction(str) {
     };
     str = str.trim();
     if (UNICODE_FRACS[str]) return UNICODE_FRACS[str];
+    const wholeUnicode = str.match(/^(\d+)\s*([¼½¾⅓⅔⅛⅜⅝⅞])$/);
+    if (wholeUnicode) return parseInt(wholeUnicode[1]) + UNICODE_FRACS[wholeUnicode[2]];
     const mixed = str.match(/^(\d+)\s+(\d+)\/(\d+)$/);
     if (mixed) return parseInt(mixed[1]) + parseInt(mixed[2]) / parseInt(mixed[3]);
     const simple = str.match(/^(\d+)\/(\d+)$/);
@@ -476,16 +478,102 @@ function _applyUnitPref(ingTable, toggleWrap, pref) {
     toggleWrap.querySelectorAll(".unit-toggle-btn").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.unit === pref);
     });
+    ingredientState(ingTable).pref = pref;
+    renderIngredientQuantities(ingTable);
+}
 
-    ingTable.querySelectorAll("tr.ing-row").forEach((tr) => {
-        if (!tr.dataset.origText || tr.dataset.unitChanged === "0") return;
-        const qtyCell = tr.querySelector(".ing-qty");
-        if (!qtyCell) return;
-        if (pref === "metric") {
-            qtyCell.textContent = `${tr.dataset.metricQty} ${tr.dataset.metricUnit}${tr.dataset.origSuffix}`;
-        } else {
-            qtyCell.textContent = `${tr.dataset.imperialQty} ${tr.dataset.imperialUnit}${tr.dataset.origSuffix}`;
+// ── Ingredient quantities: unit system + servings scale ──
+// Per-table state lives in memory (not data-* attributes) so it never leaks into saved HTML
+const _ingredientStates = new WeakMap();
+function ingredientState(ingTable) {
+    if (!_ingredientStates.has(ingTable)) _ingredientStates.set(ingTable, { pref: null, scale: 1 });
+    return _ingredientStates.get(ingTable);
+}
+
+// Leading amount of a quantity cell: "2", "1/2", "1 1/2", "1½", "0.5", "½", optionally a range "2-3"
+const QTY_NUM = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\d*[.,]?\d+|[¼½¾⅓⅔⅛⅜⅝⅞])`;
+const QTY_LEAD_RE = new RegExp(`^(${QTY_NUM})(?:\\s*[-–]\\s*(${QTY_NUM}))?`);
+
+function displayQuantity(tr, pref, scale) {
+    const original = tr.dataset.origText;
+    // Rows the unit toggle parsed: scale the amount, then express it in the chosen unit system
+    if (tr.dataset.origUnit) {
+        const amount = String(parseFraction(tr.dataset.origQty) * scale);
+        if (pref && tr.dataset.unitChanged === "1") {
+            const converted = convertQtyUnit(amount, tr.dataset.origUnit, pref);
+            if (converted.changed) return `${converted.qty} ${converted.unit}${tr.dataset.origSuffix}`;
         }
+        if (scale === 1) return original;
+        return `${formatQuantity(parseFloat(amount))} ${tr.dataset.origUnit}${tr.dataset.origSuffix}`;
+    }
+    // Unit-less amounts ("2" eggs, "1-2" chillies); "to taste" / "a pinch" stay as they are
+    if (scale === 1) return original;
+    const m = original.match(QTY_LEAD_RE);
+    if (!m) return original;
+    const scaled = (s) => formatQuantity(parseFraction(s) * scale);
+    return (m[2] ? `${scaled(m[1])}–${scaled(m[2])}` : scaled(m[1])) + original.slice(m[0].length);
+}
+
+function renderIngredientQuantities(ingTable) {
+    const { pref, scale } = ingredientState(ingTable);
+    ingTable.querySelectorAll("tr.ing-row").forEach((tr) => {
+        const qtyCell = tr.querySelector(".ing-qty");
+        if (qtyCell && tr.dataset.origText !== undefined) qtyCell.textContent = displayQuantity(tr, pref, scale);
+    });
+}
+
+// "− 2 servings +" control: rescales the ingredient amounts and the Serves chip
+const MAX_SERVINGS = 50;
+const _scaledTables = new WeakSet();
+
+function injectServingsScaler(bubble) {
+    bubble.querySelectorAll(".ing-table-wrap").forEach((wrap) => {
+        const ingTable = wrap.querySelector(".ing-table");
+        if (!ingTable || _scaledTables.has(ingTable)) return;
+        const scope = wrap.closest(".recipe-block") || wrap.closest(".bot-bubble") || bubble;
+        const servesVal = [...scope.querySelectorAll(".recipe-meta-item")]
+            .find((item) => item.querySelector(".recipe-meta-item-key")?.textContent.trim().toLowerCase() === "serves")
+            ?.querySelector(".recipe-meta-item-val");
+        if (!servesVal) return;
+        servesVal.dataset.baseServes ??= servesVal.textContent.trim();
+        const base = parseInt(servesVal.dataset.baseServes, 10);
+        if (!base) return;
+        _scaledTables.add(ingTable);
+
+        // Remember every row's original text so scaling always starts from the recipe's amounts
+        ingTable.querySelectorAll("tr.ing-row").forEach((tr) => {
+            const qtyCell = tr.querySelector(".ing-qty");
+            if (qtyCell && tr.dataset.origText === undefined) tr.dataset.origText = qtyCell.textContent.trim();
+        });
+
+        const scaler = document.createElement("div");
+        scaler.className = "servings-scaler";
+        scaler.setAttribute("role", "group");
+        scaler.setAttribute("aria-label", "Servings");
+        scaler.innerHTML = `<button type="button" class="servings-btn" data-step="-1" aria-label="Fewer servings">−</button>
+            <span class="servings-val" aria-live="polite">${base}</span><span class="servings-label">${base === 1 ? "serving" : "servings"}</span>
+            <button type="button" class="servings-btn" data-step="1" aria-label="More servings">+</button>`;
+
+        let servings = base;
+        const update = () => {
+            ingredientState(ingTable).scale = servings / base;
+            renderIngredientQuantities(ingTable);
+            scaler.querySelector(".servings-val").textContent = servings;
+            scaler.querySelector(".servings-label").textContent = servings === 1 ? "serving" : "servings";
+            scaler.querySelector('[data-step="-1"]').disabled = servings <= 1;
+            scaler.querySelector('[data-step="1"]').disabled = servings >= MAX_SERVINGS;
+            scaler.classList.toggle("is-scaled", servings !== base);
+            servesVal.textContent = servings === base ? servesVal.dataset.baseServes : String(servings);
+            servesVal.classList.toggle("is-scaled", servings !== base);
+        };
+        scaler.addEventListener("click", (e) => {
+            const btn = e.target.closest(".servings-btn");
+            if (!btn) return;
+            servings = Math.min(MAX_SERVINGS, Math.max(1, servings + Number(btn.dataset.step)));
+            update();
+        });
+        update();
+        wrap.insertAdjacentElement("beforebegin", scaler);
     });
 }
 
@@ -857,6 +945,7 @@ function applyRecipeStyles(bubble) {
     });
     injectCountryBadge(bubble);
     injectUnitToggle(bubble);
+    injectServingsScaler(bubble);
     injectIngredientToolbar(bubble);
     placeCookNowButtons(bubble);
     stylePantryIngredients(bubble);
@@ -1152,8 +1241,13 @@ function stylePantryIngredients(bubble) {
 function bubbleHtmlForSave(bubble) {
     const clone = bubble.cloneNode(true);
     clone.querySelectorAll(
-        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .todoist-btn, .ing-toolbar"
+        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar"
     ).forEach(el => el.remove());
+    // Servings scaler: save the recipe's own serving count, not the scaled one
+    clone.querySelectorAll("[data-base-serves]").forEach((el) => {
+        el.textContent = el.dataset.baseServes;
+        el.classList.remove("is-scaled");
+    });
     // New table format: restore qty cell to original text before saving
     clone.querySelectorAll("tr[data-orig-text]").forEach((tr) => {
         const qtyCell = tr.querySelector(".ing-qty");
@@ -1262,13 +1356,21 @@ function placeCookNowButtons(bubble) {
 // ── Ingredient toolbar: unit toggle + shopping list / Todoist buttons ──
 // Toolbar row above each ingredients table; stripped before saving so history HTML stays clean
 function injectIngredientToolbar(bubble) {
-    if (!window.USER_AUTHENTICATED && !window.TODOIST_CONNECTED) return;
     bubble.querySelectorAll(".ing-table-wrap").forEach((table) => {
         if (table.previousElementSibling?.classList.contains("ing-toolbar")) return;
+        // Controls already placed right above the table: servings scaler and/or unit toggle
+        const controls = [];
+        let el = table.previousElementSibling;
+        while (el && (el.classList.contains("servings-scaler") || el.classList.contains("unit-toggle-wrap"))) {
+            controls.push(el);
+            el = el.previousElementSibling;
+        }
+        if (!controls.length && !window.USER_AUTHENTICATED && !window.TODOIST_CONNECTED) return;
         const toolbar = document.createElement("div");
         toolbar.className = "ing-toolbar";
-        const toggle = table.previousElementSibling;
-        if (toggle?.classList.contains("unit-toggle-wrap")) toolbar.appendChild(toggle);
+        const scaler = controls.find((c) => c.classList.contains("servings-scaler"));
+        const toggle = controls.find((c) => c.classList.contains("unit-toggle-wrap"));
+        [scaler, toggle].filter(Boolean).forEach((c) => toolbar.appendChild(c));
         const actions = document.createElement("div");
         actions.className = "ing-toolbar-actions";
         if (window.USER_AUTHENTICATED) {
@@ -1285,7 +1387,7 @@ function injectIngredientToolbar(bubble) {
             todoistBtn.textContent = "Send to Todoist";
             actions.appendChild(todoistBtn);
         }
-        toolbar.appendChild(actions);
+        if (actions.children.length) toolbar.appendChild(actions);
         table.insertAdjacentElement("beforebegin", toolbar);
     });
 }
