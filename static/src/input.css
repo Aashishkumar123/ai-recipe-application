@@ -1024,17 +1024,6 @@ body {
 }
 
 /* ── Ingredient list — horizontal scroll on mobile ── */
-@media (max-width: 640px) {
-    .bot-bubble ul li {
-        overflow-x: auto;
-        white-space: nowrap;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        align-items: center;
-    }
-    .bot-bubble ul li::-webkit-scrollbar { display: none; }
-}
-
 /* ── Ingredient links ── */
 .bot-bubble ul li a {
     color: var(--color-brand-700);
@@ -2958,6 +2947,8 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     transform: translateY(-1px);
 }
 .cook-now-btn:active { transform: translateY(0); box-shadow: none; }
+/* "— Step by Step" is its own flex item (hidden on phones); pull it in to a normal word space */
+.cook-now-btn .cook-now-extra { margin-left: -0.2rem; }
 /* Compact variant inside the Instructions heading — sits after the heading's divider line */
 .bot-bubble h2::after { order: 1; }
 .bot-bubble h2 .cook-now-btn {
@@ -3182,3 +3173,83 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     border-color: transparent;
 }
 .cook-nav-btn.cook-nav-next:hover:not(:disabled) { background: var(--color-brand-600); }
+
+
+/* ══════════════════════════════════════════════════════════════
+   Mobile & touch
+   ══════════════════════════════════════════════════════════════ */
+
+/* Touch screens have no hover: show controls that are otherwise revealed on hover */
+@media (hover: none) {
+    .chat-msg .group-hover\:opacity-100,
+    .chat-item .group-hover\:opacity-100,
+    .sl-head .sl-menu-btn,
+    .sl-item .sl-item-delete { opacity: 1 !important; }
+}
+
+/* iOS Safari zooms into any focused field under 16px */
+@media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    textarea,
+    select { font-size: 16px !important; }
+}
+
+@media (max-width: 639px) {
+    /* More width for replies: drop the bot avatar and tighten the card */
+    .chat-msg .bot-avatar { display: none; }
+    .bot-bubble { padding: 0.875rem 0.875rem 0.75rem; }
+
+    /* Decorative floating food emoji overlap the text on small screens */
+    .chat-floater, .floater { display: none; }
+
+    /* Recipe stats row: fit all chips instead of scrolling sideways */
+    .recipe-meta-item { min-width: 0; padding: 0.55rem 0.3rem; }
+    .recipe-meta-item-val { font-size: 0.75rem; }
+    .recipe-meta-item-key { white-space: normal; font-size: 0.55rem; letter-spacing: 0.05em; }
+
+    /* Ingredients table: fit the card, let long names / prep notes wrap */
+    .ing-table { min-width: 0; font-size: 0.8rem; }
+    .ing-th, .ing-td { padding: 0.45rem 0.5rem; }
+    .ing-th-qty { width: auto; }
+    .ing-th-prep { width: 30%; }
+    .ing-toolbar-actions { margin-left: 0; }
+    .ing-toolbar { justify-content: space-between; }
+
+    /* Cook Now in the Instructions heading: short label */
+    .bot-bubble h2 .cook-now-extra { display: none; }
+
+    /* Meal plan: one card per day instead of a wide table */
+    .meal-plan-table { min-width: 0; }
+    .meal-plan-table thead { display: none; }
+    .meal-plan-table,
+    .meal-plan-table tbody,
+    .meal-plan-table tr,
+    .meal-plan-table td { display: block; width: 100%; }
+    .meal-plan-table tbody tr { padding: 0.25rem 0 0.5rem; }
+    .meal-plan-table tbody tr:last-child td { border-radius: 0 !important; }
+    .meal-plan-table td:first-child {
+        min-width: 0;
+        text-align: left;
+        border-right: none;
+        background: none;
+        padding: 0.6rem 0.875rem 0.3rem;
+    }
+    .meal-plan-table td + td,
+    .meal-plan-table td + td + td,
+    .meal-plan-table td + td + td + td {
+        position: relative;
+        border-left: none;
+        padding: 0.3rem 0.875rem 0.3rem 5.75rem;
+    }
+    .meal-plan-table td + td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0.875rem;
+        top: 0.45rem;
+        font-size: 0.58rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #8b5cf6;
+    }
+}

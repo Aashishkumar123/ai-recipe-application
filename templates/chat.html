@@ -42,10 +42,10 @@
         </div>
 
         <!-- Centre: current chat title (editable) + message count -->
-        <div id="chat-title-wrap" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-0 max-w-[40vw] md:max-w-xs{% if not chat_obj %} invisible{% endif %}">
-            <div class="flex items-center gap-1">
+        <div id="chat-title-wrap" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-0 max-w-[34vw] sm:max-w-[40vw] md:max-w-xs{% if not chat_obj %} invisible{% endif %}">
+            <div class="flex items-center gap-1 max-w-full min-w-0">
                 <span id="chat-title-display"
-                      class="text-sm font-medium truncate cursor-pointer hover:text-brand-500 transition-colors"
+                      class="min-w-0 text-sm font-medium truncate cursor-pointer hover:text-brand-500 transition-colors"
                       title="Click to rename">{{ chat_obj.title|default:"" }}</span>
                 <span id="chat-title-pencil" class="shrink-0 opacity-40 hover:opacity-100 cursor-pointer transition-opacity">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -440,7 +440,7 @@
 window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
-<script src="{% static 'chat.js' %}?v=21"></script>
+<script src="{% static 'chat.js' %}?v=22"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

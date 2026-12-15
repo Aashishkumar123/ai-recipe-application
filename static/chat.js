@@ -700,7 +700,7 @@ function buildRecipeHtml(bubble, data) {
         data.description ? `<p>${escHtml(data.description)}</p>` : "",
         `${_h2("🧂", "Ingredients")}${_buildIngredients(data.ingredients, false)}`,
         `${_h2("👨‍🍳", "Instructions")}<ol>${(data.steps || []).map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>`,
-        `<button class="cook-now-btn" type="button">🍳 Cook Now — Step by Step</button>`,
+        `<button class="cook-now-btn" type="button">🍳 Cook Now<span class="cook-now-extra">— Step by Step</span></button>`,
         tipsHtml ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>` : "",
         _buildNutritionTable(data.nutrition),
     ].filter(Boolean).join("\n");
@@ -736,7 +736,7 @@ function buildPantryHtml(bubble, data) {
         `${_h2("🧂", "Ingredients")}${_buildIngredients(data.ingredients, true)}`,
         missingHtml ? `${_h2("🛒", "Shopping needed")}<ul>${missingHtml}</ul>` : "",
         `${_h2("👨‍🍳", "Instructions")}<ol>${(data.steps || []).map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>`,
-        `<button class="cook-now-btn" type="button">🍳 Cook Now — Step by Step</button>`,
+        `<button class="cook-now-btn" type="button">🍳 Cook Now<span class="cook-now-extra">— Step by Step</span></button>`,
         tipsHtml ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>` : "",
         _buildNutritionTable(data.nutrition),
     ].filter(Boolean).join("\n");
@@ -951,9 +951,14 @@ function styleMealPlanTable(bubble) {
     const isMealPlan = txt.includes("🗓") || txt.includes("meal plan") || txt.includes("-day meal");
     if (!isMealPlan) return;
     bubble.classList.add("meal-plan-bubble");
-    if (bubble.querySelector(".meal-plan-scroll")) return;
-    const table = bubble.querySelector("table");
+    const table = bubble.querySelector(".meal-plan-table") || bubble.querySelector("table");
     if (!table) return;
+    // Label each cell with its column so phones can stack the table into one card per day
+    const headers = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    table.querySelectorAll("tbody tr").forEach((tr) => {
+        [...tr.children].forEach((td, i) => { if (headers[i]) td.dataset.label = headers[i]; });
+    });
+    if (bubble.querySelector(".meal-plan-scroll")) return;
     table.classList.add("meal-plan-table");
     const wrapper = document.createElement("div");
     wrapper.className = "meal-plan-scroll";
@@ -1240,6 +1245,12 @@ async function injectRecipeImage(bubble) {
 // Move each Cook Now button into its recipe's Instructions heading (right end of the row)
 function placeCookNowButtons(bubble) {
     bubble.querySelectorAll(".cook-now-btn").forEach((btn) => {
+        // Older saved replies have plain text; split it so phones can show just "Cook Now"
+        if (!btn.querySelector(".cook-now-extra") && btn.textContent.includes(" — ")) {
+            const [main, extra] = btn.textContent.split(" — ");
+            // The button is a flex row, so its gap supplies the space before the dash
+            btn.innerHTML = `${escHtml(main.trim())}<span class="cook-now-extra">— ${escHtml(extra.trim())}</span>`;
+        }
         if (btn.closest("h2")) return;
         const scope = btn.closest(".recipe-block") || btn.closest(".bot-bubble") || bubble;
         const heading = [...scope.querySelectorAll("h2")].find((h2) =>
