@@ -1146,7 +1146,7 @@ function stylePantryIngredients(bubble) {
 function bubbleHtmlForSave(bubble) {
     const clone = bubble.cloneNode(true);
     clone.querySelectorAll(
-        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .todoist-btn"
+        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .todoist-btn, .ing-toolbar"
     ).forEach(el => el.remove());
     // New table format: restore qty cell to original text before saving
     clone.querySelectorAll("tr[data-orig-text]").forEach((tr) => {
@@ -1240,13 +1240,19 @@ async function injectRecipeImage(bubble) {
 // Shown only when Todoist is connected; stripped before saving so history HTML stays clean
 function injectTodoistButtons(bubble) {
     if (!window.TODOIST_CONNECTED) return;
-    bubble.querySelectorAll(".cook-now-btn").forEach((cookBtn) => {
-        if (cookBtn.nextElementSibling?.classList.contains("todoist-btn")) return;
+    // Toolbar row above each ingredients table: unit toggle (if any) on the left, Todoist on the right
+    bubble.querySelectorAll(".ing-table-wrap").forEach((table) => {
+        if (table.previousElementSibling?.classList.contains("ing-toolbar")) return;
+        const toolbar = document.createElement("div");
+        toolbar.className = "ing-toolbar";
+        const toggle = table.previousElementSibling;
+        if (toggle?.classList.contains("unit-toggle-wrap")) toolbar.appendChild(toggle);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "todoist-btn";
         btn.textContent = "🛒 Send shopping list to Todoist";
-        cookBtn.insertAdjacentElement("afterend", btn);
+        toolbar.appendChild(btn);
+        table.insertAdjacentElement("beforebegin", toolbar);
     });
 }
 
