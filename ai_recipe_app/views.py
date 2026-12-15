@@ -4,20 +4,35 @@ from io import BytesIO
 from django.conf import settings
 from django.http import JsonResponse, StreamingHttpResponse, HttpResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 from langchain_core.messages import HumanMessage, AIMessage
 from loguru import logger
 from .chat import stream_recipe, identify_dish_from_image
 from .models import ChatMessage, Chat
-from .utils import html_to_text
+from .utils import html_to_text, purge_expired_chats
 from .prompt import INSTRUCTION_STEPS_PROMPT
 
 logger.debug("Importing ai_recipe_app.views")
 
 
+def _purge_expired_chats_daily(request):
+    """Apply the user's history retention setting at most once per day per session."""
+    if not request.user.is_authenticated or not request.user.history_retention_days:
+        return
+    today = timezone.localdate().isoformat()
+    if request.session.get("history_purged_on") == today:
+        return
+    deleted = purge_expired_chats(request.user)
+    request.session["history_purged_on"] = today
+    if deleted:
+        logger.info("Expired chats purged | user={} deleted={}", request.user, len(deleted))
+
+
 def chat(request, chat_id=None):
     logger.debug("chat view | user={} chat_id={}", request.user, chat_id)
+    _purge_expired_chats_daily(request)
     chat_obj = None
     if chat_id:
         try:

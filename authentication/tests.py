@@ -849,3 +849,96 @@ class SettingsAccountContextTests(TestCase):
         response = client.get(reverse("settings"))
         self.assertEqual(response.context["auth_method_label"], "Email code")
         self.assertEqual(response.context["chat_count"], 0)
+
+
+# ── Privacy settings ─────────────────────────────────────────────────────────
+
+class PrivacySettingsViewTests(AccountTestMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        from ai_recipe_app.models import Chat, ChatMessage
+        self.Chat, self.ChatMessage = Chat, ChatMessage
+
+    def _make_chat(self, title, days_ago, pinned=False, user=None):
+        chat = self.Chat.objects.create(user=user or self.user, title=title, is_pinned=pinned)
+        msg = self.ChatMessage.objects.create(chat=chat, sender="user", content=title)
+        old = timezone.now() - timedelta(days=days_ago)
+        self.Chat.objects.filter(pk=chat.pk).update(created_at=old, updated_at=old)
+        self.ChatMessage.objects.filter(pk=msg.pk).update(timestamp=old)
+        return chat
+
+    def test_toggle_personalization(self):
+        response = self._post("save_privacy_settings", {"personalization": False})
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.personalization_enabled)
+
+    def test_invalid_retention_rejected(self):
+        response = self._post("save_privacy_settings", {"retention_days": 7})
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.history_retention_days, 0)
+
+    def test_enabling_retention_purges_old_unpinned_chats(self):
+        old     = self._make_chat("Old", 40)
+        recent  = self._make_chat("Recent", 5)
+        pinned  = self._make_chat("Pinned", 40, pinned=True)
+        other   = self._make_chat("Other user", 40, user=User.objects.create_user(email="o@example.com"))
+        response = self._post("save_privacy_settings", {"retention_days": 30})
+        self.assertEqual(response.json()["deleted"], [str(old.id)])
+        remaining = set(self.Chat.objects.values_list("id", flat=True))
+        self.assertEqual(remaining, {recent.id, pinned.id, other.id})
+
+    def test_recent_message_keeps_old_chat(self):
+        chat = self._make_chat("Old but active", 40)
+        self.ChatMessage.objects.create(chat=chat, sender="user", content="new message")
+        self._post("save_privacy_settings", {"retention_days": 30})
+        self.assertTrue(self.Chat.objects.filter(pk=chat.pk).exists())
+
+    def test_chat_page_purges_once_per_day(self):
+        self.user.history_retention_days = 30
+        self.user.save()
+        self._make_chat("Old", 40)
+        self.client.get(reverse("chat"))
+        self.assertFalse(self.Chat.objects.filter(user=self.user).exists())
+        self._make_chat("Old again", 40)
+        self.client.get(reverse("chat"))  # already purged today
+        self.assertEqual(self.Chat.objects.filter(user=self.user).count(), 1)
+
+    def test_revoke_single_link(self):
+        a = self._make_chat("A", 1); b = self._make_chat("B", 1)
+        self.Chat.objects.update(is_public=True)
+        response = self._post("revoke_shared_links", {"chat_id": str(a.id)})
+        self.assertEqual(response.json()["revoked"], 1)
+        self.assertFalse(self.Chat.objects.get(pk=a.pk).is_public)
+        self.assertTrue(self.Chat.objects.get(pk=b.pk).is_public)
+
+    def test_revoke_all_only_affects_own_chats(self):
+        self._make_chat("Mine", 1)
+        theirs = self._make_chat("Theirs", 1, user=User.objects.create_user(email="t@example.com"))
+        self.Chat.objects.update(is_public=True)
+        self._post("revoke_shared_links")
+        self.assertFalse(self.Chat.objects.filter(user=self.user, is_public=True).exists())
+        self.assertTrue(self.Chat.objects.get(pk=theirs.pk).is_public)
+
+    def test_export_contains_only_own_data(self):
+        self._make_chat("My pasta", 1)
+        self._make_chat("Their curry", 1, user=User.objects.create_user(email="t@example.com"))
+        response = self.client.get(reverse("export_data"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment;", response["Content-Disposition"])
+        data = json.loads(response.content)
+        self.assertEqual(data["account"]["email"], "account@example.com")
+        self.assertEqual([c["title"] for c in data["chats"]], ["My pasta"])
+        self.assertEqual(data["chats"][0]["messages"][0]["content"], "My pasta")
+
+    def test_export_requires_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("export_data")).status_code, 302)
+
+    def test_settings_page_lists_shared_chats(self):
+        chat = self._make_chat("Shared one", 1)
+        self.Chat.objects.filter(pk=chat.pk).update(is_public=True)
+        response = self.client.get(reverse("settings"))
+        self.assertEqual([c.title for c in response.context["shared_chats"]], ["Shared one"])
+        self.assertContains(response, f"/chat/public/{chat.id}/")

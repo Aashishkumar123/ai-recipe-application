@@ -25,4 +25,7 @@ urlpatterns = [
     path("api/sign-out-others/",      views.sign_out_other_sessions, name="sign_out_other_sessions"),
     path("api/delete-all-chats/",     views.delete_all_chats,     name="delete_all_chats"),
     path("api/delete-account/",       views.delete_account,       name="delete_account"),
+    path("api/privacy/save/",         views.save_privacy_settings, name="save_privacy_settings"),
+    path("api/privacy/revoke-links/", views.revoke_shared_links,  name="revoke_shared_links"),
+    path("api/privacy/export/",       views.export_data,          name="export_data"),
 ]

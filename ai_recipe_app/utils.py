@@ -1,5 +1,10 @@
 import re
 import html as html_lib
+from datetime import timedelta
+
+from django.db.models import Max
+from django.db.models.functions import Coalesce, Greatest
+from django.utils import timezone
 
 
 def html_to_text(raw: str) -> str:
@@ -52,3 +57,33 @@ def html_to_text(raw: str) -> str:
     text = re.sub(r'\n{3,}', '\n\n', text)
 
     return text.strip()
+
+
+def delete_chats(chats) -> int:
+    """Delete a Chat queryset along with any images uploaded in its messages."""
+    from .models import ChatMessage
+
+    for msg in ChatMessage.objects.filter(chat__in=chats).exclude(image="").exclude(image=None):
+        msg.image.delete(save=False)
+    count = chats.count()
+    chats.delete()
+    return count
+
+
+def purge_expired_chats(user) -> list:
+    """Delete the user's unpinned chats with no activity within their retention window.
+
+    Returns the ids of the deleted chats.
+    """
+    if not user.history_retention_days:
+        return []
+    cutoff = timezone.now() - timedelta(days=user.history_retention_days)
+    # updated_at isn't bumped by new messages, so last activity is the latest message
+    expired_ids = list(
+        user.chats.filter(is_pinned=False)
+        .annotate(last_activity=Greatest("updated_at", Coalesce(Max("messages__timestamp"), "updated_at")))
+        .filter(last_activity__lt=cutoff)
+        .values_list("id", flat=True)
+    )
+    delete_chats(user.chats.filter(id__in=expired_ids))
+    return expired_ids

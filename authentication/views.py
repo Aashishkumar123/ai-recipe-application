@@ -10,7 +10,8 @@ from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.conf import settings as django_settings
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -19,6 +20,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
 from ai_recipe_app.models import Chat, ChatMessage
+from ai_recipe_app.utils import delete_chats, html_to_text, purge_expired_chats
 from context_processors import VALID_LANGUAGES
 from .models import EmailOTP, Notification
 from .utils import email_users
@@ -309,6 +311,8 @@ def settings_page(request):
         "cuisine_options":  CUISINE_OPTIONS,
         "auth_method_label": AUTH_METHOD_LABELS.get(request.session.get("auth_method"), ""),
         "chat_count":   Chat.objects.filter(user=request.user).count(),
+        "shared_chats": Chat.objects.filter(user=request.user, is_public=True).order_by("-updated_at"),
+        "retention_choices": User.RETENTION_CHOICES,
         "recipe_count": ChatMessage.objects.filter(chat__user=request.user, sender="bot").count(),
     })
 
@@ -549,11 +553,6 @@ def sign_out_other_sessions(request):
     return JsonResponse({"ok": True})
 
 
-def _delete_chat_images(user):
-    for msg in ChatMessage.objects.filter(chat__user=user).exclude(image="").exclude(image=None):
-        msg.image.delete(save=False)
-
-
 @login_required
 @csrf_protect
 @require_http_methods(["POST"])
@@ -565,8 +564,7 @@ def delete_all_chats(request):
     if data.get("confirm") != "DELETE":
         return JsonResponse({"error": "Confirmation text does not match."}, status=400)
 
-    _delete_chat_images(request.user)
-    Chat.objects.filter(user=request.user).delete()
+    delete_chats(Chat.objects.filter(user=request.user))
     return JsonResponse({"ok": True})
 
 
@@ -583,9 +581,116 @@ def delete_account(request):
     if data.get("confirm", "").strip().lower() != user.email.lower():
         return JsonResponse({"error": "Confirmation text does not match."}, status=400)
 
-    _delete_chat_images(user)
+    delete_chats(Chat.objects.filter(user=user))
     if user.profile_picture and "default.png" not in str(user.profile_picture):
         user.profile_picture.delete(save=False)
     logout(request)
     user.delete()
     return JsonResponse({"ok": True})
+
+
+# ── Privacy ───────────────────────────────────────────────────
+
+VALID_RETENTION_DAYS = {days for days, _ in User.RETENTION_CHOICES}
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def save_privacy_settings(request):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    user = request.user
+    update_fields = []
+    if "personalization" in data:
+        user.personalization_enabled = bool(data["personalization"])
+        update_fields.append("personalization_enabled")
+    if "retention_days" in data:
+        try:
+            days = int(data["retention_days"])
+        except (TypeError, ValueError):
+            days = -1
+        if days not in VALID_RETENTION_DAYS:
+            return JsonResponse({"error": "Invalid retention period."}, status=400)
+        user.history_retention_days = days
+        update_fields.append("history_retention_days")
+    if update_fields:
+        user.save(update_fields=update_fields)
+
+    deleted = purge_expired_chats(user) if "retention_days" in data else []
+    return JsonResponse({"ok": True, "deleted": [str(chat_id) for chat_id in deleted]})
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def revoke_shared_links(request):
+    """Make one shared chat (chat_id given) or all of the user's shared chats private."""
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    chats = Chat.objects.filter(user=request.user, is_public=True)
+    chat_id = data.get("chat_id")
+    if chat_id:
+        chats = chats.filter(id=chat_id)
+    revoked = chats.update(is_public=False)
+    return JsonResponse({"ok": True, "revoked": revoked})
+
+
+@login_required
+@require_http_methods(["GET"])
+def export_data(request):
+    user = request.user
+    chats = Chat.objects.filter(user=user).prefetch_related("messages").order_by("created_at")
+    data = {
+        "exported_at": timezone.now().isoformat(),
+        "account": {
+            "email":       user.email,
+            "name":        user.name,
+            "date_joined": user.date_joined.isoformat(),
+        },
+        "preferences": {
+            "dietary_restrictions": user.dietary_restrictions,
+            "cuisine_preferences":  user.cuisine_preferences,
+            "cooking_skill":        user.cooking_skill,
+            "default_servings":     user.default_servings,
+            "language":             request.session.get("language", "English"),
+        },
+        "notifications": {
+            "recipe_suggestions": user.notif_recipe_suggestions,
+            "weekly_digest":      user.notif_weekly_digest,
+            "tips_updates":       user.notif_tips_updates,
+        },
+        "privacy": {
+            "personalization_enabled": user.personalization_enabled,
+            "history_retention_days":  user.history_retention_days,
+        },
+        "chats": [
+            {
+                "id":         str(chat.id),
+                "title":      chat.title,
+                "is_public":  chat.is_public,
+                "is_pinned":  chat.is_pinned,
+                "created_at": chat.created_at.isoformat(),
+                "messages": [
+                    {
+                        "sender":    msg.sender,
+                        "content":   msg.content if msg.sender == "user" else (msg.raw_content or html_to_text(msg.content)),
+                        "image":     request.build_absolute_uri(msg.image.url) if msg.image else None,
+                        "timestamp": msg.timestamp.isoformat(),
+                    }
+                    for msg in sorted(chat.messages.all(), key=lambda m: m.timestamp)
+                ],
+            }
+            for chat in chats
+        ],
+    }
+    response = HttpResponse(json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json")
+    filename = f"recipe-chef-export-{timezone.localdate().isoformat()}.json"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response

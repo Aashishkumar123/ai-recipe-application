@@ -333,14 +333,107 @@
                 </div>
 
                 <!-- ── Privacy ── -->
-                <div id="panel-privacy" class="settings-panel hidden">
-                    <div class="flex flex-col items-center justify-center py-20 text-center">
-                        <div class="settings-card w-12 h-12 rounded-2xl flex items-center justify-center mb-4 border">
-                            <svg class="page-text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <div id="panel-privacy" class="settings-panel hidden space-y-10">
+
+                    <!-- Personalization -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Personalization</h2>
+                            <p class="page-text-muted text-xs">Control what the assistant knows about you.</p>
                         </div>
-                        <p class="text-sm font-medium">Privacy settings coming soon</p>
-                        <p class="page-text-muted text-xs mt-1">Data export, deletion, and consent controls</p>
-                    </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="flex items-center justify-between gap-4 px-5 py-4">
+                                <div>
+                                    <p class="text-sm font-medium">Use my recipe preferences</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Share your diet, cuisines, skill level and servings with the AI. Turn off for generic recipes.</p>
+                                </div>
+                                <button id="personalization-toggle" class="toggle-switch" role="switch" aria-checked="{{ user.personalization_enabled|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
+                            </div>
+                            <div id="personalization-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                Saved
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Shared links -->
+                    <section>
+                        <div class="mb-5 flex items-end justify-between gap-4">
+                            <div>
+                                <h2 class="text-base font-semibold mb-0.5">Shared links</h2>
+                                <p class="page-text-muted text-xs">Anyone with these links can view the chat.</p>
+                            </div>
+                            <button id="revoke-all-links-btn" type="button" class="danger-btn shrink-0 {% if not shared_chats %}hidden{% endif %}">Revoke all</button>
+                        </div>
+                        <div id="shared-links-card" class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            {% for chat in shared_chats %}
+                            <div class="shared-link-row flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4" data-chat-id="{{ chat.id }}">
+                                <div class="flex-1 min-w-0">
+                                    <a href="{% url 'chat-history' chat.id %}" class="block text-sm font-medium truncate hover:underline">{{ chat.title }}</a>
+                                    <p class="shared-link-url page-text-muted text-xs mt-0.5 truncate">{{ request.scheme }}://{{ request.get_host }}{% url 'public-chat' chat.id %}</p>
+                                </div>
+                                <div class="flex gap-2 shrink-0">
+                                    <button type="button" class="copy-link-btn account-btn">Copy link</button>
+                                    <button type="button" class="revoke-link-btn danger-btn">Revoke</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            <div id="shared-links-empty" class="px-5 py-6 text-center {% if shared_chats %}hidden{% endif %}">
+                                <p class="page-text-muted text-xs">You haven't shared any chats.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Chat history retention -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Chat history</h2>
+                            <p class="page-text-muted text-xs">Choose how long chats are kept.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="px-5 py-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div>
+                                        <p class="text-sm font-medium">Auto-delete chats</p>
+                                        <p class="page-text-muted text-xs mt-0.5">Deletes chats with no activity for this long. Pinned chats are kept.</p>
+                                    </div>
+                                    <select id="retention-select" data-saved="{{ user.history_retention_days }}"
+                                        class="settings-input shrink-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
+                                        {% for days, label in retention_choices %}
+                                        <option value="{{ days }}" {% if days == user.history_retention_days %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div id="retention-confirm" class="hidden mt-4 space-y-2">
+                                    <p class="page-text-muted text-xs">Unpinned chats with no activity in the last <strong id="retention-confirm-label"></strong> will be deleted now, and automatically from then on.</p>
+                                    <div class="flex gap-2">
+                                        <button id="retention-confirm-btn" type="button" class="danger-btn-solid">Turn on auto-delete</button>
+                                        <button id="retention-cancel-btn" type="button" class="account-btn">Cancel</button>
+                                    </div>
+                                    <p id="retention-error" class="account-error text-xs hidden"></p>
+                                </div>
+                            </div>
+                            <div id="retention-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium"></div>
+                        </div>
+                    </section>
+
+                    <!-- Data export -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Your data</h2>
+                            <p class="page-text-muted text-xs">Get a copy of everything stored about you.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="flex items-center justify-between gap-4 px-5 py-4">
+                                <div>
+                                    <p class="text-sm font-medium">Export data</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Account, preferences, chats and messages as a JSON file</p>
+                                </div>
+                                <a href="{% url 'export_data' %}" class="account-btn shrink-0" download>Download</a>
+                            </div>
+                        </div>
+                    </section>
+
                 </div>
 
                 <!-- ── Integrations ── -->
@@ -872,6 +965,103 @@ document.querySelectorAll(".danger-row").forEach((row) => {
             submit.disabled = !matches();
         }
     });
+});
+// ── Privacy ─────────────────────────────────────────────────────
+// Personalization toggle — saves on each flip
+document.getElementById("personalization-toggle")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const enabled = btn.getAttribute("aria-checked") !== "true";
+    btn.setAttribute("aria-checked", enabled);
+    try {
+        await postJSON("{% url 'save_privacy_settings' %}", { personalization: enabled });
+        flash(document.getElementById("personalization-saved-msg"), 2500);
+    } catch {
+        btn.setAttribute("aria-checked", !enabled);
+    }
+});
+
+// Shared links
+function updateSharedLinksEmpty() {
+    const hasRows = document.querySelectorAll(".shared-link-row").length > 0;
+    document.getElementById("shared-links-empty").classList.toggle("hidden", hasRows);
+    document.getElementById("revoke-all-links-btn").classList.toggle("hidden", !hasRows);
+}
+
+document.querySelectorAll(".shared-link-row").forEach((row) => {
+    row.querySelector(".copy-link-btn").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        try {
+            await navigator.clipboard.writeText(row.querySelector(".shared-link-url").textContent.trim());
+            btn.textContent = "Copied!";
+        } catch {
+            btn.textContent = "Copy failed";
+        }
+        setTimeout(() => { btn.textContent = "Copy link"; }, 2000);
+    });
+    row.querySelector(".revoke-link-btn").addEventListener("click", (e) => {
+        withBusy(e.currentTarget, "Revoking…", async () => {
+            try {
+                await postJSON("{% url 'revoke_shared_links' %}", { chat_id: row.dataset.chatId });
+                row.remove();
+                updateSharedLinksEmpty();
+            } catch (err) { console.error("Failed to revoke link", err); }
+        });
+    });
+});
+
+document.getElementById("revoke-all-links-btn")?.addEventListener("click", (e) => {
+    withBusy(e.currentTarget, "Revoking…", async () => {
+        try {
+            await postJSON("{% url 'revoke_shared_links' %}");
+            document.querySelectorAll(".shared-link-row").forEach((row) => row.remove());
+            updateSharedLinksEmpty();
+        } catch (err) { console.error("Failed to revoke links", err); }
+    });
+});
+
+// History retention — turning auto-delete on deletes old chats immediately, so confirm first
+const retentionSelect  = document.getElementById("retention-select");
+const retentionConfirm = document.getElementById("retention-confirm");
+const retentionError   = document.getElementById("retention-error");
+
+async function saveRetention(days) {
+    showError(retentionError, "");
+    try {
+        const data = await postJSON("{% url 'save_privacy_settings' %}", { retention_days: days });
+        retentionSelect.dataset.saved = days;
+        retentionConfirm.classList.add("hidden");
+        const msg = document.getElementById("retention-saved-msg");
+        const n = data.deleted.length;
+        msg.textContent = days === 0
+            ? "Auto-delete turned off"
+            : `Auto-delete on${n ? ` — ${n} chat${n === 1 ? "" : "s"} deleted` : ""}`;
+        flash(msg);
+        data.deleted.forEach((id) => {
+            document.querySelector(`#sidebar-history [data-chat-id="${id}"]`)?.closest(".chat-item")?.remove();
+        });
+    } catch (err) { showError(retentionError, err.message); }
+}
+
+retentionSelect?.addEventListener("change", () => {
+    const days = parseInt(retentionSelect.value, 10);
+    if (days === 0) {
+        retentionConfirm.classList.add("hidden");
+        saveRetention(0);
+        return;
+    }
+    document.getElementById("retention-confirm-label").textContent =
+        retentionSelect.options[retentionSelect.selectedIndex].text;
+    retentionConfirm.classList.remove("hidden");
+});
+
+document.getElementById("retention-confirm-btn")?.addEventListener("click", (e) => {
+    withBusy(e.currentTarget, "Saving…", () => saveRetention(parseInt(retentionSelect.value, 10)));
+});
+
+document.getElementById("retention-cancel-btn")?.addEventListener("click", () => {
+    retentionSelect.value = retentionSelect.dataset.saved;
+    retentionConfirm.classList.add("hidden");
+    showError(retentionError, "");
 });
 </script>
 {% endblock %}

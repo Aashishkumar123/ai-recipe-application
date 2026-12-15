@@ -48,6 +48,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 	does not include a username field."""
 
 	SKILL_CHOICES = [('beginner', 'Beginner'), ('intermediate', 'Intermediate'), ('advanced', 'Advanced')]
+	RETENTION_CHOICES = [(0, 'Never'), (30, '30 days'), (90, '90 days'), (365, '1 year')]
 
 	email = models.EmailField('email address', unique=True)
 	name = models.CharField('name', max_length=150, blank=True)
@@ -59,6 +60,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 	notif_recipe_suggestions = models.BooleanField(default=True)
 	notif_weekly_digest      = models.BooleanField(default=False)
 	notif_tips_updates       = models.BooleanField(default=True)
+	personalization_enabled  = models.BooleanField(default=True)
+	history_retention_days   = models.PositiveSmallIntegerField(default=0, choices=RETENTION_CHOICES)  # 0 = keep forever
 	is_staff = models.BooleanField(
 		'staff status',
 		default=False,

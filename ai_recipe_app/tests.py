@@ -146,6 +146,17 @@ class BuildSystemPromptTests(TestCase):
         self.assertIn("Italian", prompt)
         self.assertIn("4", prompt)
 
+    def test_personalization_disabled_omits_profile_block(self):
+        from ai_recipe_app.chat import _build_system_prompt
+        user = User(
+            email="private@example.com",
+            dietary_restrictions=["vegan"],
+            personalization_enabled=False,
+        )
+        prompt = _build_system_prompt("English", user=user)
+        self.assertNotIn("User Profile", prompt)
+        self.assertNotIn("Vegan", prompt)
+
     def test_authenticated_user_no_prefs_returns_base_prompt(self):
         from ai_recipe_app.chat import _build_system_prompt
         user = User(email="noprof@example.com", cooking_skill="", default_servings=0)

@@ -30,7 +30,7 @@ _parser = StrOutputParser()
 def _build_system_prompt(language: str, user=None) -> str:
     base = RECIPE_SYSTEM_PROMPT.substitute(language=language)
 
-    if user is None or not user.is_authenticated:
+    if user is None or not user.is_authenticated or not user.personalization_enabled:
         return base
 
     lines = []
