@@ -437,14 +437,145 @@
                 </div>
 
                 <!-- ── Integrations ── -->
-                <div id="panel-integrations" class="settings-panel hidden">
-                    <div class="flex flex-col items-center justify-center py-20 text-center">
-                        <div class="settings-card w-12 h-12 rounded-2xl flex items-center justify-center mb-4 border">
-                            <svg class="page-text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <div id="panel-integrations" class="settings-panel hidden space-y-10">
+
+                    <!-- Calendar feed -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Calendar</h2>
+                            <p class="page-text-muted text-xs">Subscribe to your meal plans in Google, Apple or Outlook Calendar.</p>
                         </div>
-                        <p class="text-sm font-medium">Integrations coming soon</p>
-                        <p class="page-text-muted text-xs mt-1">Connect with meal planners, grocery apps, and more</p>
-                    </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div id="calendar-off" class="flex items-center justify-between gap-4 px-5 py-4 {% if calendar_urls %}hidden{% endif %}">
+                                <div>
+                                    <p class="text-sm font-medium">Meal plan calendar feed</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Each meal plan day appears as an all-day event. New plans show up automatically.</p>
+                                </div>
+                                <button id="calendar-enable-btn" type="button" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Turn on</button>
+                            </div>
+                            <div id="calendar-on" class="px-5 py-4 space-y-3 {% if not calendar_urls %}hidden{% endif %}">
+                                <div>
+                                    <p class="text-sm font-medium">Your private feed URL</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Anyone with this link can see your meal plans. Regenerate it if it leaks.</p>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="calendar-url" type="text" readonly value="{{ calendar_urls.https }}"
+                                        class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono outline-none">
+                                    <button type="button" class="copy-btn account-btn shrink-0" data-copy-from="calendar-url">Copy</button>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <a id="calendar-google-link" target="_blank" rel="noopener" class="account-btn"
+                                       href="https://calendar.google.com/calendar/r?cid={{ calendar_urls.webcal|urlencode:'' }}">Add to Google Calendar</a>
+                                    <a id="calendar-webcal-link" class="account-btn" href="{{ calendar_urls.webcal }}">Add to Apple / Outlook</a>
+                                    <button id="calendar-regenerate-btn" type="button" class="account-btn">Regenerate link</button>
+                                    <button id="calendar-disable-btn" type="button" class="danger-btn">Turn off</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Todoist -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Todoist</h2>
+                            <p class="page-text-muted text-xs">Send a recipe's ingredients to Todoist as a shopping list.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div id="todoist-off" class="px-5 py-4 space-y-3 {% if integrations.todoist_token %}hidden{% endif %}">
+                                <div>
+                                    <p class="text-sm font-medium">Connect with an API token</p>
+                                    <p class="page-text-muted text-xs mt-0.5">In Todoist, open Settings → Integrations → Developer and copy your API token.</p>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="todoist-token" type="password" autocomplete="off" placeholder="Todoist API token"
+                                        class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
+                                    <button id="todoist-connect-btn" type="button" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Connect</button>
+                                </div>
+                                <p id="todoist-error" class="account-error text-xs hidden"></p>
+                            </div>
+                            <div id="todoist-on" class="flex items-center justify-between gap-4 px-5 py-4 {% if not integrations.todoist_token %}hidden{% endif %}">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium">Connected</p>
+                                    <p class="page-text-muted text-xs mt-0.5 truncate">Signed in as <span id="todoist-account">{{ integrations.todoist_account }}</span> · use "Send shopping list to Todoist" on any recipe</p>
+                                </div>
+                                <button id="todoist-disconnect-btn" type="button" class="danger-btn shrink-0">Disconnect</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Webhook -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Webhook</h2>
+                            <p class="page-text-muted text-xs">Send every new recipe and meal plan to Zapier, Make or your own server.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="px-5 py-4 space-y-3">
+                                <div>
+                                    <p class="text-sm font-medium">Endpoint URL</p>
+                                    <p class="page-text-muted text-xs mt-0.5">We POST JSON events (<code>recipe.created</code>, <code>pantry.created</code>, <code>meal_plan.created</code>). Must be a public https URL.</p>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="webhook-url" type="url" placeholder="https://hooks.zapier.com/…" value="{{ integrations.webhook_url }}"
+                                        class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
+                                    <button id="webhook-save-btn" type="button" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Save</button>
+                                </div>
+                                <p id="webhook-error" class="account-error text-xs hidden"></p>
+                            </div>
+                            <div id="webhook-details" class="px-5 py-4 space-y-3 {% if not integrations.webhook_url %}hidden{% endif %}">
+                                <div>
+                                    <p class="text-sm font-medium">Signing secret</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Verify the <code>X-RecipeChef-Signature</code> header: <code>sha256=</code> HMAC-SHA256 of the raw body with this secret.</p>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="webhook-secret" type="password" readonly value="{{ integrations.webhook_secret }}"
+                                        class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono outline-none">
+                                    <div class="flex gap-2">
+                                        <button id="webhook-secret-toggle" type="button" class="account-btn">Show</button>
+                                        <button type="button" class="copy-btn account-btn" data-copy-from="webhook-secret">Copy</button>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button id="webhook-test-btn" type="button" class="account-btn">Send test event</button>
+                                    <button id="webhook-delete-btn" type="button" class="danger-btn">Remove webhook</button>
+                                    <span id="webhook-status" class="page-text-muted text-xs">{% if integrations.webhook_last_status %}Last delivery: {{ integrations.webhook_last_status }} · {{ integrations.webhook_last_delivery_at|timesince }} ago{% endif %}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- API token -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">API access</h2>
+                            <p class="page-text-muted text-xs">A personal token for reading your chats and recipes from scripts. Read-only.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium">Personal API token</p>
+                                    <p id="api-token-summary" class="page-text-muted text-xs mt-0.5">{% if integrations.api_token_prefix %}<code>{{ integrations.api_token_prefix }}…</code> · created {{ integrations.api_token_created_at|date:"M j, Y" }}{% else %}No token yet{% endif %}</p>
+                                </div>
+                                <div class="flex gap-2 shrink-0">
+                                    <button id="api-token-generate-btn" type="button" class="account-btn">{% if integrations.api_token_prefix %}Regenerate{% else %}Generate token{% endif %}</button>
+                                    <button id="api-token-revoke-btn" type="button" class="danger-btn {% if not integrations.api_token_prefix %}hidden{% endif %}">Revoke</button>
+                                </div>
+                            </div>
+                            <div id="api-token-new" class="hidden px-5 py-4 space-y-2">
+                                <p class="text-xs font-medium">Copy your token now — it won't be shown again.</p>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="api-token-value" type="text" readonly
+                                        class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono outline-none">
+                                    <button type="button" class="copy-btn account-btn shrink-0" data-copy-from="api-token-value">Copy</button>
+                                </div>
+                            </div>
+                            <div class="px-5 py-4 space-y-1.5">
+                                <p class="page-text-muted text-xs">Endpoints: <code>chats/</code>, <code>chats/&lt;id&gt;/</code>, <code>recipes/</code></p>
+                                <pre class="api-example text-xs rounded-xl px-3 py-2 overflow-x-auto"><code>curl -H "Authorization: Bearer &lt;token&gt;" {{ api_base_url }}recipes/</code></pre>
+                            </div>
+                        </div>
+                    </section>
+
                 </div>
 
                 <!-- ── Account ── -->
@@ -1062,6 +1193,144 @@ document.getElementById("retention-cancel-btn")?.addEventListener("click", () =>
     retentionSelect.value = retentionSelect.dataset.saved;
     retentionConfirm.classList.add("hidden");
     showError(retentionError, "");
+});
+// ── Integrations ────────────────────────────────────────────────
+document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+        const value = document.getElementById(btn.dataset.copyFrom)?.value || "";
+        try {
+            await navigator.clipboard.writeText(value);
+            btn.textContent = "Copied!";
+        } catch {
+            btn.textContent = "Copy failed";
+        }
+        setTimeout(() => { btn.textContent = "Copy"; }, 2000);
+    });
+});
+
+// Calendar feed
+function renderCalendar(urls) {
+    const on = Boolean(urls?.https);
+    document.getElementById("calendar-on").classList.toggle("hidden", !on);
+    document.getElementById("calendar-off").classList.toggle("hidden", on);
+    if (!on) return;
+    document.getElementById("calendar-url").value = urls.https;
+    document.getElementById("calendar-webcal-link").href = urls.webcal;
+    document.getElementById("calendar-google-link").href =
+        "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(urls.webcal);
+}
+
+[["calendar-enable-btn", "enable", "Turning on…"],
+ ["calendar-regenerate-btn", "regenerate", "Regenerating…"],
+ ["calendar-disable-btn", "disable", "Turning off…"]].forEach(([id, action, busy]) => {
+    document.getElementById(id)?.addEventListener("click", (e) => {
+        withBusy(e.currentTarget, busy, async () => {
+            try {
+                const data = await postJSON("{% url 'integrations_calendar' %}", { action });
+                renderCalendar(data.urls);
+            } catch (err) { console.error("Calendar update failed", err); }
+        });
+    });
+});
+
+// Todoist
+const todoistError = document.getElementById("todoist-error");
+
+document.getElementById("todoist-connect-btn")?.addEventListener("click", (e) => {
+    const token = document.getElementById("todoist-token").value.trim();
+    withBusy(e.currentTarget, "Connecting…", async () => {
+        try {
+            const data = await postJSON("{% url 'integrations_todoist_connect' %}", { token });
+            document.getElementById("todoist-account").textContent = data.account;
+            document.getElementById("todoist-token").value = "";
+            document.getElementById("todoist-off").classList.add("hidden");
+            document.getElementById("todoist-on").classList.remove("hidden");
+            showError(todoistError, "");
+        } catch (err) { showError(todoistError, err.message); }
+    });
+});
+
+document.getElementById("todoist-disconnect-btn")?.addEventListener("click", (e) => {
+    withBusy(e.currentTarget, "Disconnecting…", async () => {
+        try {
+            await postJSON("{% url 'integrations_todoist_disconnect' %}");
+            document.getElementById("todoist-on").classList.add("hidden");
+            document.getElementById("todoist-off").classList.remove("hidden");
+        } catch (err) { console.error("Todoist disconnect failed", err); }
+    });
+});
+
+// Webhook
+const webhookError  = document.getElementById("webhook-error");
+const webhookStatus = document.getElementById("webhook-status");
+
+document.getElementById("webhook-save-btn")?.addEventListener("click", (e) => {
+    const url = document.getElementById("webhook-url").value.trim();
+    withBusy(e.currentTarget, "Saving…", async () => {
+        try {
+            const data = await postJSON("{% url 'integrations_webhook_save' %}", { url });
+            document.getElementById("webhook-secret").value = data.secret;
+            document.getElementById("webhook-details").classList.remove("hidden");
+            webhookStatus.textContent = "Saved — send a test event to check it.";
+            showError(webhookError, "");
+        } catch (err) { showError(webhookError, err.message); }
+    });
+});
+
+document.getElementById("webhook-secret-toggle")?.addEventListener("click", (e) => {
+    const input = document.getElementById("webhook-secret");
+    const hidden = input.type === "password";
+    input.type = hidden ? "text" : "password";
+    e.currentTarget.textContent = hidden ? "Hide" : "Show";
+});
+
+document.getElementById("webhook-test-btn")?.addEventListener("click", (e) => {
+    withBusy(e.currentTarget, "Sending…", async () => {
+        try {
+            const data = await postJSON("{% url 'integrations_webhook_test' %}");
+            webhookStatus.textContent = `Test delivery: ${data.status}`;
+        } catch (err) { webhookStatus.textContent = err.message; }
+    });
+});
+
+document.getElementById("webhook-delete-btn")?.addEventListener("click", (e) => {
+    withBusy(e.currentTarget, "Removing…", async () => {
+        try {
+            await postJSON("{% url 'integrations_webhook_delete' %}");
+            document.getElementById("webhook-url").value = "";
+            document.getElementById("webhook-secret").value = "";
+            document.getElementById("webhook-details").classList.add("hidden");
+            webhookStatus.textContent = "";
+        } catch (err) { showError(webhookError, err.message); }
+    });
+});
+
+// API token
+document.getElementById("api-token-generate-btn")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    withBusy(btn, "Generating…", async () => {
+        try {
+            const data = await postJSON("{% url 'integrations_api_token' %}", { action: "generate" });
+            document.getElementById("api-token-value").value = data.token;
+            document.getElementById("api-token-new").classList.remove("hidden");
+            document.getElementById("api-token-summary").innerHTML = `<code>${data.prefix}…</code> · created just now`;
+            document.getElementById("api-token-revoke-btn").classList.remove("hidden");
+        } catch (err) { console.error("Token generation failed", err); }
+    }).then(() => { btn.textContent = "Regenerate"; });
+});
+
+document.getElementById("api-token-revoke-btn")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    withBusy(btn, "Revoking…", async () => {
+        try {
+            await postJSON("{% url 'integrations_api_token' %}", { action: "revoke" });
+            document.getElementById("api-token-new").classList.add("hidden");
+            document.getElementById("api-token-value").value = "";
+            document.getElementById("api-token-summary").textContent = "No token yet";
+            document.getElementById("api-token-generate-btn").textContent = "Generate token";
+            btn.classList.add("hidden");
+        } catch (err) { console.error("Token revoke failed", err); }
+    });
 });
 </script>
 {% endblock %}

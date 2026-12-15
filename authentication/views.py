@@ -22,6 +22,8 @@ from django.shortcuts import redirect, render
 from ai_recipe_app.models import Chat, ChatMessage
 from ai_recipe_app.utils import delete_chats, html_to_text, purge_expired_chats
 from context_processors import VALID_LANGUAGES
+from integrations.models import UserIntegrations
+from integrations.views import calendar_urls
 from .models import EmailOTP, Notification
 from .utils import email_users
 
@@ -306,6 +308,7 @@ AUTH_METHOD_LABELS = {"email": "Email code", "google": "Google", "apple": "Apple
 
 @login_required()
 def settings_page(request):
+    integrations = UserIntegrations.for_user(request.user)
     return render(request, "settings.html", {
         "dietary_options": DIETARY_OPTIONS,
         "cuisine_options":  CUISINE_OPTIONS,
@@ -313,6 +316,9 @@ def settings_page(request):
         "chat_count":   Chat.objects.filter(user=request.user).count(),
         "shared_chats": Chat.objects.filter(user=request.user, is_public=True).order_by("-updated_at"),
         "retention_choices": User.RETENTION_CHOICES,
+        "integrations": integrations,
+        "calendar_urls": calendar_urls(request, integrations),
+        "api_base_url": request.build_absolute_uri("/integrations/api/v1/"),
         "recipe_count": ChatMessage.objects.filter(chat__user=request.user, sender="bot").count(),
     })
 

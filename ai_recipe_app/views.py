@@ -13,6 +13,8 @@ from .chat import stream_recipe, identify_dish_from_image
 from .models import ChatMessage, Chat
 from .utils import html_to_text, purge_expired_chats
 from .prompt import INSTRUCTION_STEPS_PROMPT
+from integrations.models import UserIntegrations
+from integrations.tasks import deliver_recipe_webhook
 
 logger.debug("Importing ai_recipe_app.views")
 
@@ -44,7 +46,11 @@ def chat(request, chat_id=None):
         logger.debug("Loaded chat history | chat_id={} messages={}", chat_id, chat_history.count())
     else:
         chat_history = []
-    return render(request, "chat.html", {"chat_history": chat_history, "chat_obj": chat_obj})
+    todoist_connected = (request.user.is_authenticated and UserIntegrations.objects
+                         .filter(user=request.user).exclude(todoist_token="").exists())
+    return render(request, "chat.html", {
+        "chat_history": chat_history, "chat_obj": chat_obj, "todoist_connected": todoist_connected,
+    })
 
 
 def public_chat(request, chat_id):
@@ -304,8 +310,13 @@ def save_bot_message(request):
         logger.warning("save_bot_message | chat not found chat_id={} user={}", chat_id, request.user)
         return JsonResponse({"error": "Chat not found"}, status=404)
 
-    ChatMessage.objects.create(chat=chat_obj, sender="bot", content=html, raw_content=markdown)
+    msg = ChatMessage.objects.create(chat=chat_obj, sender="bot", content=html, raw_content=markdown)
     logger.success("Bot message saved | chat_id={} user={}", chat_id, request.user)
+    if UserIntegrations.objects.filter(user=request.user).exclude(webhook_url="").exists():
+        try:
+            deliver_recipe_webhook.enqueue(message_id=msg.pk)
+        except Exception:
+            logger.exception("webhook enqueue failed | chat_id={}", chat_id)
     return JsonResponse({"ok": True})
 
 

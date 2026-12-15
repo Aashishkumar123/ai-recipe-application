@@ -857,6 +857,7 @@ function applyRecipeStyles(bubble) {
     });
     injectCountryBadge(bubble);
     injectUnitToggle(bubble);
+    injectTodoistButtons(bubble);
     stylePantryIngredients(bubble);
     styleNutritionTable(bubble);
     styleMealPlanTable(bubble);
@@ -1145,7 +1146,7 @@ function stylePantryIngredients(bubble) {
 function bubbleHtmlForSave(bubble) {
     const clone = bubble.cloneNode(true);
     clone.querySelectorAll(
-        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap"
+        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .todoist-btn"
     ).forEach(el => el.remove());
     // New table format: restore qty cell to original text before saving
     clone.querySelectorAll("tr[data-orig-text]").forEach((tr) => {
@@ -1234,6 +1235,58 @@ async function injectRecipeImage(bubble) {
         delete bubble.dataset.imgState;
     }
 }
+
+// ── Todoist shopping list ──
+// Shown only when Todoist is connected; stripped before saving so history HTML stays clean
+function injectTodoistButtons(bubble) {
+    if (!window.TODOIST_CONNECTED) return;
+    bubble.querySelectorAll(".cook-now-btn").forEach((cookBtn) => {
+        if (cookBtn.nextElementSibling?.classList.contains("todoist-btn")) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "todoist-btn";
+        btn.textContent = "🛒 Send shopping list to Todoist";
+        cookBtn.insertAdjacentElement("afterend", btn);
+    });
+}
+
+function shoppingListFor(block) {
+    const rows = [...block.querySelectorAll(".ing-table tbody tr")];
+    const missing = rows.filter((tr) => tr.classList.contains("ing-missing"));
+    return (missing.length ? missing : rows).map((tr) =>
+        [".ing-qty", ".ing-name", ".ing-prep"]
+            .map((sel) => tr.querySelector(sel)?.textContent.trim())
+            .filter(Boolean)
+            .join(" ")
+    ).filter(Boolean);
+}
+
+async function sendToTodoist(btn) {
+    const block = btn.closest(".recipe-block") || btn.closest(".bot-bubble");
+    const title = (block.querySelector("h1")?.textContent ?? "Recipe").replace(/\p{Extended_Pictographic}/gu, "").trim();
+    const items = shoppingListFor(block);
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    try {
+        const res = await fetch("/integrations/api/todoist/send/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+            body: JSON.stringify({ title, items }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Couldn't send to Todoist.");
+        btn.textContent = `✓ Added ${data.added} item${data.added === 1 ? "" : "s"} to Todoist`;
+    } catch (err) {
+        btn.textContent = `⚠️ ${err.message}`;
+    }
+    setTimeout(() => { btn.textContent = original; btn.disabled = false; }, 3500);
+}
+
+messageList?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".todoist-btn");
+    if (btn && !btn.disabled) sendToTodoist(btn);
+});
 
 function showMessages() {
     if (!hasMessages) { hasMessages = true; if (welcomeScreen) welcomeScreen.style.display = "none"; document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
