@@ -726,6 +726,20 @@ class StepDetailViewTests(TestCase):
         self.assertEqual(data["detail"], "Great tip!")
         self.assertTrue(data["cached"])
 
+    def test_cache_is_per_language(self):
+        key = StepDetail.make_key("Pasta", "Boil the pasta", "English")
+        StepDetail.objects.create(key=key, step_text="Boil...", detail="English tip")
+        session = self.client.session
+        session["language"] = "Hindi"
+        session.save()
+        with patch("ai_recipe_app.chat.llm") as mock_llm:
+            mock_llm.__or__.return_value.invoke.return_value = "Hindi tip"
+            data = self._post({"recipe": "Pasta", "step": "Boil the pasta"}).json()
+        self.assertEqual(data["detail"], "Hindi tip")
+        self.assertFalse(data["cached"])
+        prompt = mock_llm.__or__.return_value.invoke.call_args.args[0][0].content
+        self.assertIn("Respond entirely in Hindi", prompt)
+
     @patch("ai_recipe_app.chat.llm")
     def test_fresh_generation_calls_llm_and_caches(self, mock_llm):
         mock_llm.__or__.return_value.invoke.return_value = "Explanation from LLM"

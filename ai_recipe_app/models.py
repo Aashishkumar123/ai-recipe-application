@@ -28,14 +28,14 @@ class ChatMessage(models.Model):
 
 class StepDetail(models.Model):
     """Cached LLM explanation for a single instruction step."""
-    key        = models.CharField(max_length=64, unique=True)  # sha256 of recipe|step
+    key        = models.CharField(max_length=64, unique=True)  # sha256 of recipe|step|language
     step_text  = models.TextField()
     detail     = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     @staticmethod
-    def make_key(recipe: str, step: str) -> str:
-        return hashlib.sha256(f"{recipe.lower()}|{step.lower()}".encode()).hexdigest()
+    def make_key(recipe: str, step: str, language: str = "English") -> str:
+        return hashlib.sha256(f"{recipe.lower()}|{step.lower()}|{language.lower()}".encode()).hexdigest()
 
     def __str__(self):
         return f"StepDetail({self.key[:8]}…)"

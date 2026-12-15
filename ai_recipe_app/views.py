@@ -502,7 +502,8 @@ def step_detail(request):
 
     from .models import StepDetail
 
-    cache_key = StepDetail.make_key(recipe, step)
+    language  = request.session.get("language", "English")
+    cache_key = StepDetail.make_key(recipe, step, language)
     cached = StepDetail.objects.filter(key=cache_key).first()
     if cached:
         logger.debug("step_detail cache hit | key={}", cache_key[:8])
@@ -516,9 +517,9 @@ def step_detail(request):
         result = (llm | _parser).invoke(
             [HumanMessage(
                 content=INSTRUCTION_STEPS_PROMPT.substitute(
-                    context=context, step=step))])
+                    context=context, step=step, language=language))])
         StepDetail.objects.create(key=cache_key, step_text=step, detail=result)
-        logger.info("step_detail cached | key={} recipe={!r}", cache_key[:8], recipe)
+        logger.info("step_detail cached | key={} recipe={!r} language={}", cache_key[:8], recipe, language)
         return JsonResponse({"detail": result, "cached": False})
     except Exception:
         logger.exception("step_detail failed | recipe={!r} step={!r}", recipe, step)
