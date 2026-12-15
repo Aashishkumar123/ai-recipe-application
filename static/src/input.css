@@ -2682,6 +2682,41 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     border-color: #7c3aed;
 }
 
+/* ── Meal plan → shopping list button (under the plan table) ── */
+.meal-plan-list-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: fit-content;
+    margin: -0.75rem 0 1.25rem auto;
+    padding: 0.4rem 0.95rem;
+    background: #f5f3ff;
+    color: #6d28d9;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid #ddd6fe;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.meal-plan-list-btn:hover:not(:disabled) { background: #ede9fe; border-color: #c4b5fd; }
+.meal-plan-list-btn:disabled { cursor: default; }
+.meal-plan-list-btn.is-loading::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: spin 0.7s linear infinite;
+}
+[data-theme="dark"] .meal-plan-list-btn {
+    background: rgba(124,58,237,0.1);
+    color: #c4b5fd;
+    border-color: rgba(124,58,237,0.35);
+}
+[data-theme="dark"] .meal-plan-list-btn:hover:not(:disabled) { background: rgba(124,58,237,0.18); }
+
 /* ── Meal plan table ── */
 .meal-plan-scroll {
     overflow-x: auto;

@@ -951,6 +951,7 @@ function applyRecipeStyles(bubble) {
     stylePantryIngredients(bubble);
     styleNutritionTable(bubble);
     styleMealPlanTable(bubble);
+    injectMealPlanListButton(bubble);   // needs the .meal-plan-scroll wrapper from styleMealPlanTable
     animateInstructions(bubble);
     injectRecipeImage(bubble);
 }
@@ -1241,7 +1242,7 @@ function stylePantryIngredients(bubble) {
 function bubbleHtmlForSave(bubble) {
     const clone = bubble.cloneNode(true);
     clone.querySelectorAll(
-        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar"
+        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar, .meal-plan-list-btn"
     ).forEach(el => el.remove());
     // Servings scaler: save the recipe's own serving count, not the scaled one
     clone.querySelectorAll("[data-base-serves]").forEach((el) => {
@@ -1391,6 +1392,76 @@ function injectIngredientToolbar(bubble) {
         table.insertAdjacentElement("beforebegin", toolbar);
     });
 }
+
+// ── Meal plan → shopping list ──
+// The plan only names dishes, so the server asks the LLM for one merged ingredient list
+function injectMealPlanListButton(bubble) {
+    if (!window.USER_AUTHENTICATED) return;
+    const scroll = bubble.querySelector(".meal-plan-scroll");
+    if (!scroll || scroll.nextElementSibling?.classList.contains("meal-plan-list-btn")) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "meal-plan-list-btn";
+    btn.textContent = "🛒 Shopping list for this plan";
+    scroll.insertAdjacentElement("afterend", btn);
+}
+
+function mealPlanDays(table) {
+    const MEAL_KEYS = ["breakfast", "lunch", "dinner"];
+    const headers = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim().toLowerCase());
+    return [...table.querySelectorAll("tbody tr")].map((tr) => {
+        const cells = [...tr.children];
+        const day = { day: cells[0]?.textContent.trim() || "" };
+        cells.slice(1).forEach((td, i) => {
+            const key = MEAL_KEYS.find((k) => headers[i + 1]?.includes(k));
+            const name = td.querySelector(".meal-plan-recipe-btn")?.dataset.recipe || td.querySelector("a, button")?.textContent.trim();
+            if (key && name) day[key] = name;
+        });
+        return day;
+    });
+}
+
+const _mealPlanItems = new WeakMap();   // button → items already fetched for that plan
+
+async function mealPlanToShoppingList(btn) {
+    const bubble = btn.closest(".bot-bubble");
+    const table = bubble?.querySelector(".meal-plan-table");
+    if (!table || !window.ShoppingLists) return;
+    const title = recipeTitleOf(bubble);
+
+    let items = _mealPlanItems.get(btn);
+    if (!items) {
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.classList.add("is-loading");
+        btn.textContent = "Building shopping list…";
+        try {
+            const res = await fetch("/lists/api/meal-plan-items/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+                body: JSON.stringify({ title, days: mealPlanDays(table) }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Couldn't build the shopping list.");
+            items = data.items;
+            _mealPlanItems.set(btn, items);
+        } catch (err) {
+            btn.textContent = `⚠️ ${err.message}`;
+            setTimeout(() => { btn.textContent = original; }, 3500);
+            return;
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove("is-loading");
+            if (btn.textContent === "Building shopping list…") btn.textContent = original;
+        }
+    }
+    window.ShoppingLists.openPicker(btn, { name: `${title} groceries`, items });
+}
+
+messageList?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".meal-plan-list-btn");
+    if (btn && !btn.disabled) mealPlanToShoppingList(btn);
+});
 
 function recipeBlockOf(btn) {
     return btn.closest(".recipe-block") || btn.closest(".bot-bubble");

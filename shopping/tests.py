@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -130,3 +131,72 @@ class IntegrationPointTests(ShoppingTestCase):
         response = self.client.get(reverse("chat"))
         self.assertNotContains(response, 'data-sidebar-tab="lists"')
         self.assertNotContains(response, "lists.js")
+
+
+PLAN = {
+    "title": "3-Day Meal Plan",
+    "days": [
+        {"day": "Monday", "breakfast": "Greek yogurt bowl", "dinner": "Chicken curry"},
+        {"day": "Tuesday", "lunch": "Chickpea salad", "dinner": "Chicken curry"},
+        {"day": "", "breakfast": ""},          # empty row is dropped
+        "not a dict",
+    ],
+}
+
+
+@patch("ai_recipe_app.chat.llm")
+class MealPlanItemsTests(ShoppingTestCase):
+    def _llm_returns(self, mock_llm, text):
+        mock_llm.__or__.return_value.invoke.return_value = text
+        return mock_llm.__or__.return_value.invoke
+
+    def test_returns_merged_items(self, mock_llm):
+        invoke = self._llm_returns(mock_llm, '```json\n{"items": ["3 onions", " 500 g chicken thighs ", ""]}\n```')
+        response = self._post("shopping_meal_plan_items", PLAN)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["items"], ["3 onions", "500 g chicken thighs"])
+        prompt = invoke.call_args.args[0][0].content
+        self.assertIn("Monday: breakfast: Greek yogurt bowl; dinner: Chicken curry", prompt)
+        self.assertIn("Tuesday: lunch: Chickpea salad; dinner: Chicken curry", prompt)
+        self.assertNotIn("not a dict", prompt)
+
+    def test_uses_default_servings_language_and_diet(self, mock_llm):
+        self.user.default_servings = 4
+        self.user.dietary_restrictions = ["vegan"]
+        self.user.save()
+        session = self.client.session
+        session["language"] = "Spanish"
+        session.save()
+        invoke = self._llm_returns(mock_llm, '{"items": ["tofu"]}')
+        data = self._post("shopping_meal_plan_items", PLAN).json()
+        self.assertEqual(data["servings"], 4)
+        prompt = invoke.call_args.args[0][0].content
+        self.assertIn("for 4 people", prompt)
+        self.assertIn("Write every item in Spanish", prompt)
+        self.assertIn("Dietary restrictions to respect: Vegan", prompt)
+
+    def test_diet_omitted_when_personalization_off(self, mock_llm):
+        self.user.dietary_restrictions = ["vegan"]
+        self.user.personalization_enabled = False
+        self.user.save()
+        invoke = self._llm_returns(mock_llm, '{"items": ["eggs"]}')
+        self._post("shopping_meal_plan_items", PLAN)
+        self.assertNotIn("Dietary restrictions", invoke.call_args.args[0][0].content)
+
+    def test_unparseable_llm_reply(self, mock_llm):
+        self._llm_returns(mock_llm, "Sure! Here is your list: onions, rice")
+        response = self._post("shopping_meal_plan_items", PLAN)
+        self.assertEqual(response.status_code, 502)
+
+    def test_llm_failure(self, mock_llm):
+        mock_llm.__or__.return_value.invoke.side_effect = RuntimeError("boom")
+        self.assertEqual(self._post("shopping_meal_plan_items", PLAN).status_code, 502)
+
+    def test_empty_plan_rejected(self, mock_llm):
+        response = self._post("shopping_meal_plan_items", {"title": "x", "days": [{"day": "Mon"}]})
+        self.assertEqual(response.status_code, 400)
+        mock_llm.__or__.return_value.invoke.assert_not_called()
+
+    def test_requires_login(self, mock_llm):
+        self.client.logout()
+        self.assertEqual(self._post("shopping_meal_plan_items", PLAN).status_code, 302)

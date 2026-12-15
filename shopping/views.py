@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from .models import ShoppingItem, ShoppingList
+from .services import ShoppingListError, clean_meal_plan, meal_plan_shopping_items
 
 MAX_NAME = 100
 MAX_ITEM = 300
@@ -150,3 +151,21 @@ def delete_item(request, data, item_id):
     item.delete()
     shopping_list.save(update_fields=["updated_at"])
     return _list_response(shopping_list)
+
+
+@json_post
+def meal_plan_items(request, data):
+    """Build a merged shopping list for a meal plan's dishes (items only; the client picks the list)."""
+    days = clean_meal_plan(data.get("days"))
+    if not days:
+        return JsonResponse({"error": "This meal plan has no dishes."}, status=400)
+    title = _clean_name(data.get("title")) or "Meal plan"
+    servings = request.user.default_servings or 2
+    language = request.session.get("language", "English")
+    try:
+        items = meal_plan_shopping_items(title, days, servings, language, user=request.user)
+    except ShoppingListError as exc:
+        return JsonResponse({"error": str(exc)}, status=502)
+    if not items:
+        return JsonResponse({"error": "Couldn't find any ingredients for this plan."}, status=502)
+    return JsonResponse({"ok": True, "items": items, "servings": servings})

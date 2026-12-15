@@ -415,7 +415,8 @@
     }
 
     document.addEventListener("click", (e) => {
-        if (picker && !picker.contains(e.target) && !e.target.closest(".add-to-list-btn")) closePicker();
+        // Clicks on the picker's own button are handled by openPicker (toggle), not here
+        if (picker && !picker.contains(e.target) && !picker.anchor.contains(e.target)) closePicker();
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePicker(); });
     window.addEventListener("resize", positionPicker);
