@@ -1,0 +1,430 @@
+// Shopping lists — sidebar "Lists" tab and the "Add to shopping list" picker on recipes.
+// Wrapped in an IIFE so nothing collides with sidebar.js / page scripts; the public API is window.ShoppingLists.
+(function () {
+    const API = "/lists/api/";
+    const panel = document.getElementById("sidebar-lists");
+    if (!panel) return;
+
+    const EXPANDED_KEY = "shoppingListsExpanded";
+    const TAB_KEY = "sidebarTab";
+
+    let lists = [];
+    let loaded = false;
+    let loading = null;
+    let expanded = new Set(readJSON(EXPANDED_KEY, []));
+    let editing = null;          // {type: "item"|"list", id}
+    let openMenuId = null;
+    let confirmDeleteId = null;
+    let creating = false;
+
+    // ── Utilities ──────────────────────────────────────────────
+    function readJSON(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    }
+    function saveExpanded() {
+        try { localStorage.setItem(EXPANDED_KEY, JSON.stringify([...expanded])); } catch { /* storage unavailable */ }
+    }
+    function esc(str) {
+        return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function csrf() {
+        return document.querySelector("[name=csrfmiddlewaretoken]")?.value
+            || document.cookie.match(/csrftoken=([^;]+)/)?.[1] || "";
+    }
+    function toast(msg) {
+        if (typeof window.showSidebarToast === "function") window.showSidebarToast(msg);
+    }
+    async function api(path, body) {
+        const res = await fetch(API + path, body === undefined ? {} : {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+        return data;
+    }
+    function upsert(list) {
+        const i = lists.findIndex((l) => l.id === list.id);
+        if (i === -1) lists.unshift(list); else lists[i] = list;
+        lists.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    }
+    function findList(id) { return lists.find((l) => l.id === id); }
+
+    async function load(force = false) {
+        if (loaded && !force) return lists;
+        if (!loading) {
+            loading = api("").then((data) => {
+                lists = data.lists;
+                loaded = true;
+                return lists;
+            }).finally(() => { loading = null; });
+        }
+        return loading;
+    }
+
+    // ── Tabs ───────────────────────────────────────────────────
+    const history = document.getElementById("sidebar-history");
+    const searchWrap = document.getElementById("sidebar-search-wrap");
+
+    function showTab(tab) {
+        document.querySelectorAll("[data-sidebar-tab]").forEach((btn) => {
+            const active = btn.dataset.sidebarTab === tab;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-selected", active);
+        });
+        const isLists = tab === "lists";
+        panel.classList.toggle("hidden", !isLists);
+        history?.classList.toggle("hidden", isLists);
+        searchWrap?.classList.toggle("hidden", isLists);
+        try { localStorage.setItem(TAB_KEY, tab); } catch { /* storage unavailable */ }
+        if (isLists) {
+            if (!loaded) panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Loading…</p>`;
+            load().then(render).catch(() => {
+                panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load lists.</p>`;
+            });
+        }
+    }
+
+    document.querySelectorAll("[data-sidebar-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => showTab(btn.dataset.sidebarTab));
+    });
+
+    document.getElementById("lists-btn-icon")?.addEventListener("click", () => {
+        if (typeof window.setSidebarCollapsed === "function") window.setSidebarCollapsed(false);
+        showTab("lists");
+    });
+
+    function openListsTab(listId) {
+        if (typeof window.setSidebarCollapsed === "function" && window.innerWidth >= 768) window.setSidebarCollapsed(false);
+        if (typeof window.openSidebar === "function" && window.innerWidth < 768) window.openSidebar();
+        if (listId) { expanded.add(listId); saveExpanded(); }
+        showTab("lists");
+    }
+
+    // ── Rendering ──────────────────────────────────────────────
+    const ICONS = {
+        plus:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+        chevron: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+        dots:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>',
+        check:   '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+        x:       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    };
+
+    function renderItem(item) {
+        const isEditing = editing?.type === "item" && editing.id === item.id;
+        return `<li class="sl-item${item.checked ? " is-checked" : ""}" data-item-id="${item.id}">
+            <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="Mark ${esc(item.text)} as bought">${ICONS.check}</button>
+            ${isEditing
+                ? `<input class="sl-input sl-item-edit" value="${esc(item.text)}" maxlength="300">`
+                : `<span class="sl-text" title="Click to edit">${esc(item.text)}</span>`}
+            <button type="button" class="sl-icon-btn sl-item-delete" aria-label="Delete item">${ICONS.x}</button>
+        </li>`;
+    }
+
+    function renderList(list) {
+        const done = list.items.filter((i) => i.checked).length;
+        const isOpen = expanded.has(list.id);
+        const isRenaming = editing?.type === "list" && editing.id === list.id;
+        const menuOpen = openMenuId === list.id;
+        return `<div class="sl-card${isOpen ? " is-open" : ""}" data-list-id="${list.id}">
+            <div class="sl-head">
+                <button type="button" class="sl-toggle" aria-expanded="${isOpen}" aria-label="Toggle list">${ICONS.chevron}</button>
+                ${isRenaming
+                    ? `<input class="sl-input sl-rename" value="${esc(list.name)}" maxlength="100">`
+                    : `<button type="button" class="sl-name">${esc(list.name)}</button>`}
+                <span class="sl-count">${done}/${list.items.length}</span>
+                <button type="button" class="sl-icon-btn sl-menu-btn" aria-label="List options">${ICONS.dots}</button>
+            </div>
+            ${menuOpen ? `<div class="sl-menu">
+                <button type="button" data-action="rename">Rename</button>
+                <button type="button" data-action="copy">Copy as text</button>
+                <button type="button" data-action="clear"${done ? "" : " disabled"}>Clear checked (${done})</button>
+                <button type="button" data-action="delete" class="sl-danger">${confirmDeleteId === list.id ? "Click again to delete" : "Delete list"}</button>
+            </div>` : ""}
+            ${isOpen ? `<div class="sl-body">
+                ${list.items.length ? `<ul class="sl-items">${list.items.map(renderItem).join("")}</ul>` : `<p class="sl-muted sl-empty-items">No items yet.</p>`}
+                <form class="sl-add-form">
+                    <input class="sl-input sl-add-input" placeholder="Add an item…" maxlength="300" aria-label="Add an item">
+                </form>
+            </div>` : ""}
+        </div>`;
+    }
+
+    function render() {
+        const focused = document.activeElement;
+        const keepAddFocus = focused?.classList.contains("sl-add-input") ? focused.closest(".sl-card")?.dataset.listId : null;
+
+        panel.innerHTML = `
+            <div class="sl-toolbar">
+                ${creating
+                    ? `<form id="sl-new-form" class="sl-new-form"><input class="sl-input" id="sl-new-name" placeholder="List name" maxlength="100"></form>`
+                    : `<button type="button" id="sl-new-btn" class="sl-new-btn">${ICONS.plus} New list</button>`}
+            </div>
+            ${lists.length
+                ? lists.map(renderList).join("")
+                : `<div class="sl-empty"><div class="sl-empty-icon">🛒</div><p>No shopping lists yet.</p><p class="sl-muted">Create one, or use “Add to shopping list” on any recipe.</p></div>`}`;
+
+        if (creating) document.getElementById("sl-new-name")?.focus();
+        if (editing) {
+            const input = panel.querySelector(editing.type === "item" ? ".sl-item-edit" : ".sl-rename");
+            if (input) { input.focus(); input.select(); }
+        }
+        if (keepAddFocus) panel.querySelector(`.sl-card[data-list-id="${keepAddFocus}"] .sl-add-input`)?.focus();
+    }
+
+    // ── Mutations ──────────────────────────────────────────────
+    async function mutate(path, body, { rerender = true } = {}) {
+        try {
+            const data = await api(path, body);
+            if (data.list) upsert(data.list);
+            if (rerender) render();
+            return data;
+        } catch (err) {
+            toast(err.message);
+            if (rerender) render();
+            throw err;
+        }
+    }
+
+    async function createList(name, items = []) {
+        const data = await mutate("create/", { name, items });
+        expanded.add(data.list.id);
+        saveExpanded();
+        if (!panel.classList.contains("hidden")) render();
+        return data;
+    }
+
+    function listAsText(list) {
+        return [list.name, ...list.items.map((i) => `${i.checked ? "[x]" : "[ ]"} ${i.text}`)].join("\n");
+    }
+
+    function commitItemEdit(input) {
+        const itemId = Number(input.closest(".sl-item").dataset.itemId);
+        if (editing?.type !== "item" || editing.id !== itemId) return;   // already committed (Enter, then blur)
+        const text = input.value.trim();
+        editing = null;
+        const original = lists.flatMap((l) => l.items).find((i) => i.id === itemId);
+        if (!text || text === original?.text) { render(); return; }
+        mutate(`items/${itemId}/update/`, { text }).catch(() => {});
+    }
+
+    function commitRename(input) {
+        const listId = Number(input.closest(".sl-card").dataset.listId);
+        if (editing?.type !== "list" || editing.id !== listId) return;
+        const name = input.value.trim();
+        editing = null;
+        if (!name || name === findList(listId)?.name) { render(); return; }
+        mutate(`${listId}/rename/`, { name }).catch(() => {});
+    }
+
+    // ── Events (delegated) ─────────────────────────────────────
+    panel.addEventListener("click", (e) => {
+        const target = e.target;
+        if (target.closest("#sl-new-btn")) {
+            creating = true; openMenuId = null; render(); return;
+        }
+        const card = target.closest(".sl-card");
+        if (!card) return;
+        const listId = Number(card.dataset.listId);
+        const list = findList(listId);
+
+        if (target.closest(".sl-toggle") || target.closest(".sl-name")) {
+            expanded.has(listId) ? expanded.delete(listId) : expanded.add(listId);
+            saveExpanded();
+            render();
+            return;
+        }
+        if (target.closest(".sl-menu-btn")) {
+            openMenuId = openMenuId === listId ? null : listId;
+            confirmDeleteId = null;
+            render();
+            return;
+        }
+        const action = target.closest(".sl-menu [data-action]")?.dataset.action;
+        if (action) {
+            if (action === "rename") {
+                openMenuId = null; editing = { type: "list", id: listId }; render();
+            } else if (action === "copy") {
+                openMenuId = null; render();
+                navigator.clipboard?.writeText(listAsText(list)).then(() => toast("List copied"), () => toast("Couldn't copy"));
+            } else if (action === "clear") {
+                openMenuId = null;
+                mutate(`${listId}/clear-checked/`, {}).catch(() => {});
+            } else if (action === "delete") {
+                if (confirmDeleteId !== listId) { confirmDeleteId = listId; render(); return; }
+                openMenuId = null; confirmDeleteId = null;
+                api(`${listId}/delete/`, {}).then(() => {
+                    lists = lists.filter((l) => l.id !== listId);
+                    expanded.delete(listId); saveExpanded();
+                    render();
+                    toast(`Deleted “${list.name}”`);
+                }).catch((err) => toast(err.message));
+            }
+            return;
+        }
+
+        const itemEl = target.closest(".sl-item");
+        if (!itemEl) return;
+        const itemId = Number(itemEl.dataset.itemId);
+        const item = list.items.find((i) => i.id === itemId);
+
+        if (target.closest(".sl-check")) {
+            item.checked = !item.checked;   // optimistic
+            render();
+            mutate(`items/${itemId}/update/`, { checked: item.checked }).catch(() => {});
+        } else if (target.closest(".sl-item-delete")) {
+            list.items = list.items.filter((i) => i.id !== itemId);
+            render();
+            mutate(`items/${itemId}/delete/`, {}).catch(() => {});
+        } else if (target.closest(".sl-text")) {
+            editing = { type: "item", id: itemId };
+            render();
+        }
+    });
+
+    panel.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const form = e.target;
+        if (form.id === "sl-new-form") {
+            const name = form.querySelector("input").value.trim();
+            creating = false;
+            if (!name) { render(); return; }
+            createList(name).catch(() => {});
+            return;
+        }
+        if (form.classList.contains("sl-add-form")) {
+            const input = form.querySelector("input");
+            const text = input.value.trim();
+            if (!text) return;
+            const listId = Number(form.closest(".sl-card").dataset.listId);
+            input.value = "";
+            mutate(`${listId}/items/`, { items: [text] }).then((data) => {
+                if (data.skipped) toast("Already on the list");
+            }).catch(() => {});
+        }
+    });
+
+    panel.addEventListener("keydown", (e) => {
+        const input = e.target;
+        if (e.key === "Escape") {
+            if (input.id === "sl-new-name") { creating = false; render(); }
+            else if (input.classList.contains("sl-item-edit") || input.classList.contains("sl-rename")) { editing = null; render(); }
+            return;
+        }
+        if (e.key !== "Enter") return;
+        if (input.classList.contains("sl-item-edit")) { e.preventDefault(); commitItemEdit(input); }
+        else if (input.classList.contains("sl-rename")) { e.preventDefault(); commitRename(input); }
+    });
+
+    panel.addEventListener("focusout", (e) => {
+        const input = e.target;
+        // Commit inline edits when focus leaves the field (Enter/Escape already re-rendered it away)
+        if (!input.isConnected) return;
+        if (input.classList.contains("sl-item-edit")) commitItemEdit(input);
+        else if (input.classList.contains("sl-rename")) commitRename(input);
+        else if (input.id === "sl-new-name" && !input.value.trim()) { creating = false; render(); }
+    });
+
+    document.addEventListener("click", (e) => {
+        if (openMenuId !== null && !e.target.closest(".sl-menu") && !e.target.closest(".sl-menu-btn")) {
+            openMenuId = null; confirmDeleteId = null; render();
+        }
+    });
+
+    // ── Recipe picker ("Add to shopping list") ─────────────────
+    let picker = null;
+
+    function closePicker() {
+        picker?.remove();
+        picker = null;
+    }
+
+    // Keep the picker anchored to its button; close it once the button scrolls out of view
+    function positionPicker() {
+        if (!picker) return;
+        const rect = picker.anchor.getBoundingClientRect();
+        if (!picker.anchor.isConnected || rect.bottom < 0 || rect.top > window.innerHeight) { closePicker(); return; }
+        const width = 260;
+        const height = Math.min(picker.offsetHeight || 280, 280);
+        picker.style.width = `${width}px`;
+        picker.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
+        const below = rect.bottom + 6;
+        picker.style.top = `${below + height > window.innerHeight ? Math.max(8, rect.top - 6 - height) : below}px`;
+    }
+
+    async function addToList(listId, recipeName, items) {
+        const data = listId === "new"
+            ? await createList(recipeName, items)
+            : await mutate(`${listId}/items/`, { items }, { rerender: !panel.classList.contains("hidden") });
+        const name = data.list.name;
+        const skipped = data.skipped ? ` (${data.skipped} already there)` : "";
+        toast(`Added ${data.added} item${data.added === 1 ? "" : "s"} to “${name}”${skipped}`);
+        return data.list;
+    }
+
+    async function openPicker(anchor, { name, items }) {
+        const sameAnchor = picker?.anchor === anchor;
+        closePicker();
+        if (sameAnchor) return;   // second click on the same button just closes it
+        if (!items.length) { toast("No ingredients to add"); return; }
+        const recipeName = name || "Shopping list";
+
+        picker = document.createElement("div");
+        picker.anchor = anchor;
+        picker.className = "sl-picker";
+        picker.innerHTML = `<p class="sl-picker-title">Add ${items.length} item${items.length === 1 ? "" : "s"} to…</p>
+            <button type="button" class="sl-picker-option sl-picker-new" data-list="new">${ICONS.plus}<span>New list: “${esc(recipeName)}”</span></button>
+            <div class="sl-picker-lists"><p class="sl-picker-muted">Loading lists…</p></div>`;
+        document.body.appendChild(picker);
+
+        positionPicker();
+
+        picker.addEventListener("click", async (e) => {
+            const option = e.target.closest(".sl-picker-option");
+            if (!option) return;
+            const listId = option.dataset.list === "new" ? "new" : Number(option.dataset.list);
+            closePicker();
+            const original = anchor.textContent;
+            anchor.disabled = true;
+            anchor.textContent = "Adding…";
+            try {
+                await addToList(listId, recipeName, items);
+                anchor.textContent = "✓ Added to list";
+            } catch {
+                anchor.textContent = original;
+            } finally {
+                setTimeout(() => { anchor.textContent = original; anchor.disabled = false; }, 2500);
+            }
+        });
+
+        const current = picker;
+        try {
+            await load();
+            if (picker !== current) return;   // closed while loading
+            const container = picker.querySelector(".sl-picker-lists");
+            container.innerHTML = lists.length
+                ? lists.map((l) => `<button type="button" class="sl-picker-option" data-list="${l.id}">
+                        <span class="sl-picker-name">${esc(l.name)}</span><span class="sl-picker-count">${l.items.length}</span>
+                    </button>`).join("")
+                : `<p class="sl-picker-muted">No lists yet.</p>`;
+            positionPicker();   // height changed
+        } catch {
+            if (picker === current) picker.querySelector(".sl-picker-lists").innerHTML = `<p class="sl-picker-muted">Couldn't load lists.</p>`;
+        }
+    }
+
+    document.addEventListener("click", (e) => {
+        if (picker && !picker.contains(e.target) && !e.target.closest(".add-to-list-btn")) closePicker();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePicker(); });
+    window.addEventListener("resize", positionPicker);
+    document.getElementById("message-list")?.addEventListener("scroll", positionPicker, { passive: true });
+
+    window.ShoppingLists = { openPicker, openListsTab, showTab };
+
+    // Restore the last-used tab
+    let savedTab = "chats";
+    try { savedTab = localStorage.getItem(TAB_KEY) || "chats"; } catch { /* storage unavailable */ }
+    if (savedTab === "lists") showTab("lists");
+})();

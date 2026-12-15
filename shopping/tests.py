@@ -1,0 +1,132 @@
+import json
+
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from authentication.models import User
+from .models import ShoppingItem, ShoppingList
+
+
+class ShoppingTestCase(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(email="shop@example.com")
+        self.client.force_login(self.user)
+
+    def _post(self, name, body=None, **kwargs):
+        return self.client.post(reverse(name, kwargs=kwargs), data=json.dumps(body or {}), content_type="application/json")
+
+    def _make_list(self, name="Groceries", items=(), user=None):
+        sl = ShoppingList.objects.create(user=user or self.user, name=name)
+        for i, text in enumerate(items):
+            ShoppingItem.objects.create(shopping_list=sl, text=text, position=i)
+        return sl
+
+
+class ListCrudTests(ShoppingTestCase):
+    def test_create_with_items_and_list_them(self):
+        response = self._post("shopping_create_list", {"name": "  Weekly   shop ", "items": ["Milk", "", "Eggs"]})
+        data = response.json()
+        self.assertEqual(data["list"]["name"], "Weekly shop")
+        self.assertEqual([i["text"] for i in data["list"]["items"]], ["Milk", "Eggs"])
+        self.assertEqual(data["added"], 2)
+
+        lists = self.client.get(reverse("shopping_lists")).json()["lists"]
+        self.assertEqual([sl["name"] for sl in lists], ["Weekly shop"])
+
+    def test_create_defaults_name(self):
+        self.assertEqual(self._post("shopping_create_list").json()["list"]["name"], "Shopping list")
+
+    def test_rename(self):
+        sl = self._make_list()
+        self.assertEqual(self._post("shopping_rename_list", {"name": "Party"}, list_id=sl.id).json()["list"]["name"], "Party")
+        self.assertEqual(self._post("shopping_rename_list", {"name": "  "}, list_id=sl.id).status_code, 400)
+
+    def test_delete_cascades_items(self):
+        sl = self._make_list(items=["Milk"])
+        self._post("shopping_delete_list", list_id=sl.id)
+        self.assertFalse(ShoppingList.objects.exists())
+        self.assertFalse(ShoppingItem.objects.exists())
+
+    def test_lists_are_private(self):
+        theirs = self._make_list(user=User.objects.create_user(email="other@example.com"), items=["Secret"])
+        self.assertEqual(self.client.get(reverse("shopping_lists")).json()["lists"], [])
+        self.assertEqual(self._post("shopping_rename_list", {"name": "x"}, list_id=theirs.id).status_code, 404)
+        self.assertEqual(self._post("shopping_add_items", {"items": ["x"]}, list_id=theirs.id).status_code, 404)
+        item = theirs.items.first()
+        self.assertEqual(self._post("shopping_update_item", {"checked": True}, item_id=item.id).status_code, 404)
+        self.assertEqual(self._post("shopping_delete_item", item_id=item.id).status_code, 404)
+
+    def test_requires_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("shopping_lists")).status_code, 302)
+        self.assertEqual(self._post("shopping_create_list", {"name": "x"}).status_code, 302)
+
+    def test_invalid_json(self):
+        response = self.client.post(reverse("shopping_create_list"), data="nope", content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+
+
+class ItemTests(ShoppingTestCase):
+    def test_add_skips_unchecked_duplicates_case_insensitively(self):
+        sl = self._make_list(items=["200 g spaghetti"])
+        data = self._post("shopping_add_items", {"items": ["200 G Spaghetti", "2 eggs", "2 eggs"]}, list_id=sl.id).json()
+        self.assertEqual((data["added"], data["skipped"]), (1, 2))
+        self.assertEqual([i["text"] for i in data["list"]["items"]], ["200 g spaghetti", "2 eggs"])
+
+    def test_checked_duplicate_can_be_added_again(self):
+        sl = self._make_list(items=["Milk"])
+        sl.items.update(checked=True)
+        data = self._post("shopping_add_items", {"items": ["Milk"]}, list_id=sl.id).json()
+        self.assertEqual(data["added"], 1)
+
+    def test_add_requires_items(self):
+        sl = self._make_list()
+        self.assertEqual(self._post("shopping_add_items", {"items": []}, list_id=sl.id).status_code, 400)
+
+    def test_check_moves_item_to_bottom(self):
+        sl = self._make_list(items=["Milk", "Eggs", "Bread"])
+        milk = sl.items.get(text="Milk")
+        data = self._post("shopping_update_item", {"checked": True}, item_id=milk.id).json()
+        self.assertEqual([(i["text"], i["checked"]) for i in data["list"]["items"]],
+                         [("Eggs", False), ("Bread", False), ("Milk", True)])
+
+    def test_edit_text(self):
+        sl = self._make_list(items=["Milk"])
+        item = sl.items.get()
+        self.assertEqual(self._post("shopping_update_item", {"text": "Oat milk"}, item_id=item.id).json()["list"]["items"][0]["text"], "Oat milk")
+        self.assertEqual(self._post("shopping_update_item", {"text": ""}, item_id=item.id).status_code, 400)
+
+    def test_delete_item(self):
+        sl = self._make_list(items=["Milk", "Eggs"])
+        data = self._post("shopping_delete_item", item_id=sl.items.get(text="Milk").id).json()
+        self.assertEqual([i["text"] for i in data["list"]["items"]], ["Eggs"])
+
+    def test_clear_checked(self):
+        sl = self._make_list(items=["Milk", "Eggs"])
+        sl.items.filter(text="Milk").update(checked=True)
+        data = self._post("shopping_clear_checked", list_id=sl.id).json()
+        self.assertEqual([i["text"] for i in data["list"]["items"]], ["Eggs"])
+
+    def test_item_change_bumps_list_to_top(self):
+        older = self._make_list("Older", items=["Milk"])
+        self._make_list("Newer")
+        self._post("shopping_update_item", {"checked": True}, item_id=older.items.get().id)
+        lists = self.client.get(reverse("shopping_lists")).json()["lists"]
+        self.assertEqual([sl["name"] for sl in lists], ["Older", "Newer"])
+
+
+class IntegrationPointTests(ShoppingTestCase):
+    def test_export_includes_shopping_lists(self):
+        self._make_list(items=["Milk"])
+        data = json.loads(self.client.get(reverse("export_data")).content)
+        self.assertEqual(data["shopping_lists"][0]["items"][0]["text"], "Milk")
+
+    def test_sidebar_renders_tabs_and_script_for_signed_in_users(self):
+        response = self.client.get(reverse("chat"))
+        self.assertContains(response, 'data-sidebar-tab="lists"')
+        self.assertContains(response, "lists.js")
+        self.client.logout()
+        response = self.client.get(reverse("chat"))
+        self.assertNotContains(response, 'data-sidebar-tab="lists"')
+        self.assertNotContains(response, "lists.js")

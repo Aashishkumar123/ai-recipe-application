@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'ai_recipe_app.apps.AiRecipeAppConfig',
     'authentication.apps.AuthenticationConfig',
     'integrations.apps.IntegrationsConfig',
+    'shopping.apps.ShoppingConfig',
 ]
 
 MIDDLEWARE = [

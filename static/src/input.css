@@ -1609,6 +1609,84 @@ body {
     display: flex !important;
 }
 
+/* ── Sidebar Chats / Lists tabs ── */
+.sidebar-tabs {
+    @apply flex p-0.5 bg-zinc-900 border border-zinc-800 rounded-lg;
+}
+.sidebar-tab {
+    @apply flex-1 py-1.5 text-xs font-medium text-zinc-500 rounded-md transition-colors hover:text-zinc-300;
+}
+.sidebar-tab.active {
+    @apply bg-zinc-800 text-zinc-100 shadow-sm;
+}
+
+/* ── Shopping lists (sidebar is always dark) ── */
+.sl-toolbar { @apply px-1 pb-2; }
+.sl-new-btn {
+    @apply w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-zinc-300 rounded-lg
+           border border-dashed border-zinc-700 hover:border-brand-500/60 hover:text-white hover:bg-zinc-900 transition-colors;
+}
+.sl-new-form .sl-input { @apply py-2; }
+.sl-input {
+    @apply w-full min-w-0 bg-zinc-900 border border-zinc-700 rounded-md px-2 py-1 text-xs text-zinc-100
+           placeholder-zinc-600 outline-none focus:border-brand-500/70;
+}
+.sl-muted { @apply text-zinc-600 text-[11px]; }
+.sl-empty { @apply flex flex-col items-center gap-1 px-4 py-8 text-center text-xs text-zinc-400; }
+.sl-empty-icon { @apply w-8 h-8 mb-1 rounded-full bg-zinc-900 flex items-center justify-center text-base; }
+
+.sl-card { @apply mb-1 rounded-lg transition-colors; }
+.sl-card.is-open { @apply bg-zinc-900/70; }
+.sl-head { @apply flex items-center gap-1 px-1 py-1 rounded-lg hover:bg-zinc-800/60; }
+.sl-toggle { @apply p-1 text-zinc-500 hover:text-zinc-200 shrink-0 transition-transform; }
+.sl-card.is-open .sl-toggle { transform: rotate(90deg); }
+.sl-name { @apply flex-1 min-w-0 text-left text-xs font-medium text-zinc-300 truncate py-1 hover:text-white; }
+.sl-head .sl-rename { @apply flex-1; }
+.sl-count { @apply text-[10px] tabular-nums text-zinc-500 shrink-0; }
+.sl-icon-btn { @apply p-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-700 shrink-0; }
+.sl-head .sl-menu-btn { @apply opacity-0 transition-opacity; }
+.sl-head:hover .sl-menu-btn, .sl-head .sl-menu-btn:focus { @apply opacity-100; }
+
+.sl-menu { @apply mx-1 mb-1 p-1 rounded-lg bg-zinc-800 border border-zinc-700 shadow-xl flex flex-col; }
+.sl-menu button { @apply text-left text-xs text-zinc-300 px-2.5 py-1.5 rounded-md hover:bg-zinc-700 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent; }
+.sl-menu .sl-danger { @apply text-red-400 hover:text-red-300; }
+
+.sl-body { @apply px-1.5 pb-2; }
+.sl-items { @apply flex flex-col; }
+.sl-item { @apply flex items-center gap-2 px-1 py-1 rounded-md hover:bg-zinc-800/60; }
+.sl-check {
+    @apply w-4 h-4 shrink-0 rounded border border-zinc-600 flex items-center justify-center text-transparent
+           hover:border-brand-400 transition-colors;
+}
+.sl-item.is-checked .sl-check { @apply bg-brand-500 border-brand-500 text-white; }
+.sl-text { @apply flex-1 min-w-0 text-xs text-zinc-300 break-words cursor-text; }
+.sl-item.is-checked .sl-text { @apply text-zinc-600 line-through; }
+.sl-item .sl-item-delete { @apply opacity-0 focus:opacity-100 transition-opacity; }
+.sl-item:hover .sl-item-delete { @apply opacity-100; }
+.sl-empty-items { @apply px-1 py-1.5; }
+.sl-add-form { @apply mt-1.5 px-1; }
+
+/* "Add to shopping list" picker (on the page, follows the theme) */
+.sl-picker {
+    @apply fixed z-[200] p-1.5 rounded-xl bg-white border border-gray-200 shadow-xl;
+    max-height: 280px;
+    overflow-y: auto;
+}
+[data-theme="dark"] .sl-picker { @apply bg-zinc-900 border-zinc-700; }
+.sl-picker-title { @apply px-2 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400; }
+.sl-picker-option {
+    @apply w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-sm text-gray-700 hover:bg-gray-100;
+}
+[data-theme="dark"] .sl-picker-option { @apply text-zinc-200 hover:bg-zinc-800; }
+.sl-picker-new { @apply font-medium text-brand-600; }
+[data-theme="dark"] .sl-picker-new { @apply text-brand-400; }
+.sl-picker-new span { @apply truncate; }
+.sl-picker-name { @apply flex-1 truncate; }
+.sl-picker-count { @apply text-xs text-gray-400 tabular-nums; }
+.sl-picker-muted { @apply px-2 py-1.5 text-xs text-gray-400; }
+.sl-picker-lists:not(:empty) { @apply mt-1 pt-1 border-t border-gray-100; }
+[data-theme="dark"] .sl-picker-lists:not(:empty) { @apply border-zinc-800; }
+
 /* ── Custom sidebar scrollbar ── */
 aside ::-webkit-scrollbar { width: 4px; }
 aside ::-webkit-scrollbar-track { background: transparent; }
@@ -2805,12 +2883,39 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     margin: 0.375rem 0 0.5rem;
 }
 .ing-toolbar .unit-toggle-wrap { margin: 0; }
+.ing-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+.add-to-list-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.85rem;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--color-brand-200);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.add-to-list-btn:hover:not(:disabled) { background: var(--color-brand-100); border-color: var(--color-brand-300); }
+.add-to-list-btn:disabled { cursor: default; opacity: 0.85; }
+[data-theme="dark"] .add-to-list-btn {
+    background: color-mix(in srgb, var(--color-brand-500) 10%, transparent);
+    color: var(--color-brand-300);
+    border-color: color-mix(in srgb, var(--color-brand-500) 30%, transparent);
+}
+[data-theme="dark"] .add-to-list-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-brand-500) 18%, transparent); }
 .todoist-btn {
     display: flex;
     align-items: center;
     justify-content: center;
     width: fit-content;
-    margin: 0 0 0 auto;
+    margin: 0;
     padding: 0.3rem 0.85rem;
     background: transparent;
     color: #6b7280;

@@ -695,6 +695,9 @@ def export_data(request):
             }
             for chat in chats
         ],
+        "shopping_lists": [
+            sl.to_dict() for sl in user.shopping_lists.prefetch_related("items")
+        ],
     }
     response = HttpResponse(json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json")
     filename = f"recipe-chef-export-{timezone.localdate().isoformat()}.json"

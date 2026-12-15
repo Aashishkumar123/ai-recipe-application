@@ -29,4 +29,5 @@ urlpatterns = [
     path('auth/', include("authentication.urls")),
     path('chat/', include("ai_recipe_app.urls")),
     path('integrations/', include("integrations.urls")),
+    path('lists/', include("shopping.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

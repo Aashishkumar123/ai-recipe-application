@@ -47,8 +47,18 @@
         </div>
     </div>
 
+    {% if user.is_authenticated %}
+    <!-- Chats / Lists tabs -->
+    <div class="sc-hide px-3 pt-3 shrink-0">
+        <div id="sidebar-tabs" class="sidebar-tabs" role="tablist">
+            <button type="button" class="sidebar-tab active" data-sidebar-tab="chats" role="tab" aria-selected="true">Chats</button>
+            <button type="button" class="sidebar-tab" data-sidebar-tab="lists" role="tab" aria-selected="false">Lists</button>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Search (hidden when collapsed) -->
-    <div class="sc-hide px-3 pt-3 pb-1 shrink-0">
+    <div id="sidebar-search-wrap" class="sc-hide px-3 pt-3 pb-1 shrink-0">
         <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 focus-within:border-zinc-600 transition-colors">
             <svg class="text-zinc-600 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -189,6 +199,11 @@
         {% endwith %}
     </div>
 
+    {% if user.is_authenticated %}
+    <!-- Shopping lists (Lists tab) — rendered by lists.js -->
+    <div id="sidebar-lists" class="sc-hide hidden flex-1 overflow-y-auto px-2 py-2"></div>
+    {% endif %}
+
     <!-- Collapsed icon rail (shown only when collapsed) -->
     <div class="sc-show hidden flex-1 flex-col items-center gap-1 pt-3 px-1.5">
         <button id="new-chat-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="New chat">
@@ -197,6 +212,11 @@
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
             </svg>
         </button>
+        {% if user.is_authenticated %}
+        <button id="lists-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Shopping lists">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3 6 1 1 2-2"/><path d="m3 12 1 1 2-2"/><path d="m3 18 1 1 2-2"/></svg>
+        </button>
+        {% endif %}
         <a href="{% url 'settings' %}" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Settings">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>

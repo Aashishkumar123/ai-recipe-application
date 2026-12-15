@@ -62,10 +62,12 @@ DEFAULT_FROM_EMAIL=...
 
 ## Architecture
 
-### Two Django apps
+### Django apps
 
 **`ai_recipe_app`** — recipe chat feature  
-**`authentication`** — custom user model, email OTP login, settings, avatar upload
+**`authentication`** — custom user model, email OTP login, settings (General / Privacy / Account), avatar upload  
+**`integrations`** — calendar feed, Todoist, webhooks, personal API token (`/integrations/`)  
+**`shopping`** — shopping lists shown in the sidebar "Lists" tab (`/lists/api/`)
 
 ### URL structure
 
@@ -74,6 +76,8 @@ DEFAULT_FROM_EMAIL=...
 /chat/          → chat interface (ai_recipe_app.urls)
 /chat/<uuid>/   → load a specific chat from history
 /auth/          → authentication (authentication.urls)
+/integrations/  → integrations (integrations.urls)
+/lists/         → shopping lists JSON API (shopping.urls)
 ```
 
 All chat API endpoints live under `/chat/api/`:
@@ -118,6 +122,13 @@ All templates are in the root `templates/` directory (not inside apps). All stat
 
 - `static/sidebar.js` — loaded on every page via `base.html`; handles sidebar toggle/collapse, profile dropdown, sign-in modal, language selection, and the 3-dot chat context menu (rename/delete)
 - `static/chat.js` — loaded only on the chat page; handles message submission, SSE streaming, markdown rendering, copy buttons, and sidebar updates for new chats
+- `static/lists.js` — loaded on every page for signed-in users; renders the sidebar Chats/Lists tabs and the "Add to shopping list" picker. Wrapped in an IIFE and exposes only `window.ShoppingLists`
+
+All of these are classic scripts sharing one global scope: a top-level `const`/`let` with the same name in two of them (or in a template's inline `<script>`) is a SyntaxError that silently kills the whole later script. Prefer an IIFE for new page-wide scripts.
+
+### Brand colour
+
+The accent colour is a single `--color-brand-*` palette in the `@theme static` block at the top of `static/src/input.css` (currently Tailwind rose). Use `brand-*` utilities / `var(--color-brand-*)`, never hard-coded accent hex. Bump the `output.css?v=` query in the templates when the CSS changes.
 
 ### Loguru logging
 

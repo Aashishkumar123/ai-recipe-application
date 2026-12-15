@@ -857,7 +857,7 @@ function applyRecipeStyles(bubble) {
     });
     injectCountryBadge(bubble);
     injectUnitToggle(bubble);
-    injectTodoistButtons(bubble);
+    injectIngredientToolbar(bubble);
     placeCookNowButtons(bubble);
     stylePantryIngredients(bubble);
     styleNutritionTable(bubble);
@@ -1248,40 +1248,62 @@ function placeCookNowButtons(bubble) {
     });
 }
 
-// ── Todoist shopping list ──
-// Shown only when Todoist is connected; stripped before saving so history HTML stays clean
-function injectTodoistButtons(bubble) {
-    if (!window.TODOIST_CONNECTED) return;
-    // Toolbar row above each ingredients table: unit toggle (if any) on the left, Todoist on the right
+// ── Ingredient toolbar: unit toggle + shopping list / Todoist buttons ──
+// Toolbar row above each ingredients table; stripped before saving so history HTML stays clean
+function injectIngredientToolbar(bubble) {
+    if (!window.USER_AUTHENTICATED && !window.TODOIST_CONNECTED) return;
     bubble.querySelectorAll(".ing-table-wrap").forEach((table) => {
         if (table.previousElementSibling?.classList.contains("ing-toolbar")) return;
         const toolbar = document.createElement("div");
         toolbar.className = "ing-toolbar";
         const toggle = table.previousElementSibling;
         if (toggle?.classList.contains("unit-toggle-wrap")) toolbar.appendChild(toggle);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "todoist-btn";
-        btn.textContent = "🛒 Send shopping list to Todoist";
-        toolbar.appendChild(btn);
+        const actions = document.createElement("div");
+        actions.className = "ing-toolbar-actions";
+        if (window.USER_AUTHENTICATED) {
+            const listBtn = document.createElement("button");
+            listBtn.type = "button";
+            listBtn.className = "add-to-list-btn";
+            listBtn.textContent = "🛒 Add to shopping list";
+            actions.appendChild(listBtn);
+        }
+        if (window.TODOIST_CONNECTED) {
+            const todoistBtn = document.createElement("button");
+            todoistBtn.type = "button";
+            todoistBtn.className = "todoist-btn";
+            todoistBtn.textContent = "Send to Todoist";
+            actions.appendChild(todoistBtn);
+        }
+        toolbar.appendChild(actions);
         table.insertAdjacentElement("beforebegin", toolbar);
     });
 }
 
-function shoppingListFor(block) {
+function recipeBlockOf(btn) {
+    return btn.closest(".recipe-block") || btn.closest(".bot-bubble");
+}
+
+function recipeTitleOf(block) {
+    // Strip emoji plus the variation selectors / joiners that come with them (🍽️ = U+1F37D U+FE0F)
+    return (block.querySelector("h1")?.textContent ?? "Recipe").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").trim();
+}
+
+// Pantry recipes only need the missing ingredients; everything else needs all of them
+function shoppingRows(block) {
     const rows = [...block.querySelectorAll(".ing-table tbody tr")];
     const missing = rows.filter((tr) => tr.classList.contains("ing-missing"));
-    return (missing.length ? missing : rows).map((tr) =>
-        [".ing-qty", ".ing-name", ".ing-prep"]
-            .map((sel) => tr.querySelector(sel)?.textContent.trim())
-            .filter(Boolean)
-            .join(" ")
+    return missing.length ? missing : rows;
+}
+
+function shoppingListFor(block, fields = [".ing-qty", ".ing-name", ".ing-prep"]) {
+    return shoppingRows(block).map((tr) =>
+        fields.map((sel) => tr.querySelector(sel)?.textContent.trim()).filter(Boolean).join(" ")
     ).filter(Boolean);
 }
 
 async function sendToTodoist(btn) {
-    const block = btn.closest(".recipe-block") || btn.closest(".bot-bubble");
-    const title = (block.querySelector("h1")?.textContent ?? "Recipe").replace(/\p{Extended_Pictographic}/gu, "").trim();
+    const block = recipeBlockOf(btn);
+    const title = recipeTitleOf(block);
     const items = shoppingListFor(block);
     const original = btn.textContent;
     btn.disabled = true;
@@ -1302,8 +1324,18 @@ async function sendToTodoist(btn) {
 }
 
 messageList?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".todoist-btn");
-    if (btn && !btn.disabled) sendToTodoist(btn);
+    const todoistBtn = e.target.closest(".todoist-btn");
+    if (todoistBtn && !todoistBtn.disabled) sendToTodoist(todoistBtn);
+
+    const listBtn = e.target.closest(".add-to-list-btn");
+    if (listBtn && !listBtn.disabled && window.ShoppingLists) {
+        const block = recipeBlockOf(listBtn);
+        // Shopping list items: quantity + ingredient (prep notes like "diced" don't matter at the store)
+        window.ShoppingLists.openPicker(listBtn, {
+            name:  recipeTitleOf(block),
+            items: shoppingListFor(block, [".ing-qty", ".ing-name"]),
+        });
+    }
 });
 
 function showMessages() {
