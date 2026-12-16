@@ -28,4 +28,5 @@ urlpatterns = [
     path("api/privacy/save/",         views.save_privacy_settings, name="save_privacy_settings"),
     path("api/privacy/revoke-links/", views.revoke_shared_links,  name="revoke_shared_links"),
     path("api/privacy/export/",       views.export_data,          name="export_data"),
+    path("unsubscribe/<str:token>/",  views.unsubscribe,          name="unsubscribe"),
 ]

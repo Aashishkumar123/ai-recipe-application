@@ -942,3 +942,140 @@ class PrivacySettingsViewTests(AccountTestMixin, TestCase):
         response = self.client.get(reverse("settings"))
         self.assertEqual([c.title for c in response.context["shared_chats"]], ["Shared one"])
         self.assertContains(response, f"/chat/public/{chat.id}/")
+
+
+# ── Scheduled notifications ──────────────────────────────────────────────────
+
+from io import StringIO  # noqa: E402
+
+from django.core import mail  # noqa: E402
+from django.core.management import call_command  # noqa: E402
+
+
+class NotificationTestCase(TestCase):
+    def setUp(self):
+        # The weekly digest is opt-in (off by default), so turn it on for these tests
+        self.user = User.objects.create_user(email="cook@example.com", cooking_skill="beginner", notif_weekly_digest=True,
+                                             cuisine_preferences=["thai"], dietary_restrictions=["vegetarian"])
+
+    def run_command(self, *args):
+        out = StringIO()
+        call_command("send_notifications", *args, stdout=out)
+        return out.getvalue()
+
+    def _activity(self):
+        from ai_recipe_app.models import Chat
+        from cookbook.models import SavedRecipe
+        from shopping.models import ShoppingItem, ShoppingList
+        Chat.objects.create(user=self.user, title="Green curry")
+        SavedRecipe.objects.create(user=self.user, title="Pad Thai", html="<h1>x</h1>", country="Thailand 🇹🇭", total_minutes=30)
+        sl = ShoppingList.objects.create(user=self.user, name="Shop")
+        ShoppingItem.objects.create(shopping_list=sl, text="Limes")
+
+
+class WeeklyDigestTests(NotificationTestCase):
+    def test_digest_summarises_the_week(self):
+        from .notify import send_weekly_digest
+        self._activity()
+        notification = send_weekly_digest(self.user)
+        self.assertEqual(notification.type, "weekly_digest")
+        self.assertIn("1 new recipe saved", notification.body)
+        self.assertIn("1 item on your shopping lists", notification.body)
+        email = mail.outbox[0]
+        self.assertEqual(email.to, ["cook@example.com"])
+        self.assertIn("Pad Thai", email.body)
+        self.assertIn("/cookbook/", email.alternatives[0][0])
+        self.assertIn("/auth/unsubscribe/", email.extra_headers["List-Unsubscribe"])
+        self.assertEqual(email.extra_headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
+
+    def test_no_activity_no_digest(self):
+        from .notify import send_weekly_digest
+        self.assertIsNone(send_weekly_digest(self.user))
+        self.assertEqual(len(mail.outbox), 0)
+
+    @patch("authentication.management.commands.send_notifications.timezone.localdate")
+    def test_digest_only_on_sundays(self, localdate):
+        from datetime import date
+        self._activity()
+        localdate.return_value = date(2026, 12, 16)   # Wednesday
+        self.assertIn("not Sunday", self.run_command("--kind", "digest"))
+        localdate.return_value = date(2026, 12, 20)   # Sunday
+        self.assertIn("digest: sent 1", self.run_command("--kind", "digest"))
+
+    def test_opted_out_users_get_nothing(self):
+        self._activity()
+        self.user.notif_weekly_digest = False
+        self.user.save()
+        self.assertIn("digest: sent 0", self.run_command("--kind", "digest", "--force"))
+
+
+@patch("ai_recipe_app.chat.llm")
+class SuggestionsAndTipsTests(NotificationTestCase):
+    def test_suggestions_link_into_chat(self, mock_llm):
+        invoke = mock_llm.__or__.return_value.invoke
+        invoke.return_value = json.dumps({"suggestions": [
+            {"title": "Massaman Curry", "why": "You love Thai."},
+            {"title": "Halloumi Wraps", "why": "Quick and vegetarian."},
+            {"title": "Mushroom Risotto", "why": "Cosy."},
+        ]})
+        self._activity()
+        from .notify import send_recipe_suggestions
+        notification = send_recipe_suggestions(self.user)
+        self.assertEqual(notification.link, "/chat/?q=Massaman%20Curry")
+        prompt = invoke.call_args.args[0][0].content
+        self.assertIn("Green curry", prompt)
+        self.assertIn("Dietary restrictions: Vegetarian", prompt)
+        self.assertIn("http://localhost:8000/chat/?q=Halloumi%20Wraps", mail.outbox[0].body)
+
+    def test_bad_llm_reply_sends_nothing(self, mock_llm):
+        mock_llm.__or__.return_value.invoke.return_value = "Sure, here you go!"
+        self._activity()
+        from .notify import send_recipe_suggestions
+        self.assertIsNone(send_recipe_suggestions(self.user))
+        self.assertEqual(Notification.objects.count(), 0)
+
+    def test_tip_uses_skill_level(self, mock_llm):
+        invoke = mock_llm.__or__.return_value.invoke
+        invoke.return_value = '{"title": "Salt your pasta water", "tip": "Make it taste like the sea."}'
+        from .notify import send_weekly_tip
+        notification = send_weekly_tip(self.user)
+        self.assertEqual(notification.title, "💡 Salt your pasta water")
+        self.assertIn("beginner home cook", invoke.call_args.args[0][0].content)
+
+    def test_command_sends_weekly_not_daily(self, mock_llm):
+        mock_llm.__or__.return_value.invoke.return_value = '{"title": "Rest your meat", "tip": "Five minutes."}'
+        self.assertIn("tips: sent 1", self.run_command("--kind", "tips"))
+        self.assertIn("tips: sent 0", self.run_command("--kind", "tips"))   # same week → not due
+        self.user.refresh_from_db()
+        self.user.tip_sent_at -= timedelta(days=7)
+        self.user.save()
+        self.assertIn("tips: sent 1", self.run_command("--kind", "tips"))
+
+
+class UnsubscribeTests(NotificationTestCase):
+    def test_get_confirms_post_turns_off(self):
+        from .notify import unsubscribe_token
+        url = reverse("unsubscribe", args=[unsubscribe_token(self.user, "recipe_suggestions")])
+        response = self.client.get(url)
+        self.assertContains(response, "Turn off “Recipe suggestions”?")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.notif_recipe_suggestions)   # link scanners only GET
+        self.client.post(url)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.notif_recipe_suggestions)
+        self.assertTrue(self.user.notif_tips_updates)   # other types untouched
+
+    def test_tampered_token_rejected(self):
+        response = self.client.post(reverse("unsubscribe", args=["not-a-real-token"]))
+        self.assertEqual(response.status_code, 400)
+
+
+class AnnouncementTests(NotificationTestCase):
+    def test_sent_once_to_opted_in_users(self):
+        from .models import Announcement
+        User.objects.create_user(email="quiet@example.com", notif_tips_updates=False)
+        Announcement.objects.create(title="Meet My Recipes", body="Save recipes to your cookbook.", link="/cookbook/")
+        self.assertIn("sent to 1", self.run_command("--kind", "announcements"))
+        self.assertNotIn("sent to", self.run_command("--kind", "announcements"))
+        self.assertEqual([m.to for m in mail.outbox], [["cook@example.com"]])
+        self.assertEqual(Notification.objects.get().type, "announcement")

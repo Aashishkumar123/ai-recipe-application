@@ -646,6 +646,9 @@ const NOTIF_ICONS = {
     welcome:            "🍳",
     shared_chat_viewed: "👁️",
     recipe_tip:         "💡",
+    weekly_digest:      "📬",
+    recipe_suggestions: "✨",
+    announcement:       "📣",
     system:             "🔔",
 };
 

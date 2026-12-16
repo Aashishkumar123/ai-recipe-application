@@ -708,3 +708,24 @@ def export_data(request):
     filename = f"recipe-chef-export-{timezone.localdate().isoformat()}.json"
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+# ── Notification unsubscribe (link in every notification email) ──
+
+@csrf_exempt   # signed token instead of a session; mail apps' one-click unsubscribe POSTs here
+@require_http_methods(["GET", "POST"])
+def unsubscribe(request, token):
+    """GET shows a confirm button (link scanners only GET); POST turns the notification type off."""
+    from .notify import PREFS, read_unsubscribe_token
+
+    parsed = read_unsubscribe_token(token)
+    user = User.objects.filter(pk=parsed[0]).first() if parsed else None
+    if not user:
+        return render(request, "unsubscribe.html", {"state": "invalid"}, status=400)
+    field = parsed[1]
+    label = next(label for pref, label in PREFS.values() if pref == field)
+    if request.method == "POST":
+        setattr(user, field, False)
+        user.save(update_fields=[field])
+        return render(request, "unsubscribe.html", {"state": "done", "label": label})
+    return render(request, "unsubscribe.html", {"state": "confirm", "label": label})

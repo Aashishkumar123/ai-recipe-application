@@ -60,6 +60,10 @@ class User(AbstractBaseUser, PermissionsMixin):
 	notif_recipe_suggestions = models.BooleanField(default=True)
 	notif_weekly_digest      = models.BooleanField(default=False)
 	notif_tips_updates       = models.BooleanField(default=True)
+	# When each scheduled notification was last sent (send_notifications runs daily, sends weekly)
+	digest_sent_at      = models.DateTimeField(null=True, blank=True)
+	suggestions_sent_at = models.DateTimeField(null=True, blank=True)
+	tip_sent_at         = models.DateTimeField(null=True, blank=True)
 	personalization_enabled  = models.BooleanField(default=True)
 	history_retention_days   = models.PositiveSmallIntegerField(default=0, choices=RETENTION_CHOICES)  # 0 = keep forever
 	is_staff = models.BooleanField(
@@ -91,6 +95,9 @@ class Notification(models.Model):
         ('welcome',            'Welcome'),
         ('shared_chat_viewed', 'Shared Chat Viewed'),
         ('recipe_tip',         'Recipe Tip'),
+        ('weekly_digest',      'Weekly Digest'),
+        ('recipe_suggestions', 'Recipe Suggestions'),
+        ('announcement',       'Announcement'),
         ('system',             'System'),
     ]
 
@@ -145,3 +152,20 @@ class EmailOTP(models.Model):
 		otp = cls.objects.create(user=user, code=code, ttl_seconds=ttl_seconds)
 		return otp
 
+
+
+class Announcement(models.Model):
+    """Product news written in Django admin and sent to users who opted into "Tips & updates"."""
+
+    title      = models.CharField(max_length=200)
+    body       = models.TextField()
+    link       = models.CharField(max_length=500, blank=True, help_text="Optional path or URL, e.g. /cookbook/")
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at    = models.DateTimeField(null=True, blank=True)
+    recipients = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title

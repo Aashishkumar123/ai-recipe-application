@@ -2120,11 +2120,6 @@ pantryWelcomeBtn?.addEventListener("click", () => {
     document.getElementById("chat-form")?.scrollIntoView({ behavior: "smooth", block: "end" });
 });
 
-// "Cook with my pantry" in the sidebar links to /chat/?pantry=1
-if (new URLSearchParams(location.search).get("pantry") === "1") {
-    history.replaceState(null, "", location.pathname);
-    startPantryCooking();
-}
 
 document.getElementById("pantry-exit-btn")?.addEventListener("click", () => {
     exitPantryMode();
@@ -2406,3 +2401,24 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
         if (bubble) openCookingMode(bubble);
     });
 }());
+
+// ── Start-up actions from the URL ──
+// Kept at the very end: they submit the form, which reads state declared throughout this file
+// (e.g. mealPlanActive) — running them earlier hits the let/const temporal dead zone.
+(function handleStartupLinks() {
+    const params = new URLSearchParams(location.search);
+    if (params.get("pantry") === "1") {
+        // "Cook with my pantry" in the sidebar / app shortcut
+        history.replaceState(null, "", location.pathname);
+        startPantryCooking();
+        return;
+    }
+    const dish = params.get("q")?.trim();
+    if (dish && form && input) {
+        // Recipe-suggestion notifications link to /chat/?q=<dish>
+        history.replaceState(null, "", location.pathname);
+        input.value = dish.slice(0, 200);
+        input.dispatchEvent(new Event("input"));
+        form.requestSubmit();
+    }
+})();

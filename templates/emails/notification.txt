@@ -1,0 +1,13 @@
+{{ title }}
+
+{{ intro }}
+{% for item in items %}
+- {{ item.title }}{% if item.note %} — {{ item.note }}{% endif %}{% if item.link %}
+  {{ item.link }}{% endif %}{% endfor %}
+
+{{ cta }}: {{ cta_url }}
+
+—
+You're getting this because "{{ pref_label }}" is on in your Recipe Chef settings.
+Turn it off: {{ unsubscribe_url }}
+Manage notifications: {{ settings_url }}

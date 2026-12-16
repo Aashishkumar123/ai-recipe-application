@@ -146,27 +146,27 @@
                     <section>
                         <div class="mb-5">
                             <h2 class="text-base font-semibold mb-0.5">Notifications</h2>
-                            <p class="page-text-muted text-xs">Choose what updates you want to receive.</p>
+                            <p class="page-text-muted text-xs">Sent by email and to the 🔔 in the app. Every email has a one-click unsubscribe link.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
                                     <p class="text-sm font-medium">Recipe suggestions</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Weekly personalised recipe ideas based on your history</p>
+                                    <p class="page-text-muted text-xs mt-0.5">3 recipe ideas each week, picked from what you cook</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="recipe_suggestions" role="switch" aria-checked="{{ user.notif_recipe_suggestions|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
                                     <p class="text-sm font-medium">Weekly digest</p>
-                                    <p class="page-text-muted text-xs mt-0.5">A summary of your saved recipes every Sunday</p>
+                                    <p class="page-text-muted text-xs mt-0.5">A Sunday summary of your saved recipes, lists and pantry</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="weekly_digest" role="switch" aria-checked="{{ user.notif_weekly_digest|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
                                     <p class="text-sm font-medium">Tips &amp; updates</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Product news, cooking tips, and feature announcements</p>
+                                    <p class="page-text-muted text-xs mt-0.5">A weekly cooking tip plus product news</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="tips_updates" role="switch" aria-checked="{{ user.notif_tips_updates|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>

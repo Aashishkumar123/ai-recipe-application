@@ -50,6 +50,17 @@ MISTRAL_MODEL=mistral-large-latest
 
 `config/settings.py` raises `KeyError` at startup if either is missing.
 
+Links in notification emails use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production.
+
+### Scheduled jobs (cron, daily)
+
+```bash
+uv run python manage.py send_notifications   # weekly digest (Sundays), recipe suggestions, cooking tip, unsent announcements
+uv run python manage.py purge_expired_chats  # chat history auto-delete
+```
+
+`send_notifications` only sends each kind once a week per user (`*_sent_at` fields on User); `--kind`, `--user` and `--force` help when testing. Announcements are written in Django admin (Authentication → Announcements).
+
 Email defaults to the Django console backend (OTP codes print to terminal). For real email, add to `.env`:
 
 ```

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.utils.translation import gettext_lazy as _
 
-from .models import User, EmailOTP, Notification
+from .models import Announcement, User, EmailOTP, Notification
 from .forms import UserCreationForm, UserChangeForm
 
 
@@ -45,3 +45,21 @@ class NotificationAdmin(admin.ModelAdmin):
 	search_fields = ('user__email', 'title')
 	ordering      = ('-created_at',)
 
+
+
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+	list_display    = ('title', 'created_at', 'sent_at', 'recipients')
+	readonly_fields = ('sent_at', 'recipients')
+	actions         = ('send_now',)
+
+	@admin.action(description="Send now to users with “Tips & updates” on")
+	def send_now(self, request, queryset):
+		from .notify import send_announcement
+
+		users = User.objects.filter(is_active=True, notif_tips_updates=True)
+		for announcement in queryset.filter(sent_at__isnull=True):
+			count = send_announcement(announcement, users)
+			self.message_user(request, f"“{announcement.title}” sent to {count} user(s).")
+		if queryset.filter(sent_at__isnull=False).exists():
+			self.message_user(request, "Announcements that were already sent were skipped.")
