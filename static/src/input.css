@@ -102,6 +102,13 @@ button, a, [role="button"], label[for] {
     text-transform: uppercase;
     color: #a1a1aa;
 }
+/* Separator between providers (every group heading after the first) */
+.model-picker-group:not(:first-child) {
+    margin-top: 5px;
+    padding-top: 11px;
+    border-top: 1px solid #f0f0f2;
+}
+[data-theme="dark"] .model-picker-group:not(:first-child) { border-top-color: #2e2e33; }
 .model-picker-option {
     display: flex;
     align-items: center;
