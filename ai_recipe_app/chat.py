@@ -79,7 +79,6 @@ def stream_recipe(
     model_key picks the chat model (see llm_models); unknown or unconfigured keys use the default.
     """
     from .llm_models import langchain_model, resolve
-    from .providers.claude import stream_claude
 
     history = history or []
     option = resolve(model_key)
@@ -111,6 +110,8 @@ def stream_recipe(
     token_count = 0
     chunks = ""
     if option.provider == "anthropic":
+        # Imported here so other providers don't need the anthropic package installed
+        from .providers.claude import stream_claude
         chunk_stream = stream_claude(option.model_id, system_prompt, history, dish_name)
     else:
         model = llm if option.provider == "azure" else langchain_model(option.provider, option.model_id)
