@@ -176,3 +176,34 @@ class RecipeImageTests(CookbookTestCase):
             images_json=json.dumps([{"url": "https://images.unsplash.com/legacy", "credit": {"name": "Old Cache"}}]),
         )
         self.assertEqual(self._save().json()["recipe"]["image_url"], "https://images.unsplash.com/legacy")
+
+
+def nutrition_html(kcal):
+    return (f'<h1>Soup</h1><div class="nutrition-panel"><div class="nutrition-grid">'
+            f'<div class="nutrition-card nutrition-card--cal"><span class="nutrition-icon">🔥</span>'
+            f'<span class="nutrition-value" data-nutrient="Calories" data-per-serving="{kcal}">{kcal}</span>'
+            f'<span class="nutrition-label">Calories</span></div></div></div>')
+
+
+class CaloriesTests(CookbookTestCase):
+    def make(self, html, title="Soup"):
+        return SavedRecipe.objects.create(user=self.user, title=title, html=html)
+
+    def test_reads_calories_from_card(self):
+        self.assertEqual(self.make(nutrition_html("~420")).calories, 420)
+        self.assertEqual(self.make(nutrition_html("~350–400")).calories, 375)
+        self.assertEqual(self.make(nutrition_html("~1,200")).calories, 1200)
+
+    def test_older_cards_and_missing_nutrition(self):
+        old = '<div class="nutrition-grid"><div class="nutrition-card nutrition-card--cal"><span class="nutrition-icon">🔥</span><span class="nutrition-value">~610</span></div></div>'
+        self.assertEqual(self.make(old).calories, 610)
+        self.assertIsNone(self.make("<h1>No nutrition</h1>").calories)
+        self.assertIsNone(self.make(nutrition_html("—")).calories)
+
+    def test_light_filter_and_card_label(self):
+        self.make(nutrition_html("~380"), title="Light soup")
+        self.make(nutrition_html("~900"), title="Lasagne")
+        page = self.client.get(reverse("cookbook")).content.decode()
+        self.assertIn("🔥 380 kcal", page)
+        self.assertIn('data-filter="light"', page)
+        self.assertEqual(page.count('data-light="1"'), 1)

@@ -68,7 +68,10 @@ Return **only** this JSON object, nothing else — no preamble, no sign-off:
     "kcal": "~{N}",
     "protein": "~{N} g",
     "carbs": "~{N} g",
-    "fat": "~{N} g"
+    "fat": "~{N} g",
+    "fiber": "~{N} g",
+    "sugar": "~{N} g",
+    "sodium": "~{N} mg"
   }
 }
 
@@ -78,7 +81,7 @@ Return **only** this JSON object, nothing else — no preamble, no sign-off:
 - `difficulty`: **Easy** = straightforward, common equipment, forgiving timing; **Medium** = some skill, multi-step, active monitoring; **Hard** = advanced technique, precise timing, or specialist equipment.
 - `ingredients.name`: Markdown link wrapping the ingredient name only — not the quantity or prep note.
 - `steps`: each element is one complete sentence on a single line. No internal line breaks. No blank lines between steps.
-- `nutrition`: rough per-serving estimates, `~` prefix on all values. Use a range (e.g. `"~350–400"`) when uncertain. Never claim clinical accuracy.
+- `nutrition`: rough per-serving estimates for ONE serving (not the whole dish), `~` prefix on all values. Keep the units shown (kcal number only; g for macros, fiber and sugar; mg for sodium). Use a range (e.g. `"~350–400"`) when uncertain. Never claim clinical accuracy.
 - Default to 2 servings unless the dish traditionally scales differently or the user specifies.
 
 **Multi-recipe rule (Recipe Mode):** When returning `"recipes":[...]`, each entry uses the exact same schema as a single Recipe Mode object. Vary cuisine and protein unless the user specifies a theme. All Recipe Mode rules (wiki_slug, country, difficulty, ingredient links, allergens, steps, nutrition) apply to every entry.
@@ -127,7 +130,10 @@ Return **only** this JSON object:
     "kcal": "~{N}",
     "protein": "~{N} g",
     "carbs": "~{N} g",
-    "fat": "~{N} g"
+    "fat": "~{N} g",
+    "fiber": "~{N} g",
+    "sugar": "~{N} g",
+    "sodium": "~{N} mg"
   }
 }
 

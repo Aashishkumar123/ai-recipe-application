@@ -70,6 +70,17 @@ class SavedRecipe(models.Model):
     def is_quick(self) -> bool:
         return self.total_minutes is not None and self.total_minutes <= 30
 
+    @property
+    def calories(self) -> int | None:
+        """Per-serving kcal read from the saved nutrition card ("~350–400" → 375)."""
+        match = re.search(r'nutrition-card--cal.*?class="nutrition-value"[^>]*>([^<]*)<', self.html, re.S)
+        nums = [float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", match.group(1))[:2]] if match else []
+        return round(sum(nums) / len(nums)) if nums else None
+
+    @property
+    def is_light(self) -> bool:
+        return self.calories is not None and self.calories <= LIGHT_KCAL
+
     def to_dict(self):
         return {
             "id":            self.id,
@@ -82,11 +93,15 @@ class SavedRecipe(models.Model):
             "cook":          self.cook,
             "total_minutes": self.total_minutes,
             "servings":      self.servings,
+            "calories":      self.calories,
             "tags":          self.tags,
             "image_url":     self.image_url,
             "source_chat":   str(self.source_chat_id) if self.source_chat_id else None,
             "created_at":    self.created_at.isoformat(),
         }
+
+
+LIGHT_KCAL = 500   # "Light" filter in My Recipes, per serving
 
 
 def parse_minutes(text: str) -> int | None:

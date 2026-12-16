@@ -31,6 +31,7 @@
                 <div id="cb-filters" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter recipes">
                     <button type="button" class="cb-chip is-active" data-filter="all">All</button>
                     <button type="button" class="cb-chip" data-filter="quick">⚡ Quick (≤30 min)</button>
+                    <button type="button" class="cb-chip" data-filter="light">🥗 Light (≤500 kcal)</button>
                     <button type="button" class="cb-chip" data-filter="difficulty:easy">Easy</button>
                     <button type="button" class="cb-chip" data-filter="difficulty:medium">Medium</button>
                     <button type="button" class="cb-chip" data-filter="difficulty:hard">Hard</button>
@@ -51,6 +52,7 @@
                    data-search="{{ recipe.title|lower }} {{ recipe.cuisine|lower }} {{ recipe.ingredients|lower }} {% for t in recipe.tags %}{{ t|lower }} {% endfor %}"
                    data-difficulty="{{ recipe.difficulty|lower }}"
                    data-quick="{{ recipe.is_quick|yesno:'1,0' }}"
+                   data-light="{{ recipe.is_light|yesno:'1,0' }}"
                    data-kind="{{ recipe.kind }}"
                    data-cuisine="{{ recipe.cuisine|lower }}"
                    data-tags="|{% for t in recipe.tags %}{{ t|lower }}|{% endfor %}">
@@ -72,7 +74,7 @@
                     <div class="px-4 pt-3 pb-4">
                         <p class="cb-card-title">{{ recipe.title }}</p>
                         <p class="page-text-muted text-xs mt-1">
-                            {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{{ recipe.total_minutes }} min{% endif %}{% if recipe.servings %} · Serves {{ recipe.servings }}{% endif %}
+                            {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{{ recipe.total_minutes }} min{% endif %}{% if recipe.servings %} · Serves {{ recipe.servings }}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
                         </p>
                         {% if recipe.tags %}
                         <div class="flex flex-wrap gap-1 mt-2.5">
@@ -115,6 +117,7 @@
     function matchesFilter(card) {
         if (activeFilter === "all") return true;
         if (activeFilter === "quick") return card.dataset.quick === "1";
+        if (activeFilter === "light") return card.dataset.light === "1";
         const [field, value] = activeFilter.split(/:(.*)/s);
         if (field === "tag") return card.dataset.tags.includes(`|${value}|`);
         return card.dataset[field] === value;

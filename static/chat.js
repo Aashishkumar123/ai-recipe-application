@@ -565,6 +565,7 @@ function injectServingsScaler(bubble) {
             scaler.classList.toggle("is-scaled", servings !== base);
             servesVal.textContent = servings === base ? servesVal.dataset.baseServes : String(servings);
             servesVal.classList.toggle("is-scaled", servings !== base);
+            scope.dispatchEvent(new CustomEvent("servings-change"));   // nutrition "Whole recipe" totals follow
         };
         scaler.addEventListener("click", (e) => {
             const btn = e.target.closest(".servings-btn");
@@ -704,15 +705,13 @@ function _h2(icon, label) {
 
 function _buildNutritionTable(n) {
     if (!n) return "";
-    return `${_h2("📊", "Nutrition (per serving)")}
+    const cols = [["Calories", n.kcal], ["Protein", n.protein], ["Carbs", n.carbs], ["Fat", n.fat]];
+    // Newer recipes also carry fiber / sugar / sodium
+    [["Fiber", n.fiber], ["Sugar", n.sugar], ["Sodium", n.sodium]].forEach((c) => { if (c[1]) cols.push(c); });
+    return `${_h2("📊", "Nutrition")}
         <table>
-            <thead><tr><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th></tr></thead>
-            <tbody><tr>
-                <td>${escHtml(n.kcal || "—")}</td>
-                <td>${escHtml(n.protein || "—")}</td>
-                <td>${escHtml(n.carbs || "—")}</td>
-                <td>${escHtml(n.fat || "—")}</td>
-            </tr></tbody>
+            <thead><tr>${cols.map(([k]) => `<th>${k}</th>`).join("")}</tr></thead>
+            <tbody><tr>${cols.map(([, v]) => `<td>${escHtml(v || "—")}</td>`).join("")}</tr></tbody>
         </table>`;
 }
 
@@ -1191,48 +1190,181 @@ function renderStepDetail(li, text) {
     li.classList.add("step-expanded");
 }
 
+// Nutrition panel: macro cards, extra nutrients, % Daily Value, calorie split and a
+// "Per serving / Whole recipe" switch that follows the servings scaler.
+const NUTRITION_MACROS = [
+    { key: "Calories", icon: "🔥", cls: "nutrition-card--cal"     },
+    { key: "Protein",  icon: "💪", cls: "nutrition-card--protein"  },
+    { key: "Carbs",    icon: "🌾", cls: "nutrition-card--carbs"    },
+    { key: "Fat",      icon: "🥑", cls: "nutrition-card--fat"      },
+];
+const NUTRITION_EXTRAS = ["Fiber", "Sugar", "Sodium"];
+// FDA Daily Values (2,000 kcal diet); sugar has none for total sugars
+const NUTRITION_DV = { Calories: 2000, Protein: 50, Carbs: 275, Fat: 78, Fiber: 28, Sodium: 2300 };
+
+function _nutritionNumbers(text) {
+    return (String(text).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((n) => parseFloat(n.replace(/,/g, "")));
+}
+
+// "~350–400" → 375; sodium given in g is converted to mg
+function nutritionAmount(text, key) {
+    const nums = _nutritionNumbers(text).slice(0, 2);
+    if (!nums.length) return null;
+    let n = nums.reduce((a, b) => a + b, 0) / nums.length;
+    if (key === "Sodium" && /\bg\b/i.test(text) && !/mg/i.test(text)) n *= 1000;
+    return n;
+}
+
+// Multiplies every number in "~350–400 kcal" by factor, keeping the rest of the text
+function scaleNutrition(text, factor) {
+    if (factor === 1) return text;
+    return String(text).replace(/\d[\d,]*(?:\.\d+)?/g, (m) => {
+        const v = parseFloat(m.replace(/,/g, "")) * factor;
+        return (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString("en-US");
+    });
+}
+
 function styleNutritionTable(bubble) {
-    if (bubble.querySelector(".nutrition-grid")) return;
+    bubble.querySelectorAll("h2").forEach((h2) => {
+        if (!(h2.textContent.includes("📊") || h2.textContent.toLowerCase().includes("nutrition"))) return;
+        let table = h2.nextElementSibling;
+        while (table && table.tagName !== "TABLE" && table.tagName !== "H2") table = table.nextElementSibling;
+        if (table?.tagName !== "TABLE") return;
 
-    let nutritionH2 = null;
-    bubble.querySelectorAll("h2").forEach(h2 => {
-        if (h2.textContent.includes("📊") || h2.textContent.toLowerCase().includes("nutrition")) {
-            nutritionH2 = h2;
+        const headers = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+        const values  = [...table.querySelectorAll("tbody td")].map((td) => td.textContent.trim());
+        const valueOf = (key) => {
+            const i = headers.indexOf(key);
+            return i === -1 ? null : (values[i] || "—");
+        };
+
+        const panel = document.createElement("div");
+        panel.className = "nutrition-panel";
+        const grid = document.createElement("div");
+        grid.className = "nutrition-grid";
+        NUTRITION_MACROS.forEach(({ key, icon, cls }) => {
+            const val = valueOf(key);
+            if (val === null) return;
+            const card = document.createElement("div");
+            card.className = `nutrition-card ${cls}`;
+            card.innerHTML = `<span class="nutrition-icon">${icon}</span><span class="nutrition-value"></span><span class="nutrition-label"></span>`;
+            card.querySelector(".nutrition-value").textContent = val;
+            card.querySelector(".nutrition-label").textContent = key;
+            grid.appendChild(card);
+        });
+        if (!grid.children.length) return;
+        panel.appendChild(grid);
+
+        const extras = NUTRITION_EXTRAS.filter((key) => valueOf(key) !== null);
+        if (extras.length) {
+            const row = document.createElement("div");
+            row.className = "nutrition-extras";
+            extras.forEach((key) => {
+                const chip = document.createElement("span");
+                chip.className = "nutrition-extra";
+                chip.innerHTML = `<span class="nutrition-extra-label"></span><strong class="nutrition-value"></strong>`;
+                chip.querySelector(".nutrition-extra-label").textContent = key;
+                chip.querySelector(".nutrition-value").textContent = valueOf(key);
+                chip.querySelector(".nutrition-value").dataset.nutrient = key;
+                row.appendChild(chip);
+            });
+            panel.appendChild(row);
         }
-    });
-    if (!nutritionH2) return;
-
-    let table = nutritionH2.nextElementSibling;
-    while (table && table.tagName !== "TABLE") table = table.nextElementSibling;
-    if (!table) return;
-
-    const headers = [...table.querySelectorAll("thead th")].map(th => th.textContent.trim());
-    const values  = [...table.querySelectorAll("tbody td")].map(td => td.textContent.trim());
-
-    const MACROS = [
-        { key: "Calories", icon: "🔥", cls: "nutrition-card--cal"     },
-        { key: "Protein",  icon: "💪", cls: "nutrition-card--protein"  },
-        { key: "Carbs",    icon: "🌾", cls: "nutrition-card--carbs"    },
-        { key: "Fat",      icon: "🥑", cls: "nutrition-card--fat"      },
-    ];
-
-    const grid = document.createElement("div");
-    grid.className = "nutrition-grid";
-
-    MACROS.forEach(({ key, icon, cls }) => {
-        const idx = headers.indexOf(key);
-        if (idx === -1) return;
-        const val = values[idx] || "—";
-        const card = document.createElement("div");
-        card.className = `nutrition-card ${cls}`;
-        card.innerHTML =
-            `<span class="nutrition-icon">${icon}</span>` +
-            `<span class="nutrition-value">${val}</span>` +
-            `<span class="nutrition-label">${key}</span>`;
-        grid.appendChild(card);
+        table.replaceWith(panel);
     });
 
-    if (grid.children.length) table.replaceWith(grid);
+    // Finish new panels, and upgrade grids saved before panels existed
+    bubble.querySelectorAll(".nutrition-grid").forEach((grid) => {
+        let panel = grid.parentElement;
+        if (!panel.classList.contains("nutrition-panel")) {
+            panel = document.createElement("div");
+            panel.className = "nutrition-panel";
+            grid.replaceWith(panel);
+            panel.appendChild(grid);
+        }
+        if (panel.dataset.ready) return;
+        finishNutritionPanel(panel);
+    });
+    wireNutritionToggles(bubble);
+}
+
+function finishNutritionPanel(panel) {
+    panel.querySelectorAll(".nutrition-card").forEach((card) => {
+        const val = card.querySelector(".nutrition-value");
+        if (!val) return;
+        val.dataset.nutrient ??= card.querySelector(".nutrition-label")?.textContent.trim() || "";
+    });
+    const amounts = {};
+    panel.querySelectorAll(".nutrition-value[data-nutrient]").forEach((val) => {
+        const key = val.dataset.nutrient;
+        val.dataset.perServing ??= val.textContent.trim();
+        const n = nutritionAmount(val.dataset.perServing, key);
+        if (n === null) return;
+        amounts[key] = n;
+        if (!NUTRITION_DV[key]) return;
+        const dv = document.createElement("span");
+        dv.className = "nutrition-dv";
+        dv.textContent = `${Math.round((n / NUTRITION_DV[key]) * 100)}% DV`;
+        val.closest(".nutrition-card, .nutrition-extra").appendChild(dv);
+    });
+
+    // Where the calories come from: protein 4 kcal/g, carbs 4, fat 9
+    const kcal = { protein: (amounts.Protein || 0) * 4, carbs: (amounts.Carbs || 0) * 4, fat: (amounts.Fat || 0) * 9 };
+    const total = kcal.protein + kcal.carbs + kcal.fat;
+    if (total > 0) {
+        const pct = Object.fromEntries(Object.entries(kcal).map(([k, v]) => [k, Math.round((v / total) * 100)]));
+        const label = { protein: "Protein", carbs: "Carbs", fat: "Fat" };
+        const split = document.createElement("div");
+        split.className = "nutrition-split";
+        split.setAttribute("role", "img");
+        split.setAttribute("aria-label", `Calories from protein ${pct.protein}%, carbs ${pct.carbs}%, fat ${pct.fat}%`);
+        split.innerHTML =
+            `<div class="nutrition-split-bar">${Object.keys(kcal).map((k) => `<span class="nutrition-seg nutrition-seg--${k}" style="width:${pct[k]}%"></span>`).join("")}</div>` +
+            `<div class="nutrition-split-legend"><span class="nutrition-split-title">Calories from</span>${Object.keys(kcal).map((k) => `<span><i class="nutrition-dot nutrition-seg--${k}"></i>${label[k]} ${pct[k]}%</span>`).join("")}</div>`;
+        panel.appendChild(split);
+    }
+    const note = document.createElement("p");
+    note.className = "nutrition-note";
+    note.textContent = "AI estimate · % Daily Value per serving, based on a 2,000 kcal diet. Not medical advice.";
+    panel.appendChild(note);
+    panel.dataset.ready = "1";
+}
+
+// "Per serving | Whole recipe" switch (not saved; added again whenever a recipe is shown)
+function wireNutritionToggles(bubble) {
+    bubble.querySelectorAll(".nutrition-panel").forEach((panel) => {
+        if (panel.querySelector(".nutrition-view-toggle")) return;
+        const scope = panel.closest(".recipe-block") || panel.closest(".bot-bubble") || bubble;
+        const servesVal = [...scope.querySelectorAll(".recipe-meta-item")]
+            .find((item) => item.querySelector(".recipe-meta-item-key")?.textContent.trim().toLowerCase() === "serves")
+            ?.querySelector(".recipe-meta-item-val");
+        const base = parseInt(servesVal?.dataset.baseServes ?? servesVal?.textContent, 10);
+        if (!base) return;
+
+        const toggle = document.createElement("div");
+        toggle.className = "nutrition-view-toggle";
+        toggle.setAttribute("role", "group");
+        toggle.setAttribute("aria-label", "Nutrition amounts");
+        toggle.innerHTML = `<button type="button" data-view="serving">Per serving</button><button type="button" data-view="total"></button>`;
+        let view = "serving";
+        const render = () => {
+            const servings = parseInt(servesVal.textContent, 10) || base;
+            const factor = view === "total" ? servings : 1;
+            panel.querySelectorAll("[data-per-serving]").forEach((el) => { el.textContent = scaleNutrition(el.dataset.perServing, factor); });
+            panel.classList.toggle("is-total", view === "total");
+            toggle.querySelector('[data-view="total"]').textContent = `Whole recipe · ${servings}`;
+            toggle.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+        };
+        toggle.addEventListener("click", (e) => {
+            const btn = e.target.closest("button[data-view]");
+            if (!btn) return;
+            view = btn.dataset.view;
+            render();
+        });
+        scope.addEventListener("servings-change", render);
+        panel.prepend(toggle);
+        render();
+    });
 }
 
 function stylePantryIngredients(bubble) {
@@ -1244,8 +1376,11 @@ function stylePantryIngredients(bubble) {
 function bubbleHtmlForSave(bubble) {
     const clone = bubble.cloneNode(true);
     clone.querySelectorAll(
-        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar, .meal-plan-list-btn, .save-recipe-btn"
+        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar, .meal-plan-list-btn, .save-recipe-btn, .nutrition-view-toggle"
     ).forEach(el => el.remove());
+    // Nutrition: always save per-serving amounts
+    clone.querySelectorAll("[data-per-serving]").forEach((el) => { el.textContent = el.dataset.perServing; });
+    clone.querySelectorAll(".nutrition-panel.is-total").forEach((el) => el.classList.remove("is-total"));
     // Servings scaler: save the recipe's own serving count, not the scaled one
     clone.querySelectorAll("[data-base-serves]").forEach((el) => {
         el.textContent = el.dataset.baseServes;
