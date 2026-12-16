@@ -67,7 +67,8 @@ DEFAULT_FROM_EMAIL=...
 **`ai_recipe_app`** — recipe chat feature  
 **`authentication`** — custom user model, email OTP login, settings (General / Privacy / Account), avatar upload  
 **`integrations`** — calendar feed, Todoist, webhooks, personal API token (`/integrations/`)  
-**`shopping`** — shopping lists shown in the sidebar "Lists" tab (`/lists/api/`)
+**`shopping`** — shopping lists shown in the sidebar "Lists" tab (`/lists/api/`), with aisle grouping (`shopping/aisles.py`)  
+**`cookbook`** — saved recipes ("My Recipes", `/cookbook/`): HTML snapshots of recipe cards that outlive their chat
 
 ### URL structure
 
@@ -78,6 +79,7 @@ DEFAULT_FROM_EMAIL=...
 /auth/          → authentication (authentication.urls)
 /integrations/  → integrations (integrations.urls)
 /lists/         → shopping lists JSON API (shopping.urls)
+/cookbook/      → My Recipes page, recipe pages and save/tag API (cookbook.urls)
 ```
 
 All chat API endpoints live under `/chat/api/`:

@@ -947,6 +947,7 @@ function applyRecipeStyles(bubble) {
     styleNutritionTable(bubble);
     styleMealPlanTable(bubble);
     injectMealPlanListButton(bubble);   // needs the .meal-plan-scroll wrapper from styleMealPlanTable
+    injectSaveButtons(bubble);
     animateInstructions(bubble);
     injectRecipeImage(bubble);
 }
@@ -1243,7 +1244,7 @@ function stylePantryIngredients(bubble) {
 function bubbleHtmlForSave(bubble) {
     const clone = bubble.cloneNode(true);
     clone.querySelectorAll(
-        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar, .meal-plan-list-btn"
+        ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar, .meal-plan-list-btn, .save-recipe-btn"
     ).forEach(el => el.remove());
     // Servings scaler: save the recipe's own serving count, not the scaled one
     clone.querySelectorAll("[data-base-serves]").forEach((el) => {
@@ -1272,8 +1273,8 @@ async function injectRecipeImage(bubble) {
     if (bubble.dataset.imgState || bubble.querySelector(".recipe-hero-img, .recipe-image-grid, .recipe-images-section")) return;
     bubble.dataset.imgState = "loading";
 
-    const label = (bubble.querySelector("h1")?.textContent ?? "")
-        .replace(/\p{Emoji}/gu, "").trim();
+    // Same clean title the cookbook uses, so saved recipes can find these photos in the cache
+    const label = bubble.querySelector("h1") ? recipeTitleOf(bubble) : "";
     if (!label) { delete bubble.dataset.imgState; return; }
 
     const placeholder = document.createElement("div");
@@ -1393,6 +1394,102 @@ function injectIngredientToolbar(bubble) {
         table.insertAdjacentElement("beforebegin", toolbar);
     });
 }
+
+// ── Save to cookbook ──
+// Recipes already saved from this chat: { lowercase title: saved recipe id }.
+// A function (hoisted) rather than a const: history bubbles are styled earlier in this file.
+function savedRecipes() {
+    if (!savedRecipes.map) {
+        try { savedRecipes.map = JSON.parse(document.getElementById("saved-recipes-data")?.textContent || "{}"); }
+        catch { savedRecipes.map = {}; }
+    }
+    return savedRecipes.map;
+}
+
+function recipeScopes(bubble) {
+    const blocks = [...bubble.querySelectorAll(".recipe-block")];
+    const scopes = blocks.length ? blocks : [bubble];
+    return scopes.filter((s) => s.querySelector("h1") && s.querySelector(".ing-table-wrap"));
+}
+
+function setSaveState(btn, recipeId) {
+    btn.dataset.recipeId = recipeId || "";
+    btn.classList.toggle("is-saved", Boolean(recipeId));
+    btn.textContent = recipeId ? "★ Saved" : "☆ Save";
+    btn.title = recipeId ? "Remove from My Recipes" : "Save to My Recipes";
+}
+
+function injectSaveButtons(bubble) {
+    if (!window.USER_AUTHENTICATED || window.COOKBOOK_PAGE) return;
+    recipeScopes(bubble).forEach((scope) => {
+        if (scope.querySelector(":scope > .save-recipe-btn")) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "save-recipe-btn";
+        setSaveState(btn, savedRecipes()[recipeTitleOf(scope).toLowerCase()]);
+        scope.classList.add("has-save-btn");
+        scope.prepend(btn);
+    });
+}
+
+// What the cookbook stores: a clean snapshot of the card plus fields for search and filters
+function recipeSnapshot(scope) {
+    const clone = document.createElement("div");
+    clone.innerHTML = bubbleHtmlForSave(scope);
+    clone.querySelectorAll(".recipe-videos").forEach((el) => el.remove());
+    const meta = {};
+    scope.querySelectorAll(".recipe-meta-item").forEach((item) => {
+        const key = item.querySelector(".recipe-meta-item-key")?.textContent.trim().toLowerCase();
+        const val = item.querySelector(".recipe-meta-item-val");
+        if (key) meta[key] = val?.dataset.baseServes || val?.textContent.trim() || "";
+    });
+    return {
+        chat_id:     currentChatId,
+        title:       recipeTitleOf(scope),
+        html:        clone.innerHTML,
+        kind:        scope.querySelector(".ing-status") ? "pantry" : "recipe",
+        country:     scope.innerHTML.match(/<!--\s*country:\s*(.+?)\s*-->/)?.[1] || "",
+        prep:        meta.prep || "",
+        cook:        meta.cook || "",
+        servings:    meta.serves || "",
+        difficulty:  meta.difficulty || "",
+        ingredients: [...scope.querySelectorAll(".ing-name")].map((td) => td.textContent.trim()),
+    };
+}
+
+async function toggleSaveRecipe(btn) {
+    const scope = btn.parentElement;
+    const title = recipeTitleOf(scope);
+    const savedId = btn.dataset.recipeId;
+    btn.disabled = true;
+    try {
+        const res = await fetch(savedId ? `/cookbook/api/${savedId}/delete/` : "/cookbook/api/save/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+            body: JSON.stringify(savedId ? {} : recipeSnapshot(scope)),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Couldn't update My Recipes.");
+        if (savedId) {
+            delete savedRecipes()[title.toLowerCase()];
+            setSaveState(btn, null);
+            window.showSidebarToast?.("Removed from My Recipes");
+        } else {
+            savedRecipes()[title.toLowerCase()] = data.recipe.id;
+            setSaveState(btn, data.recipe.id);
+            window.showSidebarToast?.("Saved to My Recipes");
+        }
+    } catch (err) {
+        window.showSidebarToast?.(err.message);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+messageList?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".save-recipe-btn");
+    if (btn && !btn.disabled) toggleSaveRecipe(btn);
+});
 
 // ── Meal plan → shopping list ──
 // The plan only names dishes, so the server asks the LLM for one merged ingredient list

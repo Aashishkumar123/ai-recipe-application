@@ -52,5 +52,12 @@ class FoodImageCache(models.Model):
     def make_key(query: str) -> str:
         return hashlib.sha256(query.strip().lower().encode()).hexdigest()
 
+    @classmethod
+    def lookup(cls, query: str):
+        """Cached entry for a dish title. Older chat pages sent the title with the 🍽️ emoji's
+        invisible variation selector (U+FE0F) still in front, so try that form too."""
+        keys = [cls.make_key(query), cls.make_key("\ufe0f " + query.strip())]
+        return cls.objects.filter(key__in=keys).first()
+
     def __str__(self):
         return f"FoodImageCache({self.query!r})"

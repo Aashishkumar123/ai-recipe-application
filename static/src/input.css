@@ -2703,6 +2703,100 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     border-color: #7c3aed;
 }
 
+/* ── Save to cookbook (top-right of a recipe card) ── */
+.bot-bubble.has-save-btn, .recipe-block.has-save-btn { position: relative; }
+.has-save-btn > h1 { padding-right: 5.5rem; }
+.save-recipe-btn {
+    position: absolute;
+    top: 0.85rem;
+    right: 1rem;
+    z-index: 1;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-brand-700);
+    background: #fff;
+    border: 1px solid var(--color-brand-200);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.recipe-block > .save-recipe-btn { top: 0; right: 0; }
+.save-recipe-btn:hover:not(:disabled) { background: var(--color-brand-50); border-color: var(--color-brand-300); }
+.save-recipe-btn.is-saved { background: var(--color-brand-500); border-color: var(--color-brand-500); color: #fff; }
+.save-recipe-btn.is-saved:hover:not(:disabled) { background: var(--color-brand-600); }
+.save-recipe-btn:disabled { opacity: 0.7; cursor: default; }
+[data-theme="dark"] .save-recipe-btn {
+    background: #18181b;
+    color: var(--color-brand-300);
+    border-color: color-mix(in srgb, var(--color-brand-500) 35%, transparent);
+}
+[data-theme="dark"] .save-recipe-btn.is-saved { background: var(--color-brand-600); border-color: var(--color-brand-600); color: #fff; }
+.pantry-bubble .save-recipe-btn:not(.is-saved) { color: #166534; border-color: #bbf7d0; }
+[data-theme="dark"] .pantry-bubble .save-recipe-btn:not(.is-saved) { color: #86efac; border-color: rgba(22,163,74,0.35); }
+
+/* ── Cookbook page ── */
+.cb-search:focus-within { border-color: var(--color-brand-400); }
+.cb-chip {
+    @apply px-3 py-1.5 rounded-full text-xs font-medium border border-gray-200 bg-white text-gray-600
+           hover:border-gray-300 hover:text-gray-900 transition-colors;
+}
+.cb-chip.is-active { background: var(--color-brand-500); border-color: var(--color-brand-500); color: #fff; }
+.cb-chip-tag { @apply text-gray-500; }
+[data-theme="dark"] .cb-chip { @apply bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-zinc-100 hover:border-zinc-600; }
+[data-theme="dark"] .cb-chip.is-active { background: var(--color-brand-600); border-color: var(--color-brand-600); color: #fff; }
+
+.cb-card { @apply relative block overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md; }
+.cb-card-link { @apply absolute inset-0 z-[1] rounded-2xl; }
+.cb-card-link:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+
+/* Photo variant: image fills the top, flag becomes a small badge on it */
+.cb-card-top.has-image { @apply overflow-hidden; }
+.cb-card-img { @apply absolute inset-0 w-full h-full object-cover transition-transform duration-300; }
+.cb-card:hover .cb-card-img { transform: scale(1.04); }
+.cb-card-top.has-image::after {
+    content: "";
+    @apply absolute inset-x-0 bottom-0 h-14 pointer-events-none;
+    background: linear-gradient(to top, rgba(0,0,0,0.45), transparent);
+}
+.cb-card-top.has-image > .cb-card-flag { display: none; }
+.cb-card-flag-badge {
+    @apply absolute left-2.5 bottom-2.5 z-[2] w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-lg leading-none;
+}
+.cb-card-credit {
+    @apply absolute right-2.5 bottom-2.5 z-[2] max-w-[60%] truncate text-[10px] text-white/90 hover:text-white hover:underline;
+}
+.cb-card-top.has-image .cb-card-badge { @apply z-[2]; }
+.cb-card-top:not(.has-image) .cb-card-flag-badge,
+.cb-card-top:not(.has-image) .cb-card-credit { display: none; }
+.cb-card[hidden] { display: none; }
+.cb-card-top {
+    @apply relative h-40 flex items-center justify-center;
+    background: linear-gradient(135deg, var(--color-brand-50) 0%, var(--color-brand-100) 100%);
+}
+.cb-card-top.is-pantry { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); }
+[data-theme="dark"] .cb-card-top { background: linear-gradient(135deg, color-mix(in srgb, var(--color-brand-500) 14%, #18181b) 0%, #18181b 100%); }
+[data-theme="dark"] .cb-card-top.is-pantry { background: linear-gradient(135deg, rgba(22,163,74,0.16) 0%, #18181b 100%); }
+.cb-card-flag { font-size: 3rem; line-height: 1; }
+.cb-card-badge {
+    @apply absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/80 text-gray-600;
+}
+[data-theme="dark"] .cb-card-badge { @apply bg-zinc-800 text-zinc-300; }
+.cb-card-title { @apply text-sm font-semibold leading-snug; }
+.cb-tag {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium;
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+}
+[data-theme="dark"] .cb-tag { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-300); }
+.cb-tag-remove { @apply text-sm leading-none opacity-60 hover:opacity-100; }
+.cb-tag-input {
+    @apply w-28 px-2 py-0.5 rounded-full text-[11px] bg-transparent border border-dashed border-gray-300 outline-none
+           focus:border-solid;
+}
+.cb-tag-input:focus { border-color: var(--color-brand-400); }
+[data-theme="dark"] .cb-tag-input { @apply border-zinc-700 text-zinc-200; }
+
 /* ── Meal plan → shopping list button (under the plan table) ── */
 .meal-plan-list-btn {
     display: flex;

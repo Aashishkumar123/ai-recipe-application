@@ -698,6 +698,10 @@ def export_data(request):
         "shopping_lists": [
             sl.to_dict() for sl in user.shopping_lists.prefetch_related("items")
         ],
+        "saved_recipes": [
+            {**recipe.to_dict(), "ingredients": recipe.ingredients.splitlines()}
+            for recipe in user.saved_recipes.all()
+        ],
     }
     response = HttpResponse(json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json")
     filename = f"recipe-chef-export-{timezone.localdate().isoformat()}.json"

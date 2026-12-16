@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ recipe.title }} — My Recipes{% endblock %}
+
+{% block content %}
+<div class="flex flex-col flex-1 overflow-hidden page-cookbook">
+
+    <!-- Top bar -->
+    <header class="page-top-bar flex items-center gap-2 px-3 md:px-6 py-3 border-b shrink-0">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        </button>
+        <a href="{% url 'cookbook' %}" class="p-1.5 rounded-lg transition-colors shrink-0" title="Back to My Recipes" aria-label="Back to My Recipes">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <h1 class="text-sm font-semibold truncate min-w-0 flex-1">{{ recipe.title }}</h1>
+        {% if recipe.source_chat_id %}
+        <a href="{% url 'chat-history' recipe.source_chat_id %}" class="account-btn shrink-0 hidden sm:inline-flex">Open chat</a>
+        {% endif %}
+        <button id="cb-remove-btn" type="button" class="danger-btn shrink-0">Remove</button>
+    </header>
+
+    <div id="message-list" class="flex-1 overflow-y-auto">
+        <!-- Tags -->
+        <div class="max-w-4xl mx-auto w-full px-4 md:px-6 pt-4">
+            <div id="cb-tags" class="flex flex-wrap items-center gap-1.5">
+                {% for t in recipe.tags %}
+                <span class="cb-tag cb-tag-edit" data-tag="{{ t }}">#{{ t }}<button type="button" class="cb-tag-remove" aria-label="Remove tag {{ t }}">×</button></span>
+                {% endfor %}
+                <form id="cb-tag-form" class="inline-flex">
+                    <input id="cb-tag-input" list="cb-tag-suggestions" maxlength="24" placeholder="+ Add tag" aria-label="Add a tag"
+                        class="cb-tag-input">
+                </form>
+                <datalist id="cb-tag-suggestions">{% for t in all_tags %}<option value="{{ t }}">{% endfor %}</datalist>
+            </div>
+            <p class="page-text-muted text-[11px] mt-1.5">Saved {{ recipe.created_at|date:"M j, Y" }}{% if recipe.source_chat_id %}<span class="sm:hidden"> · <a class="underline" href="{% url 'chat-history' recipe.source_chat_id %}">Open chat</a></span>{% endif %}</p>
+        </div>
+
+        <!-- Recipe (same markup as a chat reply so chat.js styles and enhances it) -->
+        <div class="chat-msg group flex gap-3 md:gap-4 px-4 md:px-6 py-4 max-w-4xl mx-auto w-full">
+            <div class="flex-1 min-w-0">
+                <div class="bot-bubble{% if recipe.kind == 'pantry' %} pantry-bubble{% endif %}">{{ recipe.html|safe }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include "partials/cook_mode.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.TODOIST_CONNECTED  = {{ todoist_connected|yesno:"true,false" }};
+window.USER_AUTHENTICATED = true;
+window.COOKBOOK_PAGE      = true;
+</script>
+<script src="{% static 'chat.js' %}?v=27"></script>
+<script>
+(function () {
+    const RECIPE_ID = {{ recipe.id }};
+    const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    const post = async (url, body = {}) => {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+        return data;
+    };
+
+    // Tags
+    const tagsWrap = document.getElementById("cb-tags");
+    const tagForm = document.getElementById("cb-tag-form");
+    const tagInput = document.getElementById("cb-tag-input");
+    const currentTags = () => [...tagsWrap.querySelectorAll(".cb-tag-edit")].map((el) => el.dataset.tag);
+
+    function renderTags(tags) {
+        tagsWrap.querySelectorAll(".cb-tag-edit").forEach((el) => el.remove());
+        tags.forEach((t) => {
+            const chip = document.createElement("span");
+            chip.className = "cb-tag cb-tag-edit";
+            chip.dataset.tag = t;
+            chip.textContent = `#${t}`;
+            const x = document.createElement("button");
+            x.type = "button";
+            x.className = "cb-tag-remove";
+            x.setAttribute("aria-label", `Remove tag ${t}`);
+            x.textContent = "×";
+            chip.appendChild(x);
+            tagsWrap.insertBefore(chip, tagForm);
+        });
+    }
+
+    async function saveTags(tags) {
+        try {
+            const data = await post(`/cookbook/api/${RECIPE_ID}/tags/`, { tags });
+            renderTags(data.recipe.tags);
+        } catch (err) {
+            window.showSidebarToast?.(err.message);
+        }
+    }
+
+    tagForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const tag = tagInput.value.trim().replace(/^#/, "");
+        tagInput.value = "";
+        if (tag) saveTags([...currentTags(), tag]);
+    });
+    tagsWrap.addEventListener("click", (e) => {
+        const x = e.target.closest(".cb-tag-remove");
+        if (x) saveTags(currentTags().filter((t) => t !== x.parentElement.dataset.tag));
+    });
+
+    // Remove from cookbook (second click confirms)
+    const removeBtn = document.getElementById("cb-remove-btn");
+    removeBtn.addEventListener("click", async () => {
+        if (!removeBtn.dataset.confirm) {
+            removeBtn.dataset.confirm = "1";
+            removeBtn.textContent = "Click to confirm";
+            setTimeout(() => { delete removeBtn.dataset.confirm; removeBtn.textContent = "Remove"; }, 3000);
+            return;
+        }
+        removeBtn.disabled = true;
+        try {
+            await post(`/cookbook/api/${RECIPE_ID}/delete/`);
+            window.location.href = "{% url 'cookbook' %}";
+        } catch (err) {
+            removeBtn.disabled = false;
+            window.showSidebarToast?.(err.message);
+        }
+    });
+})();
+</script>
+{% endblock %}

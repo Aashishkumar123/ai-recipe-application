@@ -48,8 +48,14 @@ def chat(request, chat_id=None):
         chat_history = []
     todoist_connected = (request.user.is_authenticated and UserIntegrations.objects
                          .filter(user=request.user).exclude(todoist_token="").exists())
+    # Recipes from this chat already in the cookbook, so their Save buttons start as "Saved"
+    saved_recipes = {}
+    if chat_obj:
+        saved_recipes = {title.lower(): rid for rid, title in
+                         chat_obj.saved_recipes.values_list("id", "title")}
     return render(request, "chat.html", {
         "chat_history": chat_history, "chat_obj": chat_obj, "todoist_connected": todoist_connected,
+        "saved_recipes": saved_recipes,
     })
 
 
@@ -563,7 +569,7 @@ def food_images(request):
         return JsonResponse({"images": []})
 
     cache_key = FoodImageCache.make_key(q)
-    cached = FoodImageCache.objects.filter(key=cache_key).first()
+    cached = FoodImageCache.lookup(q)
     if cached:
         logger.debug("food_images cache hit | q={!r}", q)
         return JsonResponse({"images": json.loads(cached.images_json)})

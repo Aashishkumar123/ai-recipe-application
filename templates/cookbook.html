@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}My Recipes — Recipe Chef{% endblock %}
+
+{% block content %}
+<div class="flex flex-col flex-1 overflow-hidden page-cookbook">
+
+    <!-- Top bar -->
+    <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        </button>
+        <h1 class="text-sm font-semibold">My Recipes</h1>
+        <span class="page-text-muted text-xs">{{ recipes|length }} saved</span>
+    </header>
+
+    <div class="settings-body flex-1 overflow-y-auto">
+        <div class="max-w-5xl mx-auto px-4 md:px-8 py-6">
+
+            {% if recipes %}
+            <!-- Search + filters -->
+            <div class="flex flex-col gap-3 mb-6">
+                <div class="cb-search settings-input flex items-center gap-2 px-3 py-2 border rounded-xl">
+                    <svg class="page-text-muted shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    <input id="cb-search" type="search" placeholder="Search recipes, ingredients or tags…" autocomplete="off"
+                        class="flex-1 min-w-0 bg-transparent outline-none text-sm">
+                </div>
+                <div id="cb-filters" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter recipes">
+                    <button type="button" class="cb-chip is-active" data-filter="all">All</button>
+                    <button type="button" class="cb-chip" data-filter="quick">⚡ Quick (≤30 min)</button>
+                    <button type="button" class="cb-chip" data-filter="difficulty:easy">Easy</button>
+                    <button type="button" class="cb-chip" data-filter="difficulty:medium">Medium</button>
+                    <button type="button" class="cb-chip" data-filter="difficulty:hard">Hard</button>
+                    <button type="button" class="cb-chip" data-filter="kind:pantry">🧺 Pantry</button>
+                    {% for cuisine in cuisines %}
+                    <button type="button" class="cb-chip" data-filter="cuisine:{{ cuisine|lower }}">{{ cuisine }}</button>
+                    {% endfor %}
+                    {% for tag in tags %}
+                    <button type="button" class="cb-chip cb-chip-tag" data-filter="tag:{{ tag|lower }}">#{{ tag }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Recipe grid -->
+            <div id="cb-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for recipe in recipes %}
+                <article class="cb-card settings-card rounded-2xl border shadow-sm"
+                   data-search="{{ recipe.title|lower }} {{ recipe.cuisine|lower }} {{ recipe.ingredients|lower }} {% for t in recipe.tags %}{{ t|lower }} {% endfor %}"
+                   data-difficulty="{{ recipe.difficulty|lower }}"
+                   data-quick="{{ recipe.is_quick|yesno:'1,0' }}"
+                   data-kind="{{ recipe.kind }}"
+                   data-cuisine="{{ recipe.cuisine|lower }}"
+                   data-tags="|{% for t in recipe.tags %}{{ t|lower }}|{% endfor %}">
+                    <!-- Whole card is clickable; the photo credit link sits above this -->
+                    <a href="{% url 'cookbook_recipe' recipe.id %}" class="cb-card-link" aria-label="{{ recipe.title }}"></a>
+                    <div class="cb-card-top{% if recipe.kind == 'pantry' %} is-pantry{% endif %}{% if recipe.image_url %} has-image{% endif %}">
+                        {% if recipe.image_url %}
+                        <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}" class="cb-card-img" loading="lazy"
+                             onerror="this.closest('.cb-card-top').classList.remove('has-image'); this.remove();">
+                        <span class="cb-card-flag-badge" title="{{ recipe.cuisine }}">{{ recipe.flag|default:"🍽️" }}</span>
+                        {% if recipe.image_credit_name %}
+                        <a href="{{ recipe.image_credit_link|default:'https://unsplash.com/?utm_source=recipe_chef&utm_medium=referral' }}" target="_blank" rel="noopener"
+                           class="cb-card-credit">📷 {{ recipe.image_credit_name }}</a>
+                        {% endif %}
+                        {% endif %}
+                        <span class="cb-card-flag" aria-hidden="true">{{ recipe.flag|default:"🍽️" }}</span>
+                        {% if recipe.difficulty %}<span class="cb-card-badge">{{ recipe.difficulty }}</span>{% endif %}
+                    </div>
+                    <div class="px-4 pt-3 pb-4">
+                        <p class="cb-card-title">{{ recipe.title }}</p>
+                        <p class="page-text-muted text-xs mt-1">
+                            {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{{ recipe.total_minutes }} min{% endif %}{% if recipe.servings %} · Serves {{ recipe.servings }}{% endif %}
+                        </p>
+                        {% if recipe.tags %}
+                        <div class="flex flex-wrap gap-1 mt-2.5">
+                            {% for t in recipe.tags %}<span class="cb-tag">#{{ t }}</span>{% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            <div id="cb-no-results" class="hidden text-center py-16">
+                <p class="text-sm font-medium">No recipes match</p>
+                <p class="page-text-muted text-xs mt-1">Try a different search or filter.</p>
+            </div>
+
+            {% else %}
+            <div class="flex flex-col items-center justify-center py-24 text-center">
+                <div class="settings-card w-14 h-14 rounded-2xl flex items-center justify-center mb-4 border text-2xl">📖</div>
+                <p class="text-sm font-medium">No saved recipes yet</p>
+                <p class="page-text-muted text-xs mt-1 max-w-xs">Tap <strong>☆ Save</strong> on any recipe in a chat and it will appear here — even if you delete the chat later.</p>
+                <a href="{% url 'chat' %}" class="mt-5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">Find a recipe</a>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const grid = document.getElementById("cb-grid");
+    if (!grid) return;
+    const cards = [...grid.querySelectorAll(".cb-card")];
+    const search = document.getElementById("cb-search");
+    const noResults = document.getElementById("cb-no-results");
+    let activeFilter = "all";
+
+    function matchesFilter(card) {
+        if (activeFilter === "all") return true;
+        if (activeFilter === "quick") return card.dataset.quick === "1";
+        const [field, value] = activeFilter.split(/:(.*)/s);
+        if (field === "tag") return card.dataset.tags.includes(`|${value}|`);
+        return card.dataset[field] === value;
+    }
+
+    function apply() {
+        const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let shown = 0;
+        cards.forEach((card) => {
+            const visible = matchesFilter(card) && terms.every((t) => card.dataset.search.includes(t));
+            card.hidden = !visible;
+            if (visible) shown++;
+        });
+        noResults.classList.toggle("hidden", shown > 0);
+    }
+
+    document.getElementById("cb-filters").addEventListener("click", (e) => {
+        const chip = e.target.closest(".cb-chip");
+        if (!chip) return;
+        activeFilter = chip.dataset.filter;
+        document.querySelectorAll(".cb-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+        apply();
+    });
+    search.addEventListener("input", apply);
+})();
+</script>
+{% endblock %}

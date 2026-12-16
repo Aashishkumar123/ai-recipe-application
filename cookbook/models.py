@@ -1,0 +1,99 @@
+import json
+import re
+
+from django.conf import settings
+from django.db import models
+
+
+class SavedRecipe(models.Model):
+    """A snapshot of a recipe card saved to the user's cookbook (survives chat deletion)."""
+
+    KIND_CHOICES = [("recipe", "Recipe"), ("pantry", "Pantry")]
+
+    user        = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_recipes")
+    source_chat = models.ForeignKey("ai_recipe_app.Chat", on_delete=models.SET_NULL, null=True, blank=True, related_name="saved_recipes")
+    title       = models.CharField(max_length=200)
+    html        = models.TextField()   # rendered recipe card, as saved from the chat
+    kind        = models.CharField(max_length=10, choices=KIND_CHOICES, default="recipe")
+    country     = models.CharField(max_length=80, blank=True)   # e.g. "Italy 🇮🇹"
+    difficulty  = models.CharField(max_length=10, blank=True)
+    prep        = models.CharField(max_length=40, blank=True)
+    cook        = models.CharField(max_length=40, blank=True)
+    total_minutes = models.PositiveIntegerField(null=True, blank=True)
+    servings    = models.CharField(max_length=20, blank=True)
+    ingredients = models.TextField(blank=True)   # newline-separated names, for search
+    tags        = models.JSONField(default=list, blank=True)
+    # Unsplash photo reused from the chat's image cache (credit is required by Unsplash)
+    image_url         = models.URLField(max_length=500, blank=True)
+    image_credit_name = models.CharField(max_length=100, blank=True)
+    image_credit_link = models.URLField(max_length=500, blank=True)
+    created_at  = models.DateTimeField(auto_now_add=True)
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "-created_at"])]
+
+    def __str__(self):
+        return f"{self.title} ({self.user.email})"
+
+    @property
+    def cuisine(self) -> str:
+        """Country without its flag emoji: "Italy 🇮🇹" → "Italy"."""
+        return re.sub(r"[\U0001F1E6-\U0001F1FF️]", "", self.country).strip()
+
+    def attach_cached_image(self, save=True) -> bool:
+        """Use the first Unsplash photo the chat already fetched for this title. No API call."""
+        from ai_recipe_app.models import FoodImageCache
+
+        cached = FoodImageCache.lookup(self.title)
+        try:
+            photo = json.loads(cached.images_json)[0] if cached else None
+        except (ValueError, IndexError):
+            photo = None
+        if not photo or not photo.get("url"):
+            return False
+        self.image_url = photo["url"][:500]
+        self.image_credit_name = (photo.get("credit") or {}).get("name", "")[:100]
+        self.image_credit_link = (photo.get("credit") or {}).get("link", "")[:500]
+        if save:
+            self.save(update_fields=["image_url", "image_credit_name", "image_credit_link"])
+        return True
+
+    @property
+    def flag(self) -> str:
+        """The flag emoji from country, if any: "Italy 🇮🇹" → "🇮🇹"."""
+        match = re.search(r"[\U0001F1E6-\U0001F1FF]{2}", self.country)
+        return match.group(0) if match else ""
+
+    @property
+    def is_quick(self) -> bool:
+        return self.total_minutes is not None and self.total_minutes <= 30
+
+    def to_dict(self):
+        return {
+            "id":            self.id,
+            "title":         self.title,
+            "kind":          self.kind,
+            "country":       self.country,
+            "cuisine":       self.cuisine,
+            "difficulty":    self.difficulty,
+            "prep":          self.prep,
+            "cook":          self.cook,
+            "total_minutes": self.total_minutes,
+            "servings":      self.servings,
+            "tags":          self.tags,
+            "image_url":     self.image_url,
+            "source_chat":   str(self.source_chat_id) if self.source_chat_id else None,
+            "created_at":    self.created_at.isoformat(),
+        }
+
+
+def parse_minutes(text: str) -> int | None:
+    """"1 hr 20 min" → 80, "45 min" → 45, "2 hours" → 120; None if no time found."""
+    t = (text or "").lower()
+    hours = re.search(r"(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b", t)
+    mins = re.search(r"(\d+)\s*(?:m|min|mins|minute|minutes)\b", t)
+    if not hours and not mins:
+        return None
+    return round(float(hours.group(1)) * 60 if hours else 0) + (int(mins.group(1)) if mins else 0)
