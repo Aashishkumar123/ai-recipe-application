@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+import sys
 import dj_database_url
 
 load_dotenv()
@@ -185,6 +186,11 @@ STRIPE_PRICE_PLUS_MONTHLY = os.environ.get("STRIPE_PRICE_PLUS_MONTHLY", "")
 STRIPE_PRICE_PLUS_YEARLY  = os.environ.get("STRIPE_PRICE_PLUS_YEARLY", "")
 STRIPE_PRICE_PRO_MONTHLY  = os.environ.get("STRIPE_PRICE_PRO_MONTHLY", "")
 STRIPE_PRICE_PRO_YEARLY   = os.environ.get("STRIPE_PRICE_PRO_YEARLY", "")
+
+# Tests mustn't depend on a developer's .env: billing stays off unless a test turns it on
+# with override_settings (see billing/tests.py)
+if sys.argv[1:2] == ["test"]:
+    STRIPE_SECRET_KEY = ""
 
 UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY", "")
 
