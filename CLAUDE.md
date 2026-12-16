@@ -52,6 +52,8 @@ MISTRAL_MODEL=mistral-large-latest
 
 **Model picker (chat input):** the Azure OpenAI deployment is always the default. Adding any of these keys to `.env` makes that provider's models selectable: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `MISTRAL_API_KEY`. Model lists live in `ai_recipe_app/llm_models.py`; override one without a code change with e.g. `OPENAI_MODELS=gpt-6.2-sol=GPT-6.2 Sol,gpt-6-luna=GPT-6 Luna`. Claude is called through the official Anthropic SDK (`ai_recipe_app/providers/claude.py`); the others through LangChain. Only the main recipe chat uses the picked model — step tips, shopping-list helpers and notifications stay on the default.
 
+**Subscriptions (Stripe):** billing is off until `STRIPE_SECRET_KEY` is set — until then everyone gets every feature. To sell plans: create two recurring products (Plus, Pro) with a monthly and a yearly price each in Stripe, then set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLUS_MONTHLY`, `STRIPE_PRICE_PLUS_YEARLY`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`. Point a Stripe webhook at `/billing/webhook/` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed` (locally: `stripe listen --forward-to localhost:8000/billing/webhook/`). Turn on the Customer Portal in the Stripe dashboard. What each plan includes (models, daily limits, gated features) lives in `billing/plans.py`; model tiers in `ai_recipe_app/llm_models.py`. Admins can give anyone a plan for free via Django admin → Subscriptions → "Comp plan".
+
 Links in notification emails use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production.
 
 ### Scheduled jobs (cron, daily)
@@ -82,6 +84,7 @@ DEFAULT_FROM_EMAIL=...
 **`integrations`** — calendar feed, Todoist, webhooks, personal API token (`/integrations/`)  
 **`shopping`** — shopping lists (sidebar "Lists" tab) and the persistent pantry (sidebar "Pantry" tab), both under `/lists/api/`; aisle grouping in `shopping/aisles.py`, pantry name cleanup in `shopping/pantry.py`  
 **`cookbook`** — saved recipes ("My Recipes", `/cookbook/`): HTML snapshots of recipe cards that outlive their chat
+**`billing`** — Free / Plus / Pro subscriptions via Stripe (`/billing/`): plan rules and gating helpers in `billing/plans.py` (`effective_plan`, `can`, `requires_feature`, daily limits), Stripe Checkout/Portal/webhook in `billing/services.py`  
 **`pwa`** — installable app: `/manifest.webmanifest`, `/sw.js` (rendered from `templates/pwa/sw.js`, cache version = hash of that file), `/offline/`; icons in `static/icons/`, registration + install button in `static/pwa.js`. Shopping lists/pantry work offline via a queue in `static/lists.js`
 
 ### URL structure

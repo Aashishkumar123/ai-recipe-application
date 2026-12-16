@@ -3580,3 +3580,59 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
 .pwa-ios-card ol { @apply list-decimal pl-5 space-y-1.5 text-sm text-gray-600 mb-4; }
 [data-theme="dark"] .pwa-ios-card ol { @apply text-zinc-300; }
 .pwa-ios-close { @apply w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-600; }
+
+
+/* ══ Plans & billing ══ */
+.billing-banner {
+    @apply px-4 py-3 rounded-xl text-sm border border-amber-200 bg-amber-50 text-amber-900;
+}
+.billing-banner.is-success { @apply border-green-200 bg-green-50 text-green-900; }
+[data-theme="dark"] .billing-banner { @apply border-amber-500/25 bg-amber-500/10 text-amber-200; }
+[data-theme="dark"] .billing-banner.is-success { @apply border-green-500/25 bg-green-500/10 text-green-200; }
+
+.billing-toggle { @apply inline-flex p-1 rounded-full bg-gray-100 border border-gray-200; }
+[data-theme="dark"] .billing-toggle { @apply bg-zinc-900 border-zinc-700; }
+.billing-toggle-btn { @apply px-4 py-1.5 rounded-full text-xs font-semibold text-gray-500 transition-colors; }
+.billing-toggle-btn.is-active { @apply bg-white text-gray-900 shadow-sm; }
+[data-theme="dark"] .billing-toggle-btn { @apply text-zinc-400; }
+[data-theme="dark"] .billing-toggle-btn.is-active { @apply bg-zinc-700 text-white; }
+
+.billing-card { @apply flex flex-col p-6 shadow-sm; }
+.billing-card.is-featured { border-color: var(--color-brand-400); box-shadow: 0 8px 30px color-mix(in srgb, var(--color-brand-500) 14%, transparent); }
+.billing-card.is-current { border-width: 2px; }
+.billing-amount { @apply text-3xl font-bold tracking-tight; }
+.billing-features { @apply mt-5 space-y-2.5 text-sm; }
+.billing-features li { @apply flex gap-2; }
+.billing-features li::before { content: "✓"; color: var(--color-brand-500); font-weight: 700; }
+.billing-pill { @apply px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600; }
+.billing-pill.is-brand { background: var(--color-brand-50); color: var(--color-brand-700); }
+[data-theme="dark"] .billing-pill { @apply bg-zinc-800 text-zinc-300; }
+[data-theme="dark"] .billing-pill.is-brand { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-300); }
+.billing-btn {
+    @apply w-full py-2.5 rounded-xl text-sm font-semibold border border-gray-300 text-gray-800 hover:bg-gray-50 transition-colors
+           disabled:opacity-60 disabled:cursor-default disabled:hover:bg-transparent;
+}
+.billing-btn.is-primary { @apply text-white border-transparent; background: var(--color-brand-500); }
+.billing-btn.is-primary:hover:not(:disabled) { background: var(--color-brand-600); }
+.billing-btn.is-muted { @apply text-gray-500; }
+[data-theme="dark"] .billing-btn { @apply border-zinc-700 text-zinc-200 hover:bg-zinc-800; }
+[data-theme="dark"] .billing-btn.is-primary { @apply text-white border-transparent; }
+.billing-plan-name { color: var(--color-brand-600); font-weight: 600; }
+[data-theme="dark"] .billing-plan-name { color: var(--color-brand-300); }
+
+/* Plan chips: profile menu, model picker */
+.plan-chip { @apply px-1.5 py-px rounded-md text-[10px] font-semibold whitespace-nowrap; }
+.plan-chip-free { @apply bg-zinc-700 text-zinc-300; }
+.plan-chip-plus { @apply bg-sky-500/15 text-sky-600; }
+.plan-chip-pro  { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-600); }
+#profile-dropdown .plan-chip-plus { @apply text-sky-300; }
+#profile-dropdown .plan-chip-pro, [data-theme="dark"] .plan-chip-pro { color: var(--color-brand-300); }
+[data-theme="dark"] .plan-chip-plus { @apply text-sky-300; }
+.model-picker-option.is-locked .model-picker-option-label { color: #71717a; }
+[data-theme="dark"] .model-picker-option.is-locked .model-picker-option-label { color: #a1a1aa; }
+
+/* In-chat message when a request is refused (e.g. daily limit) */
+.request-error { @apply text-sm text-red-600 m-0; }
+[data-theme="dark"] .request-error { @apply text-red-400; }
+.request-upgrade { @apply inline-block mt-2 text-sm font-semibold; color: var(--color-brand-600); }
+.request-upgrade:hover { text-decoration: underline; }

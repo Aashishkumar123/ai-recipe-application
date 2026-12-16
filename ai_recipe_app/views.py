@@ -13,6 +13,7 @@ from .chat import stream_recipe, identify_dish_from_image
 from .models import ChatMessage, Chat
 from .utils import html_to_text, purge_expired_chats
 from .llm_models import DEFAULT_KEY, grouped_models, resolve
+from billing.plans import effective_plan, limit_reached, record_recipe
 from .prompt import INSTRUCTION_STEPS_PROMPT
 from integrations.models import UserIntegrations
 from integrations.tasks import deliver_recipe_webhook
@@ -54,11 +55,12 @@ def chat(request, chat_id=None):
     if chat_obj:
         saved_recipes = {title.lower(): rid for rid, title in
                          chat_obj.saved_recipes.values_list("id", "title")}
-    current_model = resolve(request.session.get("llm_model"))
+    plan = effective_plan(request.user)
+    current_model = resolve(request.session.get("llm_model"), plan)
     return render(request, "chat.html", {
         "chat_history": chat_history, "chat_obj": chat_obj, "todoist_connected": todoist_connected,
         "saved_recipes": saved_recipes,
-        "llm_models": grouped_models(),
+        "llm_models": grouped_models(plan),
         "llm_model": current_model,
     })
 
@@ -105,9 +107,15 @@ def chat_message(request):
         logger.warning("chat_message | empty message from user={}", request.user)
         return JsonResponse({"error": "Message cannot be empty"}, status=400)
 
+    limit = limit_reached(request)
+    if limit:
+        return JsonResponse(limit, status=429)
+    record_recipe(request)
+
     language = request.session.get("language", "English")
-    # The picker sends its choice with each message; fall back to the one saved in the session
-    model_option = resolve(data.get("model") or request.session.get("llm_model"))
+    # The picker sends its choice with each message; fall back to the one saved in the session.
+    # Models above the user's plan fall back to the default.
+    model_option = resolve(data.get("model") or request.session.get("llm_model"), effective_plan(request.user))
     request.session["llm_model"] = model_option.key
     logger.info(
         "chat_message | user={} dish={!r} chat_id={} language={} model={}",
@@ -173,6 +181,10 @@ def image_recipe(request):
     image_file = request.FILES.get("image")
     if not image_file:
         return JsonResponse({"error": "No image uploaded"}, status=400)
+    limit = limit_reached(request)
+    if limit:
+        return JsonResponse(limit, status=429)
+    record_recipe(request)
 
     language    = request.session.get("language", "English")
     image_bytes = image_file.read()
@@ -205,7 +217,8 @@ def image_recipe(request):
                 yield f"data: {json.dumps({'token': json.dumps({'mode': 'off_topic', 'message': error_msg})})}\n\n"
             else:
                 for token in stream_recipe(dish_name, language, user=request.user,
-                                           model_key=request.session.get("llm_model")):
+                                           model_key=resolve(request.session.get("llm_model"),
+                                                             effective_plan(request.user)).key):
                     yield f"data: {json.dumps({'token': token})}\n\n"
 
             done_payload = {"done": True}
@@ -665,5 +678,9 @@ def set_model(request):
     option = resolve(key)
     if option.key != key:
         return JsonResponse({"error": "That model isn't available."}, status=400)
+    if resolve(key, effective_plan(request.user)).key != key:
+        from billing.plans import PLANS
+        return JsonResponse({"error": f"{option.label} is part of {PLANS[option.tier]['name']}.",
+                             "upgrade_url": "/billing/"}, status=402)
     request.session["llm_model"] = option.key
     return JsonResponse({"ok": True, "model": option.to_dict()})

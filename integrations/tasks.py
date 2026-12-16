@@ -11,9 +11,13 @@ def deliver_recipe_webhook(message_id: int):
     msg = ChatMessage.objects.select_related("chat").filter(pk=message_id).first()
     if not msg:
         return
-    integration = UserIntegrations.objects.filter(user_id=msg.chat.user_id).exclude(webhook_url="").first()
+    integration = (UserIntegrations.objects.select_related("user")
+                   .filter(user_id=msg.chat.user_id).exclude(webhook_url="").first())
     if not integration:
         return
+    from billing.plans import can
+    if not can(integration.user, "integrations"):
+        return   # plan no longer includes integrations
     data = parse_bot_json(msg.raw_content)
     if not data or data.get("mode") not in ("recipe", "pantry", "meal_plan"):
         return

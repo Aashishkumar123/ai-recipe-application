@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'shopping.apps.ShoppingConfig',
     'cookbook.apps.CookbookConfig',
     'pwa.apps.PwaConfig',
+    'billing.apps.BillingConfig',
 ]
 
 MIDDLEWARE = [
@@ -174,6 +175,16 @@ OPENAI_MODELS     = os.environ.get("OPENAI_MODELS", "")
 ANTHROPIC_MODELS  = os.environ.get("ANTHROPIC_MODELS", "")
 GOOGLE_MODELS     = os.environ.get("GOOGLE_MODELS", "")
 MISTRAL_MODELS    = os.environ.get("MISTRAL_MODELS", "")
+
+# ── Subscriptions (Stripe) ────────────────────────────────────
+# Billing is off until STRIPE_SECRET_KEY is set: everyone then gets every feature, as before.
+# Prices are created in the Stripe dashboard (recurring); put their IDs here.
+STRIPE_SECRET_KEY         = os.environ.get("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET     = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+STRIPE_PRICE_PLUS_MONTHLY = os.environ.get("STRIPE_PRICE_PLUS_MONTHLY", "")
+STRIPE_PRICE_PLUS_YEARLY  = os.environ.get("STRIPE_PRICE_PLUS_YEARLY", "")
+STRIPE_PRICE_PRO_MONTHLY  = os.environ.get("STRIPE_PRICE_PRO_MONTHLY", "")
+STRIPE_PRICE_PRO_YEARLY   = os.environ.get("STRIPE_PRICE_PRO_YEARLY", "")
 
 UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY", "")
 

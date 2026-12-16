@@ -16,6 +16,10 @@ def context_processors(request):
         "chats_older": [],
         "unread_notifications_count": 0,
     }
+    from billing.plans import PLANS, billing_enabled, effective_plan
+    ctx["billing_enabled"] = billing_enabled()
+    ctx["user_plan"] = effective_plan(request.user)
+    ctx["user_plan_name"] = PLANS[ctx["user_plan"]]["name"]
     if request.user.is_authenticated:
         now = timezone.now()
         today_start     = now.replace(hour=0, minute=0, second=0, microsecond=0)

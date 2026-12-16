@@ -148,6 +148,10 @@ def send_weekly_digest(user) -> Notification | None:
 
 def send_recipe_suggestions(user) -> Notification | None:
     from ai_recipe_app.prompt import RECIPE_SUGGESTIONS_PROMPT
+    from billing.plans import can
+
+    if not can(user, "ai_planning"):
+        return None   # weekly recipe ideas are a Plus feature
 
     history = list(user.chats.order_by("-created_at").values_list("title", flat=True)[:15])
     profile = _profile_lines(user)

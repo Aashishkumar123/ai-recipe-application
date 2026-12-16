@@ -1,0 +1,123 @@
+import json
+
+import stripe
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.decorators.http import require_GET, require_http_methods
+from loguru import logger
+
+from . import services
+from .plans import PLANS, billing_enabled, daily_limit, effective_plan, recipes_used_today
+
+
+@require_GET
+def pricing(request):
+    plan = effective_plan(request.user)
+    sub = getattr(request.user, "subscription", None) if request.user.is_authenticated else None
+    plans = []
+    for key, info in PLANS.items():
+        plans.append({
+            "key": key, **info,
+            "prices": {interval: services.price_display(key, interval) if key != "free" and billing_enabled() else ""
+                       for interval in ("monthly", "yearly")},
+            "purchasable": key != "free" and all(services.price_id(key, i).startswith("price_") for i in ("monthly", "yearly")),
+        })
+    return render(request, "billing.html", {
+        "plans": plans,
+        "current_plan": plan,
+        "subscription": sub,
+        "billing_enabled": billing_enabled(),
+        "used_today": recipes_used_today(request),
+        "daily_limit": daily_limit(request.user),
+        "upgraded": request.GET.get("upgraded") == "1",
+        # Setup problems, shown to staff only
+        "setup_issues": _setup_issues() if billing_enabled() and request.user.is_staff else [],
+    })
+
+
+def _setup_issues() -> list[str]:
+    issues = [f"{name} must be a Stripe Price ID (starts with price_)" for name in services.misconfigured_prices()]
+    secret = settings.STRIPE_WEBHOOK_SECRET
+    if not secret.startswith("whsec_"):
+        issues.append("STRIPE_WEBHOOK_SECRET must be a webhook signing secret (starts with whsec_)")
+    return issues
+
+
+def _json(request):
+    try:
+        return json.loads(request.body or b"{}")
+    except json.JSONDecodeError:
+        return None
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def checkout(request):
+    data = _json(request)
+    if data is None:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    if not billing_enabled():
+        return JsonResponse({"error": "Billing isn't set up yet."}, status=400)
+    plan, interval = data.get("plan"), data.get("interval")
+    if plan not in ("plus", "pro") or not services.price_id(plan, interval or ""):
+        return JsonResponse({"error": "That plan isn't available."}, status=400)
+    base = request.build_absolute_uri("/billing/")
+    try:
+        url = services.checkout_url(
+            request.user, plan, interval,
+            success_url=f"{base}success/?session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=base,
+        )
+    except stripe.StripeError as exc:
+        logger.exception("stripe checkout failed | user={}", request.user.pk)
+        return JsonResponse({"error": f"Couldn't start checkout: {exc.user_message or 'please try again.'}"}, status=502)
+    return JsonResponse({"url": url})
+
+
+@login_required
+@csrf_protect
+@require_http_methods(["POST"])
+def portal(request):
+    if not billing_enabled():
+        return JsonResponse({"error": "Billing isn't set up yet."}, status=400)
+    try:
+        url = services.portal_url(request.user, request.build_absolute_uri("/billing/"))
+    except stripe.StripeError as exc:
+        logger.exception("stripe portal failed | user={}", request.user.pk)
+        return JsonResponse({"error": f"Couldn't open billing: {exc.user_message or 'please try again.'}"}, status=502)
+    return JsonResponse({"url": url})
+
+
+@login_required
+@require_GET
+def success(request):
+    session_id = request.GET.get("session_id", "")
+    if billing_enabled() and session_id.startswith("cs_"):
+        try:
+            services.sync_checkout_session(session_id)
+        except stripe.StripeError:
+            # The webhook will catch up; the plan just shows a few seconds later
+            logger.exception("stripe checkout sync failed | session={}", session_id)
+    return redirect("/billing/?upgraded=1")
+
+
+@csrf_exempt   # Stripe signs the request instead
+@require_http_methods(["POST"])
+def webhook(request):
+    try:
+        event = services.client().construct_event(
+            request.body, request.headers.get("Stripe-Signature"), settings.STRIPE_WEBHOOK_SECRET,
+        )
+    except (ValueError, stripe.SignatureVerificationError):
+        logger.warning("stripe webhook rejected (bad payload or signature)")
+        return HttpResponse(status=400)
+    try:
+        services.handle_event(event)
+    except stripe.StripeError:
+        logger.exception("stripe webhook handling failed | event={}", event.id)
+        return HttpResponse(status=500)   # Stripe retries
+    return HttpResponse(status=200)

@@ -305,14 +305,16 @@
                         <p class="model-picker-group">{{ group.provider }}</p>
                         {% for m in group.models %}
                         <button type="button" role="option" data-model="{{ m.key }}" data-label="{{ m.label }}"
-                            class="model-picker-option{% if m.key == llm_model.key %} is-active{% endif %}{% if not m.available %} is-unavailable{% endif %}"
+                            class="model-picker-option{% if m.key == llm_model.key %} is-active{% endif %}{% if not m.available %} is-unavailable{% elif m.locked %} is-locked{% endif %}"
                             aria-selected="{% if m.key == llm_model.key %}true{% else %}false{% endif %}"
-                            {% if not m.available %}aria-disabled="true" title="Add {{ group.key_setting }} to .env to use this model"{% endif %}>
+                            {% if not m.available %}aria-disabled="true" title="Add {{ group.key_setting }} to .env to use this model"
+                            {% elif m.locked %}data-locked="{{ m.tier }}" title="Part of {{ m.tier|title }} — see plans"{% endif %}>
                             <span class="model-picker-option-text">
                                 <span class="model-picker-option-label">{{ m.label }}</span>
                                 {% if not m.available %}<span class="model-picker-option-note">Needs API key</span>
                                 {% elif m.note %}<span class="model-picker-option-note">{{ m.note }}</span>{% endif %}
                             </span>
+                            {% if m.available and m.locked %}<span class="plan-chip plan-chip-{{ m.tier }}">🔒 {{ m.tier|title }}</span>{% endif %}
                             <svg class="model-picker-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                         </button>
                         {% endfor %}
@@ -435,7 +437,7 @@
 window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
-<script src="{% static 'chat.js' %}?v=31"></script>
+<script src="{% static 'chat.js' %}?v=32"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

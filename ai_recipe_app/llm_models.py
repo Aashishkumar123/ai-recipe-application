@@ -19,42 +19,49 @@ class ModelOption:
     model_id: str
     label: str
     note: str = ""
+    tier: str = "free"   # lowest plan that can use it (see billing/plans.py)
 
     def to_dict(self):
-        return {"key": self.key, "provider": self.provider, "label": self.label, "note": self.note}
+        return {"key": self.key, "provider": self.provider, "label": self.label, "note": self.note, "tier": self.tier}
 
 
-# provider → (display name, setting holding the API key, setting with an override list, default models)
+# provider → (display name, setting holding the API key, setting with an override list,
+#             default models as (id, label, note, lowest plan))
 PROVIDERS = {
     "openai": ("OpenAI", "OPENAI_API_KEY", "OPENAI_MODELS", [
-        ("gpt-6.3-astra", "GPT-6.3 Astra", "Most capable"),
-        ("gpt-6.2-sol", "GPT-6.2 Sol", "Everyday"),
-        ("gpt-6-luna", "GPT-6 Luna", "Fastest"),
+        ("gpt-6.3-astra", "GPT-6.3 Astra", "Most capable", "pro"),
+        ("gpt-6.2-sol", "GPT-6.2 Sol", "Everyday", "plus"),
+        ("gpt-6-luna", "GPT-6 Luna", "Fastest", "plus"),
     ]),
     "anthropic": ("Anthropic", "ANTHROPIC_API_KEY", "ANTHROPIC_MODELS", [
-        ("claude-opus-5-5", "Claude Opus 5.5", "Most capable"),
-        ("claude-sonnet-5-5", "Claude Sonnet 5.5", "Balanced"),
-        ("claude-haiku-5-5", "Claude Haiku 5.5", "Fastest"),
+        ("claude-opus-5-5", "Claude Opus 5.5", "Most capable", "pro"),
+        ("claude-sonnet-5-5", "Claude Sonnet 5.5", "Balanced", "plus"),
+        ("claude-haiku-5-5", "Claude Haiku 5.5", "Fastest", "plus"),
     ]),
     "google": ("Google", "GOOGLE_API_KEY", "GOOGLE_MODELS", [
-        ("gemini-4-hydrogen", "Gemini 4 Hydrogen", "Latest"),
-        ("gemini-3.8-flash", "Gemini 3.8 Flash", "Fast"),
-        ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "Fastest"),
+        ("gemini-4-hydrogen", "Gemini 4 Hydrogen", "Latest", "pro"),
+        ("gemini-3.8-flash", "Gemini 3.8 Flash", "Fast", "plus"),
+        ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "Fastest", "plus"),
     ]),
     "mistral": ("Mistral", "MISTRAL_API_KEY", "MISTRAL_MODELS", [
-        ("mistral-large-4", "Mistral Large 4", "Most capable"),
-        ("mistral-small-latest", "Mistral Small", "Fast"),
+        ("mistral-large-4", "Mistral Large 4", "Most capable", "pro"),
+        ("mistral-small-latest", "Mistral Small", "Fast", "plus"),
     ]),
 }
 
 
-def _parse_override(value: str) -> list[tuple[str, str, str]]:
-    """"gpt-x=GPT X,gpt-y" → [("gpt-x", "GPT X", ""), ("gpt-y", "gpt-y", "")]."""
+def _parse_override(value: str) -> list[tuple[str, str, str, str]]:
+    """"gpt-x=GPT X@plus,gpt-y" → [("gpt-x", "GPT X", "", "plus"), ("gpt-y", "gpt-y", "", "pro")].
+
+    An optional @plus / @pro suffix sets the lowest plan; overridden models are Pro unless stated.
+    """
     models = []
     for part in value.split(","):
-        model_id, _, label = part.strip().partition("=")
+        part, _, tier = part.strip().partition("@")
+        model_id, _, label = part.partition("=")
         if model_id.strip():
-            models.append((model_id.strip(), label.strip() or model_id.strip(), ""))
+            tier = tier.strip() if tier.strip() in ("free", "plus", "pro") else "pro"
+            models.append((model_id.strip(), label.strip() or model_id.strip(), "", tier))
     return models
 
 
@@ -68,27 +75,36 @@ def available_models() -> list[ModelOption]:
         if not getattr(settings, key_setting, ""):
             continue
         models = _parse_override(getattr(settings, override_setting, "")) or defaults
-        options += [ModelOption(f"{provider}:{mid}", provider, mid, label, note) for mid, label, note in models]
+        options += [ModelOption(f"{provider}:{mid}", provider, mid, label, note, tier) for mid, label, note, tier in models]
     return options
 
 
-def resolve(key: str | None) -> ModelOption:
-    """The option for a key, or the default when it's unknown or its provider isn't configured."""
-    return next((o for o in available_models() if o.key == key), default_option())
+def _allowed(option: ModelOption, plan: str | None) -> bool:
+    from billing.plans import plan_at_least
+    return plan is None or plan_at_least(plan, option.tier)
 
 
-def grouped_models() -> list[dict]:
-    """Every model grouped by provider, for the picker. Models whose provider has no API key yet
-    are listed with available=False (shown greyed out, not selectable)."""
-    groups = [{"provider": "Recipe Chef", "key_setting": "", "models": [{**default_option().to_dict(), "available": True}]}]
+def resolve(key: str | None, plan: str | None = None) -> ModelOption:
+    """The option for a key, or the default when it's unknown, its provider isn't configured,
+    or (when plan is given) it needs a higher plan."""
+    option = next((o for o in available_models() if o.key == key), None)
+    return option if option and _allowed(option, plan) else default_option()
+
+
+def grouped_models(plan: str | None = None) -> list[dict]:
+    """Every model grouped by provider, for the picker. available=False: the provider has no API key
+    (greyed out). locked=True: needs a higher plan than `plan` (shown with an upgrade badge)."""
+    default = default_option()
+    groups = [{"provider": "Recipe Chef", "key_setting": "",
+               "models": [{**default.to_dict(), "available": True, "locked": False}]}]
     for provider, (name, key_setting, override_setting, defaults) in PROVIDERS.items():
         configured = bool(getattr(settings, key_setting, ""))
         models = _parse_override(getattr(settings, override_setting, "")) or defaults
+        options = [ModelOption(f"{provider}:{mid}", provider, mid, label, note, tier) for mid, label, note, tier in models]
         groups.append({
             "provider": name,
             "key_setting": key_setting,
-            "models": [{**ModelOption(f"{provider}:{mid}", provider, mid, label, note).to_dict(), "available": configured}
-                       for mid, label, note in models],
+            "models": [{**o.to_dict(), "available": configured, "locked": not _allowed(o, plan)} for o in options],
         })
     return groups
 

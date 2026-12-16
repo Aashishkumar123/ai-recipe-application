@@ -1825,7 +1825,7 @@ async function streamImageRecipe(file) {
             body: formData,
             signal: abortController.signal,
         });
-        if (!response.ok) { bubble.textContent = "⚠️ Error processing image."; return; }
+        if (!response.ok) { await showRequestError(bubble, response, "Error processing image."); return; }
 
         const reader  = response.body.getReader();
         const decoder = new TextDecoder();
@@ -1903,7 +1903,7 @@ async function streamResponse(userMessage) {
             body: JSON.stringify({ message: userMessage, chat_id: currentChatId, model: selectedModel }),
             signal: abortController.signal,
         });
-        if (!response.ok) { bubble.textContent = "⚠️ Error generating recipe."; return; }
+        if (!response.ok) { await showRequestError(bubble, response, "Error generating recipe."); return; }
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -2429,6 +2429,10 @@ modelPickerMenu?.addEventListener("click", async (e) => {
         window.showSidebarToast?.(`${option.dataset.label} isn't set up yet — add its API key to .env`);
         return;
     }
+    if (option.dataset.locked) {
+        window.location.href = `/billing/?plan=${option.dataset.locked}`;   // needs a higher plan
+        return;
+    }
     selectedModel = option.dataset.model;
     modelPickerMenu.querySelectorAll(".model-picker-option").forEach((o) => {
         const active = o === option;
@@ -2455,6 +2459,14 @@ document.addEventListener("keydown", (e) => {
         modelPickerBtn?.focus();
     }
 });
+
+// Failed request (e.g. daily limit reached, 429): show the server's message, with an upgrade link if offered
+async function showRequestError(bubble, response, fallback) {
+    const data = await response.json().catch(() => ({}));
+    bubble.classList.remove("streaming");
+    bubble.innerHTML = `<p class="request-error">⚠️ ${escHtml(data.error || fallback)}</p>` +
+        (data.upgrade_url ? `<a class="request-upgrade" href="${escHtml(data.upgrade_url)}">See plans →</a>` : "");
+}
 
 // Small "answered by" label next to the copy buttons when people can switch models
 function showModelLabel(bubble, label) {

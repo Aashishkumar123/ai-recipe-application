@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods
 from loguru import logger
 
 from ai_recipe_app.models import Chat, ChatMessage
+from billing.plans import can, requires_feature, upgrade_message
 from .models import UserIntegrations
 from .services import (
     TodoistError, WebhookURLError, build_meal_plan_calendar, deliver_webhook,
@@ -46,6 +47,8 @@ def calendar_settings(request):
         return JsonResponse({"error": "Invalid JSON"}, status=400)
     integration = UserIntegrations.for_user(request.user)
     action = data.get("action")
+    if action in ("enable", "regenerate") and not can(request.user, "integrations"):
+        return JsonResponse(upgrade_message("integrations"), status=402)
     if action in ("enable", "regenerate"):
         integration.rotate_calendar_token()
     elif action == "disable":
@@ -59,6 +62,7 @@ def calendar_settings(request):
 @login_required
 @csrf_protect
 @require_http_methods(["POST"])
+@requires_feature("integrations")
 def todoist_connect(request):
     data = _json_body(request)
     if data is None:
@@ -91,6 +95,7 @@ def todoist_disconnect(request):
 @login_required
 @csrf_protect
 @require_http_methods(["POST"])
+@requires_feature("integrations")
 def todoist_send(request):
     """Add a recipe's ingredients to Todoist as a shopping list."""
     data = _json_body(request)
@@ -115,6 +120,7 @@ def todoist_send(request):
 @login_required
 @csrf_protect
 @require_http_methods(["POST"])
+@requires_feature("integrations")
 def webhook_save(request):
     data = _json_body(request)
     if data is None:
@@ -150,6 +156,7 @@ def webhook_delete(request):
 @login_required
 @csrf_protect
 @require_http_methods(["POST"])
+@requires_feature("integrations")
 def webhook_test(request):
     integration = UserIntegrations.for_user(request.user)
     if not integration.webhook_url:
@@ -166,6 +173,8 @@ def api_token_settings(request):
     if data is None:
         return JsonResponse({"error": "Invalid JSON"}, status=400)
     integration = UserIntegrations.for_user(request.user)
+    if data.get("action") == "generate" and not can(request.user, "integrations"):
+        return JsonResponse(upgrade_message("integrations"), status=402)
     if data.get("action") == "generate":
         token = integration.rotate_api_token()
         return JsonResponse({"ok": True, "token": token, "prefix": integration.api_token_prefix})
@@ -182,8 +191,10 @@ def api_token_settings(request):
 
 @require_http_methods(["GET"])
 def calendar_feed(request, token):
-    integration = UserIntegrations.objects.filter(calendar_token=token).exclude(calendar_token="").first()
-    if not integration:
+    integration = (UserIntegrations.objects.select_related("user")
+                   .filter(calendar_token=token).exclude(calendar_token="").first())
+    # The feed stops (looks like a dead link) when the owner's plan no longer includes integrations
+    if not integration or not can(integration.user, "integrations"):
         return HttpResponse("Not found", status=404, content_type="text/plain")
     messages = (ChatMessage.objects
                 .filter(chat__user_id=integration.user_id, sender="bot", raw_content__contains='"meal_plan"')
@@ -207,6 +218,8 @@ def api_token_required(view):
                            .filter(api_token_hash=UserIntegrations.hash_token(token)).first())
         if not integration or not integration.user.is_active:
             return JsonResponse({"error": "Invalid or missing API token"}, status=401)
+        if not can(integration.user, "integrations"):
+            return JsonResponse(upgrade_message("integrations"), status=402)
         request.api_user = integration.user
         return view(request, *args, **kwargs)
     return wrapper

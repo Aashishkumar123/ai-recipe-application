@@ -1,0 +1,120 @@
+"""What each plan includes, and the checks the rest of the app uses.
+
+Billing is off until STRIPE_SECRET_KEY is set; while it's off everyone is treated as Pro, so the
+app behaves exactly as it did before subscriptions existed.
+"""
+from functools import wraps
+
+from django.conf import settings
+from django.http import JsonResponse
+from django.utils import timezone
+
+PLANS = {
+    "free": {"name": "Free", "rank": 0, "daily_recipes": 10,
+             "features": ["Recipe Chef default model", "10 recipes a day", "Cookbook, shopping lists & pantry"]},
+    "plus": {"name": "Plus", "rank": 1, "daily_recipes": 50,
+             "features": ["Everything in Free", "Fast AI models: GPT-6.2 Sol, Claude Sonnet & Haiku, Gemini Flash, Mistral Small",
+                          "50 recipes a day", "Meal plan → shopping list, AI aisle sorting, weekly recipe ideas"]},
+    "pro":  {"name": "Pro", "rank": 2, "daily_recipes": 300,   # "unlimited" with a fair-use cap
+             "features": ["Everything in Plus", "Most capable models: GPT-6.3 Astra, Claude Opus, Gemini 4 Hydrogen, Mistral Large",
+                          "Unlimited recipes (fair use)", "Integrations: calendar, Todoist, webhooks, API"]},
+}
+
+# Lowest plan that includes each gated feature
+FEATURES = {
+    "ai_planning": "plus",    # meal plan → shopping list, AI aisle sorting, weekly recipe suggestions
+    "integrations": "pro",    # calendar feed, Todoist, webhooks, personal API token
+}
+FEATURE_NAMES = {"ai_planning": "AI planning features", "integrations": "Integrations"}
+PAID_STATUSES = {"active", "trialing", "past_due"}   # past_due: Stripe is still retrying the card
+
+
+def billing_enabled() -> bool:
+    return bool(settings.STRIPE_SECRET_KEY)
+
+
+def effective_plan(user) -> str:
+    if not billing_enabled():
+        return "pro"
+    if not getattr(user, "is_authenticated", False):
+        return "free"
+    sub = getattr(user, "subscription", None)   # RelatedObjectDoesNotExist is an AttributeError
+    if sub is None:
+        return "free"
+    if sub.comp_plan:
+        return sub.comp_plan
+    return sub.plan if sub.status in PAID_STATUSES else "free"
+
+
+def plan_at_least(plan: str, required: str) -> bool:
+    return PLANS[plan]["rank"] >= PLANS[required]["rank"]
+
+
+def can(user, feature: str) -> bool:
+    return plan_at_least(effective_plan(user), FEATURES[feature])
+
+
+def upgrade_message(feature: str) -> dict:
+    required = FEATURES[feature]
+    return {
+        "error": f"{FEATURE_NAMES[feature]} are part of {PLANS[required]['name']}.",
+        "upgrade_url": "/billing/",
+        "required_plan": required,
+    }
+
+
+def requires_feature(feature: str):
+    """View decorator: 402 with an upgrade link unless the user's plan includes `feature`."""
+    def decorator(view):
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            if not can(request.user, feature):
+                return JsonResponse(upgrade_message(feature), status=402)
+            return view(request, *args, **kwargs)
+        return wrapper
+    return decorator
+
+
+# ── Daily recipe limit ────────────────────────────────────────
+
+def daily_limit(user) -> int:
+    return PLANS[effective_plan(user)]["daily_recipes"]
+
+
+def recipes_used_today(request) -> int:
+    from .models import DailyUsage
+    today = timezone.localdate()
+    if request.user.is_authenticated:
+        usage = DailyUsage.objects.filter(user=request.user, date=today).first()
+        return usage.recipes if usage else 0
+    usage = request.session.get("recipe_usage", {})
+    return usage.get("count", 0) if usage.get("date") == today.isoformat() else 0
+
+
+def record_recipe(request) -> None:
+    from django.db.models import F
+
+    from .models import DailyUsage
+    today = timezone.localdate()
+    if request.user.is_authenticated:
+        usage, _ = DailyUsage.objects.get_or_create(user=request.user, date=today)
+        DailyUsage.objects.filter(pk=usage.pk).update(recipes=F("recipes") + 1)
+    else:
+        request.session["recipe_usage"] = {"date": today.isoformat(), "count": recipes_used_today(request) + 1}
+
+
+def limit_reached(request) -> dict | None:
+    """Error payload when today's recipe allowance is used up, else None."""
+    if not billing_enabled():
+        return None
+    plan = effective_plan(request.user)
+    limit = PLANS[plan]["daily_recipes"]
+    if recipes_used_today(request) < limit:
+        return None
+    if plan == "pro":
+        message = f"You've reached today's fair-use limit of {limit} recipes. It resets tomorrow."
+    else:
+        nxt = "plus" if plan == "free" else "pro"
+        message = (f"You've used all {limit} recipes on the {PLANS[plan]['name']} plan today. "
+                   f"Upgrade to {PLANS[nxt]['name']} for more, or come back tomorrow.")
+    return {"error": message, "upgrade_url": "/billing/" if plan != "pro" else ""}

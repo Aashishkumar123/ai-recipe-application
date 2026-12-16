@@ -438,6 +438,12 @@
 
                 <!-- ── Integrations ── -->
                 <div id="panel-integrations" class="settings-panel hidden space-y-10">
+                    {% if billing_enabled and user_plan != "pro" %}
+                    <div class="billing-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span>🔒 Integrations — calendar feed, Todoist, webhooks and API access — are part of <strong>Pro</strong>.</span>
+                        <a href="{% url 'billing' %}" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0 text-center">Upgrade to Pro</a>
+                    </div>
+                    {% endif %}
 
                     <!-- Calendar feed -->
                     <section>
@@ -580,6 +586,32 @@
 
                 <!-- ── Account ── -->
                 <div id="panel-account" class="settings-panel hidden space-y-10">
+
+                    {% if billing_enabled %}
+                    <!-- Plan & billing -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Plan &amp; billing</h2>
+                            <p class="page-text-muted text-xs">Your subscription, managed securely by Stripe.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border overflow-hidden shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
+                                <div>
+                                    <p class="text-sm font-medium">You're on <span class="billing-plan-name">{{ user_plan_name }}</span></p>
+                                    <p class="page-text-muted text-xs mt-0.5">
+                                        {% if user.subscription.cancel_at_period_end and user.subscription.current_period_end %}Ends on {{ user.subscription.current_period_end|date:"M j, Y" }}
+                                        {% elif user.subscription.current_period_end and user_plan != "free" %}Renews on {{ user.subscription.current_period_end|date:"M j, Y" }}{% if user.subscription.interval %} · billed {{ user.subscription.interval }}ly{% endif %}
+                                        {% elif user_plan == "free" %}Upgrade for more models, more recipes and AI planning
+                                        {% else %}Complimentary plan{% endif %}
+                                    </p>
+                                </div>
+                                <a href="{% url 'billing' %}" class="{% if user_plan == 'pro' %}account-btn{% else %}px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors{% endif %} shrink-0 text-center">
+                                    {% if user_plan == "pro" %}View plans{% else %}Upgrade{% endif %}
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+                    {% endif %}
 
                     <!-- Account info -->
                     <section>

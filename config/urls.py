@@ -31,5 +31,6 @@ urlpatterns = [
     path('integrations/', include("integrations.urls")),
     path('lists/', include("shopping.urls")),
     path('cookbook/', include("cookbook.urls")),
+    path('billing/', include("billing.urls")),
     path('', include("pwa.urls")),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

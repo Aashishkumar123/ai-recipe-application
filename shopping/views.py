@@ -8,6 +8,8 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
+from billing.plans import requires_feature
+
 from .aisles import AISLES, aisle_options, classify
 from .models import PantryItem, ShoppingItem, ShoppingList
 from .pantry import pantry_name
@@ -115,6 +117,7 @@ def update_list(request, data, list_id):
 
 
 @json_post
+@requires_feature("ai_planning")
 def sort_aisles(request, data, list_id):
     """Sort the list's not-yet-placed items into aisles with one LLM call."""
     shopping_list = _get_list(request, list_id)
@@ -201,6 +204,7 @@ def delete_item(request, data, item_id):
 
 
 @json_post
+@requires_feature("ai_planning")
 def meal_plan_items(request, data):
     """Build a merged shopping list for a meal plan's dishes (items only; the client picks the list)."""
     days = clean_meal_plan(data.get("days"))
