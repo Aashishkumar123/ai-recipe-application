@@ -69,6 +69,7 @@ DEFAULT_FROM_EMAIL=...
 **`integrations`** — calendar feed, Todoist, webhooks, personal API token (`/integrations/`)  
 **`shopping`** — shopping lists (sidebar "Lists" tab) and the persistent pantry (sidebar "Pantry" tab), both under `/lists/api/`; aisle grouping in `shopping/aisles.py`, pantry name cleanup in `shopping/pantry.py`  
 **`cookbook`** — saved recipes ("My Recipes", `/cookbook/`): HTML snapshots of recipe cards that outlive their chat
+**`pwa`** — installable app: `/manifest.webmanifest`, `/sw.js` (rendered from `templates/pwa/sw.js`, cache version = hash of that file), `/offline/`; icons in `static/icons/`, registration + install button in `static/pwa.js`. Shopping lists/pantry work offline via a queue in `static/lists.js`
 
 ### URL structure
 

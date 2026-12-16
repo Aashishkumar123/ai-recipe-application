@@ -1676,6 +1676,14 @@ body {
 .sl-aisle-chip.is-current { @apply border-brand-500 text-white bg-brand-500/15; }
 .sl-add-form { @apply mt-1.5 px-1; }
 
+/* Offline: banner at the top of the Lists / Pantry tabs, items waiting to sync */
+.sl-offline {
+    @apply mx-1 mb-2 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-amber-200 bg-amber-500/10 border border-amber-500/25;
+}
+.sl-item.is-pending { @apply opacity-60; }
+.sl-item.is-pending .sl-text { @apply italic; }
+.sl-item.is-pending .sl-check { @apply border-dashed cursor-default; }
+
 /* Pantry tab */
 .pantry-cook-btn {
     @apply mx-1 mb-3 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold text-white
@@ -3477,3 +3485,17 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
         color: #8b5cf6;
     }
 }
+
+
+/* ══ Installable app: iOS "Add to Home Screen" instructions ══ */
+.pwa-ios-sheet { @apply fixed inset-0 z-[400] flex items-end sm:items-center justify-center; }
+.pwa-ios-backdrop { @apply absolute inset-0 bg-black/50; }
+.pwa-ios-card {
+    @apply relative w-full sm:max-w-sm m-3 p-5 rounded-2xl bg-white text-gray-800 shadow-2xl;
+    margin-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+[data-theme="dark"] .pwa-ios-card { @apply bg-zinc-900 text-zinc-100; }
+.pwa-ios-title { @apply text-base font-semibold mb-3; }
+.pwa-ios-card ol { @apply list-decimal pl-5 space-y-1.5 text-sm text-gray-600 mb-4; }
+[data-theme="dark"] .pwa-ios-card ol { @apply text-zinc-300; }
+.pwa-ios-close { @apply w-full py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-600; }

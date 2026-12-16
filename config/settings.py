@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'integrations.apps.IntegrationsConfig',
     'shopping.apps.ShoppingConfig',
     'cookbook.apps.CookbookConfig',
+    'pwa.apps.PwaConfig',
 ]
 
 MIDDLEWARE = [

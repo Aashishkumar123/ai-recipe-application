@@ -38,15 +38,134 @@
         if (typeof window.showSidebarToast === "function") window.showSidebarToast(msg);
     }
     async function api(path, body) {
-        const res = await fetch(API + path, body === undefined ? {} : {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
-            body: JSON.stringify(body),
-        });
+        let res;
+        try {
+            res = await fetch(API + path, body === undefined ? {} : {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+                body: JSON.stringify(body),
+            });
+        } catch {
+            throw Object.assign(new Error("You're offline — this needs a connection."), { network: true });
+        }
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+        if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong."), { status: res.status });
         return data;
     }
+
+    // ── Offline queue ──────────────────────────────────────────
+    // Changes made offline are saved in localStorage, applied to the in-memory lists right away,
+    // re-applied after loading cached data (the service worker serves the last copy), and sent
+    // to the server in order once the connection is back.
+    const QUEUE_KEY = "shoppingOfflineQueue";
+    const QUEUEABLE = [
+        /^items\/\d+\/(update|delete)\/$/,
+        /^\d+\/(items|clear-checked|update|rename|delete)\/$/,
+        /^pantry\/(add|clear|\d+\/delete)\/$/,
+    ];
+    let queue = readJSON(QUEUE_KEY, []);
+    let flushing = false;
+
+    const canQueue = (path) => QUEUEABLE.some((re) => re.test(path));
+    const isOffline = () => navigator.onLine === false;
+    function saveQueue() {
+        try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch { /* storage unavailable */ }
+    }
+    let tempCounter = 0;
+    const nextTempId = () => -(Date.now() * 100 + (tempCounter++ % 100));   // negative = not on the server yet
+
+    function findItem(id) {
+        for (const list of lists) {
+            const item = list.items.find((i) => i.id === id);
+            if (item) return { list, item };
+        }
+        return {};
+    }
+
+    // Apply one queued change to the in-memory data. Idempotent, so replaying after a reload is safe.
+    function applyLocal({ path, body = {}, tempIds = [] }) {
+        let m;
+        if ((m = path.match(/^items\/(\d+)\/update\/$/))) {
+            const { item } = findItem(Number(m[1]));
+            if (item) Object.assign(item, body);
+        } else if ((m = path.match(/^items\/(\d+)\/delete\/$/))) {
+            const { list } = findItem(Number(m[1]));
+            if (list) list.items = list.items.filter((i) => i.id !== Number(m[1]));
+        } else if ((m = path.match(/^(\d+)\/items\/$/))) {
+            const list = findList(Number(m[1]));
+            (body.items || []).forEach((text, i) => {
+                if (list && !list.items.some((it) => it.id === tempIds[i])) {
+                    list.items.push({ id: tempIds[i], text, checked: false, aisle: "", pending: true });
+                }
+            });
+        } else if ((m = path.match(/^(\d+)\/clear-checked\/$/))) {
+            const list = findList(Number(m[1]));
+            if (list) list.items = list.items.filter((i) => !i.checked);
+        } else if ((m = path.match(/^(\d+)\/(update|rename)\/$/))) {
+            const list = findList(Number(m[1]));
+            if (list) Object.assign(list, body);
+        } else if ((m = path.match(/^(\d+)\/delete\/$/))) {
+            lists = lists.filter((l) => l.id !== Number(m[1]));
+        } else if (path === "pantry/add/") {
+            (body.items || []).forEach((name, i) => {
+                const exists = pantry.items.some((p) => p.id === tempIds[i] || p.name.toLowerCase() === name.toLowerCase());
+                if (!exists) pantry.items.push({ id: tempIds[i], name, aisle: "", pending: true });
+            });
+        } else if ((m = path.match(/^pantry\/(\d+)\/delete\/$/))) {
+            pantry.items = pantry.items.filter((p) => p.id !== Number(m[1]));
+        } else if (path === "pantry/clear/") {
+            pantry.items = [];
+        }
+    }
+
+    function queueChange(path, body) {
+        const op = { path, body, tempIds: (body?.items || []).map(() => nextTempId()) };
+        queue.push(op);
+        saveQueue();
+        applyLocal(op);
+        return { queued: true };
+    }
+
+    async function flushQueue() {
+        if (flushing || !queue.length || isOffline()) return;
+        flushing = true;
+        let sent = 0;
+        try {
+            while (queue.length) {
+                try {
+                    await api(queue[0].path, queue[0].body);
+                } catch (err) {
+                    // Still offline or the server is struggling: keep the rest for later.
+                    // Rejected (e.g. the item was deleted on another device): drop it.
+                    if (err.network || err.status >= 500) break;
+                }
+                queue.shift();
+                saveQueue();
+                sent++;
+            }
+        } finally {
+            flushing = false;
+        }
+        if (sent) {
+            await Promise.allSettled([load(true), loadPantry(true)]);
+            toast(`Synced ${sent} offline change${sent === 1 ? "" : "s"}`);
+        }
+        rerenderAll();
+    }
+
+    function offlineBanner() {
+        if (!isOffline() && !queue.length) return "";
+        const waiting = queue.length ? ` · ${queue.length} change${queue.length === 1 ? "" : "s"} will sync` : " · showing your last synced lists";
+        return `<div class="sl-offline">${isOffline() ? "📴 Offline" : "🔄 Syncing"}${waiting}</div>`;
+    }
+
+    function rerenderAll() {
+        if (loaded && !panel.classList.contains("hidden")) render();
+        if (pantry.loaded && !pantryPanel?.classList.contains("hidden")) renderPantry();
+    }
+
+    window.addEventListener("online", () => { rerenderAll(); flushQueue(); });
+    window.addEventListener("offline", rerenderAll);
     function upsert(list) {
         const i = lists.findIndex((l) => l.id === list.id);
         if (i === -1) lists.unshift(list); else lists[i] = list;
@@ -61,6 +180,7 @@
                 lists = data.lists;
                 aisles = data.aisles || [];
                 loaded = true;
+                queue.forEach(applyLocal);   // changes made offline aren't on the server copy yet
                 return lists;
             }).finally(() => { loading = null; });
         }
@@ -128,8 +248,8 @@
     function renderItem(item, { canMove = false } = {}) {
         const isEditing = editing?.type === "item" && editing.id === item.id;
         const moving = canMove && movingItemId === item.id;
-        return `<li class="sl-item${item.checked ? " is-checked" : ""}" data-item-id="${item.id}">
-            <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="Mark ${esc(item.text)} as bought">${ICONS.check}</button>
+        return `<li class="sl-item${item.checked ? " is-checked" : ""}${item.pending ? " is-pending" : ""}" data-item-id="${item.id}">
+            <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="Mark ${esc(item.text)} as bought"${item.pending ? " disabled" : ""}>${ICONS.check}</button>
             ${isEditing
                 ? `<input class="sl-input sl-item-edit" value="${esc(item.text)}" maxlength="300">`
                 : `<span class="sl-text" title="Click to edit">${esc(item.text)}</span>`}
@@ -197,7 +317,7 @@
         const focused = document.activeElement;
         const keepAddFocus = focused?.classList.contains("sl-add-input") ? focused.closest(".sl-card")?.dataset.listId : null;
 
-        panel.innerHTML = `
+        panel.innerHTML = `${offlineBanner()}
             <div class="sl-toolbar">
                 ${creating
                     ? `<form id="sl-new-form" class="sl-new-form"><input class="sl-input" id="sl-new-name" placeholder="List name" maxlength="100"></form>`
@@ -218,6 +338,7 @@
 
     // Items the keyword classifier couldn't place get sorted by one AI call per list, only in aisle view
     function sortPendingAisles() {
+        if (isOffline()) return;
         lists.forEach((list) => {
             if (!list.group_by_aisle || !expanded.has(list.id)) return;
             if (!list.items.some((i) => !i.checked && !i.aisle)) { sortRequested.delete(list.id); return; }
@@ -237,12 +358,23 @@
 
     // ── Mutations ──────────────────────────────────────────────
     async function mutate(path, body, { rerender = true } = {}) {
+        if ((isOffline() || queue.length) && canQueue(path)) {
+            // Offline, or earlier offline changes still waiting: keep everything in order
+            const result = queueChange(path, body);
+            if (rerender) render();
+            return result;
+        }
         try {
             const data = await api(path, body);
             if (data.list) upsert(data.list);
             if (rerender) render();
             return data;
         } catch (err) {
+            if (err.network && canQueue(path)) {
+                const result = queueChange(path, body);
+                if (rerender) render();
+                return result;
+            }
             toast(err.message);
             if (rerender) render();
             throw err;
@@ -337,12 +469,12 @@
             } else if (action === "delete") {
                 if (confirmDeleteId !== listId) { confirmDeleteId = listId; render(); return; }
                 openMenuId = null; confirmDeleteId = null;
-                api(`${listId}/delete/`, {}).then(() => {
+                mutate(`${listId}/delete/`, {}, { rerender: false }).then(() => {
                     lists = lists.filter((l) => l.id !== listId);
                     expanded.delete(listId); saveExpanded();
                     render();
                     toast(`Deleted “${list.name}”`);
-                }).catch((err) => toast(err.message));
+                }).catch(() => {});
             }
             return;
         }
@@ -364,6 +496,7 @@
         if (!itemEl) return;
         const itemId = Number(itemEl.dataset.itemId);
         const item = list.items.find((i) => i.id === itemId);
+        if (itemId < 0) { toast("Added offline — you can change it once it syncs"); return; }
 
         if (target.closest(".sl-check")) {
             item.checked = !item.checked;   // optimistic
@@ -461,6 +594,11 @@
         const data = listId === "new"
             ? await createList(recipeName, items)
             : await mutate(`${listId}/items/`, { items }, { rerender: !panel.classList.contains("hidden") });
+        if (data.queued) {
+            const list = findList(listId);
+            toast(`Offline — ${items.length} item${items.length === 1 ? "" : "s"} will be added to “${list?.name}” when you reconnect`);
+            return list;
+        }
         const name = data.list.name;
         const skipped = data.skipped ? ` (${data.skipped} already there)` : "";
         toast(`Added ${data.added} item${data.added === 1 ? "" : "s"} to “${name}”${skipped}`);
@@ -536,6 +674,7 @@
                 pantry.items = data.items;
                 if (data.aisles?.length) aisles = data.aisles;
                 pantry.loaded = true;
+                queue.forEach(applyLocal);
                 return pantry.items;
             }).finally(() => { pantry.loading = null; });
         }
@@ -549,7 +688,7 @@
         const groups = aisles.map((a) => ({
             ...a, items: pantry.items.filter((i) => (i.aisle || "other") === a.key),
         })).filter((g) => g.items.length);
-        pantryPanel.innerHTML = `
+        pantryPanel.innerHTML = `${offlineBanner()}
             <form id="pantry-add-form" class="px-1 pb-2">
                 <input id="pantry-add-input" class="sl-input py-2" maxlength="500" autocomplete="off"
                        placeholder="Add items, e.g. eggs, rice, garlic" aria-label="Add to pantry">
@@ -559,7 +698,7 @@
             </a>
             ${count ? `<ul class="sl-items is-grouped pantry-items">${groups.map((g) =>
                 `<li class="sl-group-title"><span>${g.emoji}</span>${esc(g.label)}</li>` +
-                g.items.map((i) => `<li class="sl-item pantry-item" data-pantry-id="${i.id}">
+                g.items.map((i) => `<li class="sl-item pantry-item${i.pending ? " is-pending" : ""}" data-pantry-id="${i.id}">
                     <span class="sl-text">${esc(i.name)}</span>
                     <button type="button" class="sl-icon-btn sl-item-delete pantry-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
                 </li>`).join("")
@@ -574,13 +713,24 @@
     }
 
     async function pantryMutate(path, body) {
+        const full = `pantry/${path}`;
+        if ((isOffline() || queue.length) && canQueue(full)) {
+            const result = queueChange(full, body);
+            renderPantry();
+            return { ...result, added: body?.items || [] };
+        }
         try {
-            const data = await api(`pantry/${path}`, body);
+            const data = await api(full, body);
             pantry.items = data.items;
             pantry.loaded = true;
             renderPantry();
             return data;
         } catch (err) {
+            if (err.network && canQueue(full)) {
+                const result = queueChange(full, body);
+                renderPantry();
+                return { ...result, added: body?.items || [] };
+            }
             toast(err.message);
             throw err;
         }
@@ -602,6 +752,7 @@
         const del = e.target.closest(".pantry-delete");
         if (del) {
             const id = Number(del.closest(".pantry-item").dataset.pantryId);
+            if (id < 0) { toast("Added offline — you can remove it once it syncs"); return; }
             pantry.items = pantry.items.filter((i) => i.id !== id);   // optimistic
             renderPantry();
             pantryMutate(`${id}/delete/`, {}).catch(() => {});
@@ -631,4 +782,7 @@
     let savedTab = "chats";
     try { savedTab = localStorage.getItem(TAB_KEY) || "chats"; } catch { /* storage unavailable */ }
     if (savedTab === "lists" || savedTab === "pantry") showTab(savedTab);
+
+    // Send anything queued while offline (e.g. the app was closed before the connection came back)
+    flushQueue();
 })();
