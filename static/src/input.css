@@ -58,6 +58,87 @@ button, a, [role="button"], label[for] {
 [data-theme="dark"] .plus-menu-trigger:hover,
 [data-theme="dark"] .plus-menu-trigger.is-open { color: var(--color-brand-400); background: #27272a; }
 
+/* ── Model picker (chat input) ── */
+.model-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 2rem;
+    padding: 0 0.6rem;
+    border-radius: 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #52525b;
+    background: #f4f4f5;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.model-picker-btn:hover, .model-picker-btn[aria-expanded="true"] { background: var(--color-brand-50); color: var(--color-brand-700); }
+.model-picker-spark { color: var(--color-brand-500); font-size: 0.7rem; }
+.model-picker-label { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-theme="dark"] .model-picker-btn { background: #27272a; color: #d4d4d8; }
+[data-theme="dark"] .model-picker-btn:hover,
+[data-theme="dark"] .model-picker-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-300); }
+
+.model-picker-menu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    z-index: 300;
+    width: 15rem;
+    max-height: min(24rem, 60vh);
+    overflow-y: auto;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.10);
+}
+[data-theme="dark"] .model-picker-menu { background: #1c1c1f; border-color: #3f3f46; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.model-picker-group {
+    padding: 8px 10px 4px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a1a1aa;
+}
+.model-picker-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    text-align: left;
+    color: #27272a;
+    transition: background 0.12s ease;
+}
+.model-picker-option:hover, .model-picker-option:focus-visible { background: #f4f4f5; outline: none; }
+[data-theme="dark"] .model-picker-option { color: #e4e4e7; }
+[data-theme="dark"] .model-picker-option:hover,
+[data-theme="dark"] .model-picker-option:focus-visible { background: #27272a; }
+.model-picker-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.model-picker-option-label { font-size: 0.8rem; font-weight: 500; }
+.model-picker-option-note { font-size: 0.68rem; color: #a1a1aa; }
+.model-picker-check { visibility: hidden; color: var(--color-brand-500); flex-shrink: 0; }
+.model-picker-option.is-unavailable { cursor: not-allowed; }
+.model-picker-option.is-unavailable .model-picker-option-label { color: #a1a1aa; }
+.model-picker-option.is-unavailable:hover { background: transparent; }
+[data-theme="dark"] .model-picker-option.is-unavailable .model-picker-option-label { color: #71717a; }
+.model-picker-option.is-active .model-picker-check { visibility: visible; }
+.model-picker-option.is-active .model-picker-option-label { color: var(--color-brand-600); font-weight: 600; }
+[data-theme="dark"] .model-picker-option.is-active .model-picker-option-label { color: var(--color-brand-300); }
+
+/* "Answered by <model>" next to a reply's copy buttons */
+.bot-model-label { margin-left: 0.4rem; font-size: 0.68rem; color: #a1a1aa; }
+
+/* Phones: icon-only pill so the message box keeps its width (the open list shows the current model) */
+@media (max-width: 639px) {
+    .model-picker-label { display: none; }
+    .model-picker-btn { padding: 0 0.5rem; gap: 0.2rem; }
+    .model-picker-menu { right: -2.5rem; }
+}
+
 .plus-menu-dropdown {
     position: absolute;
     bottom: calc(100% + 8px);

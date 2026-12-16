@@ -292,6 +292,33 @@
                     rows="1"
                     class="flex-1 resize-none outline-none text-sm bg-transparent leading-relaxed max-h-40 py-0.5"
                 ></textarea>
+                <!-- Model picker: every model is listed; ones whose provider has no API key are greyed out -->
+                <div class="relative shrink-0" id="model-picker">
+                    <button type="button" id="model-picker-btn" class="model-picker-btn"
+                        aria-haspopup="listbox" aria-expanded="false" aria-controls="model-picker-menu" title="Choose the AI model">
+                        <span class="model-picker-spark" aria-hidden="true">✦</span>
+                        <span id="model-picker-label" class="model-picker-label">{{ llm_model.label }}</span>
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+                    </button>
+                    <div id="model-picker-menu" class="model-picker-menu hidden" role="listbox" aria-label="AI model">
+                        {% for group in llm_models %}
+                        <p class="model-picker-group">{{ group.provider }}</p>
+                        {% for m in group.models %}
+                        <button type="button" role="option" data-model="{{ m.key }}" data-label="{{ m.label }}"
+                            class="model-picker-option{% if m.key == llm_model.key %} is-active{% endif %}{% if not m.available %} is-unavailable{% endif %}"
+                            aria-selected="{% if m.key == llm_model.key %}true{% else %}false{% endif %}"
+                            {% if not m.available %}aria-disabled="true" title="Add {{ group.key_setting }} to .env to use this model"{% endif %}>
+                            <span class="model-picker-option-text">
+                                <span class="model-picker-option-label">{{ m.label }}</span>
+                                {% if not m.available %}<span class="model-picker-option-note">Needs API key</span>
+                                {% elif m.note %}<span class="model-picker-option-note">{{ m.note }}</span>{% endif %}
+                            </span>
+                            <svg class="model-picker-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </button>
+                        {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
                 <button type="button" id="mic-btn"
                     class="shrink-0 w-8 h-8 rounded-xl flex items-center justify-center transition-colors" title="Voice input — speak your craving">
                     <svg id="mic-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -408,7 +435,7 @@
 window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
-<script src="{% static 'chat.js' %}?v=29"></script>
+<script src="{% static 'chat.js' %}?v=31"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

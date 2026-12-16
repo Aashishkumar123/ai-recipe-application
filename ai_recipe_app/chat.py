@@ -72,12 +72,20 @@ def stream_recipe(
     language: str = "English",
     history: list[BaseMessage] | None = None,
     user=None,
+    model_key: str | None = None,
 ) -> Iterator[str]:
-    """Yield recipe tokens, including prior conversation turns for context."""
+    """Yield recipe tokens, including prior conversation turns for context.
+
+    model_key picks the chat model (see llm_models); unknown or unconfigured keys use the default.
+    """
+    from .llm_models import langchain_model, resolve
+    from .providers.claude import stream_claude
+
     history = history or []
+    option = resolve(model_key)
     logger.info(
-        "stream_recipe START | dish={!r} language={} history_turns={} user={}",
-        dish_name, language, len(history), user,
+        "stream_recipe START | dish={!r} language={} history_turns={} user={} model={}",
+        dish_name, language, len(history), user, option.key,
     )
 
     system_prompt = _build_system_prompt(language, user)
@@ -102,8 +110,14 @@ def stream_recipe(
 
     token_count = 0
     chunks = ""
+    if option.provider == "anthropic":
+        chunk_stream = stream_claude(option.model_id, system_prompt, history, dish_name)
+    else:
+        model = llm if option.provider == "azure" else langchain_model(option.provider, option.model_id)
+        chunk_stream = (model | _parser).stream(messages)
+
     try:
-        for chunk in (llm | _parser).stream(messages):
+        for chunk in chunk_stream:
             token_count += 1
             chunks += chunk
             yield chunk

@@ -1846,9 +1846,10 @@ async function streamImageRecipe(file) {
                     } else if (data.token) {
                         fullText += data.token;
                     } else if (data.error) {
-                        bubble.innerHTML = `<span class="text-red-500">⚠️ ${data.error}</span>`;
+                        bubble.innerHTML = `<span class="text-red-500">⚠️ ${escHtml(data.error)}</span>`;
                     } else if (data.done) {
                         bubble.classList.remove("streaming");
+                        showModelLabel(bubble, data.model);
                         try {
                             await renderFromJson(bubble, parseJsonSafe(fullText));
                         } catch {
@@ -1899,7 +1900,7 @@ async function streamResponse(userMessage) {
         const response = await fetch("/chat/api/message/", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-            body: JSON.stringify({ message: userMessage, chat_id: currentChatId }),
+            body: JSON.stringify({ message: userMessage, chat_id: currentChatId, model: selectedModel }),
             signal: abortController.signal,
         });
         if (!response.ok) { bubble.textContent = "⚠️ Error generating recipe."; return; }
@@ -1925,9 +1926,10 @@ async function streamResponse(userMessage) {
                         fullText += data.token;
                         // JSON accumulates silently; loading indicator stays visible
                     } else if (data.error) {
-                        bubble.innerHTML = `<span class="text-red-500">⚠️ ${data.error}</span>`;
+                        bubble.innerHTML = `<span class="text-red-500">⚠️ ${escHtml(data.error)}</span>`;
                     } else if (data.done) {
                         bubble.classList.remove("streaming");
+                        showModelLabel(bubble, data.model);
                         try {
                             await renderFromJson(bubble, parseJsonSafe(fullText));
                         } catch {
@@ -2401,6 +2403,69 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
         if (bubble) openCookingMode(bubble);
     });
 }());
+
+// ── Model picker (chat input) ──
+// Lists every model; ones whose provider has no API key yet are greyed out (see llm_models.py)
+const modelPicker     = document.getElementById("model-picker");
+const modelPickerBtn  = document.getElementById("model-picker-btn");
+const modelPickerMenu = document.getElementById("model-picker-menu");
+let selectedModel = modelPicker?.querySelector(".model-picker-option.is-active")?.dataset.model || null;
+
+function setModelPickerOpen(open) {
+    modelPickerMenu?.classList.toggle("hidden", !open);
+    modelPickerBtn?.setAttribute("aria-expanded", open);
+    if (open) modelPickerMenu.querySelector(".model-picker-option.is-active")?.focus();
+}
+
+modelPickerBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setModelPickerOpen(modelPickerMenu.classList.contains("hidden"));
+});
+
+modelPickerMenu?.addEventListener("click", async (e) => {
+    const option = e.target.closest(".model-picker-option");
+    if (!option) return;
+    if (option.getAttribute("aria-disabled") === "true") {
+        window.showSidebarToast?.(`${option.dataset.label} isn't set up yet — add its API key to .env`);
+        return;
+    }
+    selectedModel = option.dataset.model;
+    modelPickerMenu.querySelectorAll(".model-picker-option").forEach((o) => {
+        const active = o === option;
+        o.classList.toggle("is-active", active);
+        o.setAttribute("aria-selected", active);
+    });
+    document.getElementById("model-picker-label").textContent = option.dataset.label;
+    setModelPickerOpen(false);
+    input?.focus();
+    // Remember it for this session (the choice is also sent with every message)
+    fetch("/chat/api/set-model/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+        body: JSON.stringify({ model: selectedModel }),
+    }).catch(() => {});
+});
+
+document.addEventListener("click", (e) => {
+    if (modelPicker && !modelPicker.contains(e.target)) setModelPickerOpen(false);
+});
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modelPickerMenu?.classList.contains("hidden")) {
+        setModelPickerOpen(false);
+        modelPickerBtn?.focus();
+    }
+});
+
+// Small "answered by" label next to the copy buttons when people can switch models
+function showModelLabel(bubble, label) {
+    if (!label || !modelPicker) return;
+    const toolbar = bubble.nextElementSibling;
+    if (!toolbar || toolbar.querySelector(".bot-model-label")) return;
+    const tag = document.createElement("span");
+    tag.className = "bot-model-label";
+    tag.textContent = label;
+    toolbar.appendChild(tag);
+}
 
 // ── Start-up actions from the URL ──
 // Kept at the very end: they submit the form, which reads state declared throughout this file

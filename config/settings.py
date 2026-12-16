@@ -164,6 +164,17 @@ AZURE_OPENAI_API_KEY   = os.environ.get("AZURE_OPENAI_API_KEY", "")
 AZURE_OPENAI_ENDPOINT  = os.environ.get("AZURE_OPENAI_ENDPOINT", "")
 AZURE_DEPLOYMENT_NAME  = os.environ.get("AZURE_DEPLOYMENT_NAME", "")
 
+# ── Chat model picker ─────────────────────────────────────────
+# Each provider's models only appear in the picker once its key is set. The Azure deployment
+# above stays the default. Override a provider's list with "model-id=Label,model-id=Label".
+OPENAI_API_KEY    = os.environ.get("OPENAI_API_KEY", "")
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+GOOGLE_API_KEY    = os.environ.get("GOOGLE_API_KEY", "")
+OPENAI_MODELS     = os.environ.get("OPENAI_MODELS", "")
+ANTHROPIC_MODELS  = os.environ.get("ANTHROPIC_MODELS", "")
+GOOGLE_MODELS     = os.environ.get("GOOGLE_MODELS", "")
+MISTRAL_MODELS    = os.environ.get("MISTRAL_MODELS", "")
+
 UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY", "")
 
 # Email — defaults to console backend so OTP codes are printed to the terminal

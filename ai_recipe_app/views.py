@@ -12,6 +12,7 @@ from loguru import logger
 from .chat import stream_recipe, identify_dish_from_image
 from .models import ChatMessage, Chat
 from .utils import html_to_text, purge_expired_chats
+from .llm_models import DEFAULT_KEY, grouped_models, resolve
 from .prompt import INSTRUCTION_STEPS_PROMPT
 from integrations.models import UserIntegrations
 from integrations.tasks import deliver_recipe_webhook
@@ -53,9 +54,12 @@ def chat(request, chat_id=None):
     if chat_obj:
         saved_recipes = {title.lower(): rid for rid, title in
                          chat_obj.saved_recipes.values_list("id", "title")}
+    current_model = resolve(request.session.get("llm_model"))
     return render(request, "chat.html", {
         "chat_history": chat_history, "chat_obj": chat_obj, "todoist_connected": todoist_connected,
         "saved_recipes": saved_recipes,
+        "llm_models": grouped_models(),
+        "llm_model": current_model,
     })
 
 
@@ -102,9 +106,12 @@ def chat_message(request):
         return JsonResponse({"error": "Message cannot be empty"}, status=400)
 
     language = request.session.get("language", "English")
+    # The picker sends its choice with each message; fall back to the one saved in the session
+    model_option = resolve(data.get("model") or request.session.get("llm_model"))
+    request.session["llm_model"] = model_option.key
     logger.info(
-        "chat_message | user={} dish={!r} chat_id={} language={}",
-        request.user, dish_name, chat_id, language,
+        "chat_message | user={} dish={!r} chat_id={} language={} model={}",
+        request.user, dish_name, chat_id, language, model_option.key,
     )
 
     # Resolve or create the Chat row (authenticated users only)
@@ -139,17 +146,19 @@ def chat_message(request):
             if chat_obj:
                 yield f"data: {json.dumps({'chat_id': str(chat_obj.id), 'chat_title': chat_obj.title})}\n\n"
 
-            for token in stream_recipe(dish_name, language, lc_history, user=request.user):
+            for token in stream_recipe(dish_name, language, lc_history, user=request.user,
+                                       model_key=model_option.key):
                 yield f"data: {json.dumps({'token': token})}\n\n"
 
-            done_payload = {"done": True}
+            done_payload = {"done": True, "model": model_option.label}
             if chat_obj:
                 done_payload["chat_id"] = str(chat_obj.id)
                 done_payload["chat_title"] = chat_obj.title
             yield f"data: {json.dumps(done_payload)}\n\n"
         except Exception as e:
-            logger.error("event_stream error | dish={!r} error={}", dish_name, e)
-            yield f"data: {json.dumps({'error': str(e)})}\n\n"    
+            logger.error("event_stream error | dish={!r} model={} error={}", dish_name, model_option.key, e)
+            message = str(e) if model_option.key == DEFAULT_KEY else f"{model_option.label} couldn't answer: {e}"
+            yield f"data: {json.dumps({'error': message[:300]})}\n\n"
 
     response = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
@@ -195,7 +204,8 @@ def image_recipe(request):
                 error_msg = result.get("error", "Could not identify the specific dish.")
                 yield f"data: {json.dumps({'token': json.dumps({'mode': 'off_topic', 'message': error_msg})})}\n\n"
             else:
-                for token in stream_recipe(dish_name, language, user=request.user):
+                for token in stream_recipe(dish_name, language, user=request.user,
+                                           model_key=request.session.get("llm_model")):
                     yield f"data: {json.dumps({'token': token})}\n\n"
 
             done_payload = {"done": True}
@@ -642,3 +652,18 @@ def youtube_videos(request):
     except Exception:
         logger.exception("youtube_videos failed | q={!r}", q)
         return JsonResponse({"videos": []})
+
+
+@csrf_protect
+@require_http_methods(["POST"])
+def set_model(request):
+    """Remember the chat model picked in the chat input (per session, like the language)."""
+    try:
+        key = json.loads(request.body).get("model", "")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    option = resolve(key)
+    if option.key != key:
+        return JsonResponse({"error": "That model isn't available."}, status=400)
+    request.session["llm_model"] = option.key
+    return JsonResponse({"ok": True, "model": option.to_dict()})

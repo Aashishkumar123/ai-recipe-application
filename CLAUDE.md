@@ -50,6 +50,8 @@ MISTRAL_MODEL=mistral-large-latest
 
 `config/settings.py` raises `KeyError` at startup if either is missing.
 
+**Model picker (chat input):** the Azure OpenAI deployment is always the default. Adding any of these keys to `.env` makes that provider's models selectable: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `MISTRAL_API_KEY`. Model lists live in `ai_recipe_app/llm_models.py`; override one without a code change with e.g. `OPENAI_MODELS=gpt-6.2-sol=GPT-6.2 Sol,gpt-6-luna=GPT-6 Luna`. Claude is called through the official Anthropic SDK (`ai_recipe_app/providers/claude.py`); the others through LangChain. Only the main recipe chat uses the picked model — step tips, shopping-list helpers and notifications stay on the default.
+
 Links in notification emails use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production.
 
 ### Scheduled jobs (cron, daily)

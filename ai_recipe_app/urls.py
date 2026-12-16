@@ -16,4 +16,5 @@ urlpatterns = [
     path("api/youtube-videos/", views.youtube_videos, name="youtube_videos"),
     path("api/step-detail/", views.step_detail, name="step_detail"),
     path("api/pin-chat/", views.pin_chat, name="pin_chat"),
+    path("api/set-model/", views.set_model, name="set_model"),
 ]

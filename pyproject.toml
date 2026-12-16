@@ -5,12 +5,14 @@ description = "A Django web app that streams AI-generated recipes using Mistral 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "anthropic>=2.21.0",
     "cryptography>=47.0.0",
     "dj-database-url>=3.1.2",
     "django>=6.0.4",
     "fpdf2>=2.8.7",
     "httpx>=0.28.1",
     "langchain>=1.2.15",
+    "langchain-google-genai>=4.6.0",
     "langchain-mistralai>=1.1.2",
     "langchain-openai>=1.2.1",
     "loguru>=0.7.3",

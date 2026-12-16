@@ -919,3 +919,144 @@ class DownloadPDFViewTests(TestCase):
         response = self._post({"html": "<h1>Stew</h1><p>Hearty stew.</p>", "title": "Stew"})
         self.assertEqual(response.status_code, 200)
         self.assertGreater(len(response.content), 100)
+
+
+# ── Model picker ─────────────────────────────────────────────────────────────
+
+from types import SimpleNamespace  # noqa: E402
+from unittest.mock import MagicMock  # noqa: E402
+
+from django.test import override_settings  # noqa: E402
+from langchain_core.messages import AIMessage, HumanMessage  # noqa: E402
+
+from . import llm_models  # noqa: E402
+
+NO_KEYS = {"OPENAI_API_KEY": "", "ANTHROPIC_API_KEY": "", "GOOGLE_API_KEY": "", "MISTRAL_API_KEY": "",
+           "OPENAI_MODELS": "", "ANTHROPIC_MODELS": "", "GOOGLE_MODELS": "", "MISTRAL_MODELS": ""}
+
+
+@override_settings(**NO_KEYS)
+class ModelRegistryTests(TestCase):
+    def test_only_default_without_keys(self):
+        self.assertEqual([o.key for o in llm_models.available_models()], ["default"])
+
+    @override_settings(ANTHROPIC_API_KEY="sk-test")
+    def test_provider_appears_with_key(self):
+        keys = [o.key for o in llm_models.available_models()]
+        self.assertEqual(keys, ["default", "anthropic:claude-opus-5-5", "anthropic:claude-sonnet-5-5", "anthropic:claude-haiku-5-5"])
+
+    @override_settings(OPENAI_API_KEY="sk-test", OPENAI_MODELS="gpt-next=GPT Next, gpt-mini")
+    def test_env_override_replaces_list(self):
+        options = [o for o in llm_models.available_models() if o.provider == "openai"]
+        self.assertEqual([(o.model_id, o.label) for o in options], [("gpt-next", "GPT Next"), ("gpt-mini", "gpt-mini")])
+
+    def test_unknown_or_unconfigured_key_falls_back_to_default(self):
+        self.assertEqual(llm_models.resolve("nope").key, "default")
+        self.assertEqual(llm_models.resolve("anthropic:claude-opus-5-5").key, "default")   # no key set
+        self.assertEqual(llm_models.resolve(None).key, "default")
+
+
+@override_settings(**{**NO_KEYS, "ANTHROPIC_API_KEY": "sk-test"})
+class ModelPickerViewTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+
+    def test_picker_shows_configured_models(self):
+        response = self.client.get(reverse("chat"))
+        self.assertContains(response, 'id="model-picker"')
+        self.assertContains(response, 'data-model="anthropic:claude-sonnet-5-5"')
+        self.assertContains(response, 'model-picker-option is-active')   # default is selected
+
+    def test_picker_lists_every_model_greying_out_unconfigured_ones(self):
+        response = self.client.get(reverse("chat"))
+        content = response.content.decode()
+        for key in ["openai:gpt-6.3-astra", "google:gemini-4-hydrogen", "mistral:mistral-large-4"]:
+            self.assertIn(f'data-model="{key}"', content)
+        self.assertIn('title="Add OPENAI_API_KEY to .env to use this model"', content)
+        self.assertEqual(content.count("Needs API key"), 8)     # OpenAI 3 + Google 3 + Mistral 2; Claude is configured
+
+    @override_settings(ANTHROPIC_API_KEY="")
+    def test_picker_shown_even_with_only_default(self):
+        self.assertContains(self.client.get(reverse("chat")), 'id="model-picker"')
+
+    def test_set_model_saves_to_session(self):
+        response = self.client.post(reverse("set_model"), data=json.dumps({"model": "anthropic:claude-haiku-5-5"}),
+                                    content_type="application/json")
+        self.assertEqual(response.json()["model"]["label"], "Claude Haiku 5.5")
+        self.assertEqual(self.client.session["llm_model"], "anthropic:claude-haiku-5-5")
+        page = self.client.get(reverse("chat"))
+        self.assertEqual(page.context["llm_model"].key, "anthropic:claude-haiku-5-5")
+
+    def test_set_model_rejects_unavailable(self):
+        response = self.client.post(reverse("set_model"), data=json.dumps({"model": "openai:gpt-6.2-sol"}),
+                                    content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+
+    @patch("ai_recipe_app.views.stream_recipe", return_value=iter(["{}"]))
+    def test_message_uses_chosen_model_and_reports_it(self, mock_stream):
+        response = self.client.post(reverse("message"), data=json.dumps({"message": "ramen", "model": "anthropic:claude-opus-5-5"}),
+                                    content_type="application/json")
+        body = b"".join(response.streaming_content).decode()
+        self.assertEqual(mock_stream.call_args.kwargs["model_key"], "anthropic:claude-opus-5-5")
+        self.assertIn('"model": "Claude Opus 5.5"', body)
+        self.assertEqual(self.client.session["llm_model"], "anthropic:claude-opus-5-5")
+
+
+@override_settings(**{**NO_KEYS, "ANTHROPIC_API_KEY": "sk-test", "OPENAI_API_KEY": "sk-test"})
+class StreamRecipeRoutingTests(TestCase):
+    @patch("ai_recipe_app.providers.claude.stream_claude", return_value=iter(["claude"]))
+    def test_claude_goes_through_anthropic_sdk(self, mock_claude):
+        from .chat import stream_recipe
+        self.assertEqual(list(stream_recipe("ramen", model_key="anthropic:claude-sonnet-5-5")), ["claude"])
+        model_id, system_prompt, history, user_text = mock_claude.call_args.args
+        self.assertEqual((model_id, user_text), ("claude-sonnet-5-5", "ramen"))
+        self.assertIn("RecipeChef", system_prompt)
+
+    @patch("ai_recipe_app.llm_models.langchain_model")
+    def test_openai_goes_through_langchain(self, mock_model):
+        fake = MagicMock()
+        fake.__or__.return_value.stream.return_value = iter(["gpt"])
+        mock_model.return_value = fake
+        from .chat import stream_recipe
+        self.assertEqual(list(stream_recipe("ramen", model_key="openai:gpt-6.2-sol")), ["gpt"])
+        mock_model.assert_called_once_with("openai", "gpt-6.2-sol")
+
+
+class FakeStream:
+    def __init__(self, texts, stop_reason="end_turn"):
+        self.text_stream = iter(texts)
+        self._final = SimpleNamespace(stop_reason=stop_reason,
+                                      stop_details=SimpleNamespace(category="cyber") if stop_reason == "refusal" else None)
+
+    def __enter__(self): return self
+    def __exit__(self, *exc): return False
+    def get_final_message(self): return self._final
+
+
+@patch("ai_recipe_app.providers.claude._client")
+class ClaudeProviderTests(TestCase):
+    def test_opus_uses_server_side_fallbacks_and_cached_system(self, mock_client):
+        from .providers.claude import stream_claude
+        mock_client.return_value.beta.messages.stream.return_value = FakeStream(['{"mode"', ': "recipe"}'])
+        history = [AIMessage(content="orphan reply"), HumanMessage(content="pasta"), AIMessage(content="{...}")]
+        out = "".join(stream_claude("claude-opus-5-5", "SYSTEM", history, "make it vegan"))
+        self.assertEqual(out, '{"mode": "recipe"}')
+        kwargs = mock_client.return_value.beta.messages.stream.call_args.kwargs
+        self.assertEqual(kwargs["fallbacks"], "default")
+        self.assertEqual(kwargs["betas"], ["server-side-fallback-2026-07-01"])
+        self.assertEqual(kwargs["system"][0]["cache_control"], {"type": "ephemeral"})
+        self.assertEqual(kwargs["output_config"], {"effort": "medium"})
+        self.assertNotIn("temperature", kwargs)
+        # Leading assistant turn dropped: Claude conversations must start with the user
+        self.assertEqual([m["role"] for m in kwargs["messages"]], ["user", "assistant", "user"])
+
+    def test_haiku_has_no_fallback(self, mock_client):
+        from .providers.claude import stream_claude
+        mock_client.return_value.messages.stream.return_value = FakeStream(["ok"])
+        self.assertEqual("".join(stream_claude("claude-haiku-5-5", "S", [], "hi")), "ok")
+        mock_client.return_value.beta.messages.stream.assert_not_called()
+
+    def test_refusal_before_any_text_becomes_friendly_reply(self, mock_client):
+        from .providers.claude import REFUSAL_REPLY, stream_claude
+        mock_client.return_value.beta.messages.stream.return_value = FakeStream([], stop_reason="refusal")
+        self.assertEqual("".join(stream_claude("claude-sonnet-5-5", "S", [], "hi")), REFUSAL_REPLY)
