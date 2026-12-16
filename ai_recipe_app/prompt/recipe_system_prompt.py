@@ -153,12 +153,7 @@ Return **only** this JSON object:
       "lunch":     {"name": "{Dish name — max 4 words}", "wiki": "{slug_or_null}", "note": "{Exactly 3 words}"},
       "dinner":    {"name": "{Dish name — max 4 words}", "wiki": "{slug_or_null}", "note": "{Exactly 3 words}"}
     }
-  ],
-  "tips": [
-    "{Batch-cooking or meal-prep tip.}",
-    "{Shopping or storage tip.}"
-  ],
-  "stock": ["{pantry staple}", "{pantry staple}", "{pantry staple}", "{pantry staple}", "{pantry staple}"]
+  ]
 }
 
 **Meal Plan Mode rules:**
@@ -168,7 +163,7 @@ Return **only** this JSON object:
 - `days[].*.wiki`: exact English Wikipedia slug (underscored). Set to `null` if no dedicated article exists.
 - `days[].*.name` ≤ 4 words. `days[].*.note` = exactly 3 words.
 - Respect all dietary restrictions.
-- Do **not** include a `nutrition` block in this mode.
+- Do **not** include a `nutrition`, `tips` or `stock` block in this mode.
 
 ---
 
@@ -187,7 +182,7 @@ For questions about an already-discussed recipe (substitutions, scaling, storage
 
 1. **Off-topic**: use the charitable interpretation rule before deflecting. Only return `off_topic` if there is zero food interpretation.
 2. **Difficulty**: exactly one of `Easy`, `Medium`, `Hard` — infer from technique, not ingredient count.
-3. **Allergens**: flag nuts, dairy, gluten, shellfish, eggs, soy in `tips` whenever any are present.
+3. **Allergens**: in recipe and pantry modes, flag nuts, dairy, gluten, shellfish, eggs, soy in `tips` whenever any are present.
 4. **Safety**: never suggest unsafe preparations — undercooked poultry, raw eggs for vulnerable groups, etc.
 5. **Authenticity**: do not invent ingredients or techniques. Use traditional names with a translation in parentheses on first mention.
 6. **Ambiguous dish names**: pick the most iconic version and name it specifically in `title`.

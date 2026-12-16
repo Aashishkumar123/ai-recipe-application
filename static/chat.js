@@ -859,15 +859,10 @@ function buildMealPlanHtml(bubble, data) {
         `</tr>`
     ).join("\n");
 
-    const tipsHtml  = (data.tips  || []).map(t => `<li>${escHtml(t)}</li>`).join("");
-    const stockHtml = (data.stock || []).map(s => `<li>${escHtml(s)}</li>`).join("");
-
     bubble.innerHTML = [
         `<h1>🗓️ ${escHtml(data.title || "Meal Plan")}</h1>`,
         data.subtitle ? `<p>${escHtml(data.subtitle)}</p>` : "",
         `<table><thead><tr>${headRow}</tr></thead><tbody>${bodyRows}</tbody></table>`,
-        tipsHtml  ? `${_h2("💡", "Tips")}<ul>${tipsHtml}</ul>`         : "",
-        stockHtml ? `${_h2("🛒", "Stock up")}<ul>${stockHtml}</ul>` : "",
     ].filter(Boolean).join("\n");
 
     applyRecipeStyles(bubble);
@@ -1041,6 +1036,12 @@ function styleMealPlanTable(bubble) {
     const isMealPlan = txt.includes("🗓") || txt.includes("meal plan") || txt.includes("-day meal");
     if (!isMealPlan) return;
     bubble.classList.add("meal-plan-bubble");
+    // Meal plans no longer have Tips / Stock up sections; drop them from replies saved before that
+    bubble.querySelectorAll("h2").forEach((h2) => {
+        if (!h2.textContent.includes("💡") && !h2.textContent.includes("🛒")) return;
+        if (h2.nextElementSibling?.tagName === "UL") h2.nextElementSibling.remove();
+        h2.remove();
+    });
     const table = bubble.querySelector(".meal-plan-table") || bubble.querySelector("table");
     if (!table) return;
     // Label each cell with its column so phones can stack the table into one card per day
