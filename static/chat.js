@@ -2011,8 +2011,17 @@ form?.addEventListener("submit", async (e) => {
     }
 
     const raw = input.value.trim();
-    if (!raw || abortController) return;
-    const userMessage = pantryActive ? `I have: ${raw}` : mealPlanActive ? `Meal plan: ${raw}` : raw;
+    if (abortController) return;
+    let userMessage;
+    if (pantryActive) {
+        // Saved pantry plus anything typed; the input may be empty when the pantry isn't
+        const items = [...await savedPantryNames(), raw].filter(Boolean);
+        if (!items.length) return;
+        userMessage = `I have: ${items.join(", ")}`;
+    } else {
+        if (!raw) return;
+        userMessage = mealPlanActive ? `Meal plan: ${raw}` : raw;
+    }
     if (window.innerWidth < 768) closeSidebar();
     appendUserMessage(userMessage);
     input.value = "";
@@ -2058,6 +2067,12 @@ const pantryPrefix     = document.getElementById("pantry-prefix");
 
 let pantryActive = false;
 
+// Saved pantry item names (signed-in users); [] when there's none or it can't be loaded
+async function savedPantryNames() {
+    if (!window.USER_AUTHENTICATED || !window.ShoppingLists?.getPantry) return [];
+    try { return await window.ShoppingLists.getPantry(); } catch { return []; }
+}
+
 function enterPantryMode() {
     pantryActive = true;
     exitMealPlanMode();
@@ -2068,6 +2083,19 @@ function enterPantryMode() {
     input.value = "";
     input.dispatchEvent(new Event("input"));
     input.focus();
+    // Show that the saved pantry will be included
+    savedPantryNames().then((names) => {
+        if (!pantryActive) return;
+        const label = pantryPrefix?.querySelector(".mode-badge-label");
+        if (label) label.textContent = names.length ? `Pantry · ${names.length} saved` : "Pantry mode";
+        if (names.length) input.placeholder = "Anything else? (optional) — press Enter to cook";
+    });
+}
+
+// One tap: send the saved pantry straight away (falls back to typing when it's empty)
+async function startPantryCooking() {
+    enterPantryMode();
+    if ((await savedPantryNames()).length && !abortController) form?.requestSubmit();
 }
 
 function exitPantryMode() {
@@ -2088,9 +2116,15 @@ pantryBtn?.addEventListener("click", () => {
 });
 
 pantryWelcomeBtn?.addEventListener("click", () => {
-    enterPantryMode();
+    startPantryCooking();
     document.getElementById("chat-form")?.scrollIntoView({ behavior: "smooth", block: "end" });
 });
+
+// "Cook with my pantry" in the sidebar links to /chat/?pantry=1
+if (new URLSearchParams(location.search).get("pantry") === "1") {
+    history.replaceState(null, "", location.pathname);
+    startPantryCooking();
+}
 
 document.getElementById("pantry-exit-btn")?.addEventListener("click", () => {
     exitPantryMode();

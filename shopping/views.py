@@ -9,7 +9,8 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from .aisles import AISLES, aisle_options, classify
-from .models import ShoppingItem, ShoppingList
+from .models import PantryItem, ShoppingItem, ShoppingList
+from .pantry import pantry_name
 from .services import ShoppingListError, classify_aisles, clean_meal_plan, meal_plan_shopping_items
 
 MAX_NAME = 100
@@ -105,6 +106,9 @@ def update_list(request, data, list_id):
     if "group_by_aisle" in data:
         shopping_list.group_by_aisle = bool(data["group_by_aisle"])
         fields.append("group_by_aisle")
+    if "add_to_pantry" in data:
+        shopping_list.add_to_pantry = bool(data["add_to_pantry"])
+        fields.append("add_to_pantry")
     if fields:
         shopping_list.save(update_fields=[*fields, "updated_at"])
     return _list_response(shopping_list)
@@ -168,13 +172,23 @@ def update_item(request, data, item_id):
             return JsonResponse({"error": "Unknown aisle."}, status=400)
         item.aisle = data["aisle"]
         fields.append("aisle")
+    pantry_change = None
     if "checked" in data:
+        was_checked = item.checked
         item.checked = bool(data["checked"])
         fields.append("checked")
+        if item.checked != was_checked and item.shopping_list.add_to_pantry:
+            pantry_change = "add" if item.checked else "remove"
     if fields:
         item.save(update_fields=fields)
         item.shopping_list.save(update_fields=["updated_at"])
-    return _list_response(item.shopping_list)
+    pantry = None
+    if pantry_change == "add":
+        pantry = _add_to_pantry(request.user, [item.text], source=item)
+    elif pantry_change == "remove":
+        PantryItem.objects.filter(user=request.user, from_shopping_item=item).delete()
+        pantry = "removed"
+    return _list_response(item.shopping_list, pantry=pantry)
 
 
 @json_post
@@ -202,3 +216,57 @@ def meal_plan_items(request, data):
     if not items:
         return JsonResponse({"error": "Couldn't find any ingredients for this plan."}, status=502)
     return JsonResponse({"ok": True, "items": items, "servings": servings})
+
+
+# ── Pantry ────────────────────────────────────────────────────
+
+MAX_PANTRY = 500
+PANTRY_SKIP_AISLES = {"household"}   # bin bags aren't something to cook with
+
+
+def _add_to_pantry(user, texts, source=None) -> list[str]:
+    """Add items by name (quantities stripped), skipping ones already there. Returns the names added."""
+    existing = {n.lower() for n in PantryItem.objects.filter(user=user).values_list("name", flat=True)}
+    room = MAX_PANTRY - len(existing)
+    added = []
+    for text in texts:
+        name = pantry_name(text)
+        aisle = classify(name) or (source.aisle if source else "")
+        if not name or name.lower() in existing or aisle in PANTRY_SKIP_AISLES or len(added) >= room:
+            continue
+        existing.add(name.lower())
+        PantryItem.objects.create(user=user, name=name, aisle=aisle, from_shopping_item=source)
+        added.append(name)
+    return added
+
+
+def _pantry_response(user, **extra):
+    items = [p.to_dict() for p in PantryItem.objects.filter(user=user)]
+    return JsonResponse({"ok": True, "items": items, "aisles": aisle_options(), **extra})
+
+
+@login_required
+@require_http_methods(["GET"])
+def pantry(request):
+    return _pantry_response(request.user)
+
+
+@json_post
+def pantry_add(request, data):
+    texts = _clean_items(data.get("items"))
+    if not texts:
+        return JsonResponse({"error": "Nothing to add."}, status=400)
+    added = _add_to_pantry(request.user, texts)
+    return _pantry_response(request.user, added=added)
+
+
+@json_post
+def pantry_delete(request, data, item_id):
+    get_object_or_404(PantryItem, id=item_id, user=request.user).delete()
+    return _pantry_response(request.user)
+
+
+@json_post
+def pantry_clear(request, data):
+    PantryItem.objects.filter(user=request.user).delete()
+    return _pantry_response(request.user)

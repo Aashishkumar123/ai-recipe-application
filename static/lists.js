@@ -68,6 +68,7 @@
     }
 
     // ── Tabs ───────────────────────────────────────────────────
+    const pantryPanel = document.getElementById("sidebar-pantry");
     const history = document.getElementById("sidebar-history");
     const searchWrap = document.getElementById("sidebar-search-wrap");
 
@@ -78,10 +79,18 @@
             btn.setAttribute("aria-selected", active);
         });
         const isLists = tab === "lists";
+        const isPantry = tab === "pantry";
         panel.classList.toggle("hidden", !isLists);
-        history?.classList.toggle("hidden", isLists);
-        searchWrap?.classList.toggle("hidden", isLists);
+        pantryPanel?.classList.toggle("hidden", !isPantry);
+        history?.classList.toggle("hidden", isLists || isPantry);
+        searchWrap?.classList.toggle("hidden", isLists || isPantry);
         try { localStorage.setItem(TAB_KEY, tab); } catch { /* storage unavailable */ }
+        if (isPantry) {
+            if (!pantry.loaded) pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Loading…</p>`;
+            loadPantry().then(renderPantry).catch(() => {
+                pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load your pantry.</p>`;
+            });
+        }
         if (isLists) {
             if (!loaded) panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Loading…</p>`;
             load().then(render).catch(() => {
@@ -166,6 +175,7 @@
             ${menuOpen ? `<div class="sl-menu">
                 <button type="button" data-action="rename">Rename</button>
                 <button type="button" data-action="aisles">${list.group_by_aisle ? "Show as added" : "Group by aisle"}</button>
+                <button type="button" data-action="pantry">Ticked → pantry: ${list.add_to_pantry ? "On" : "Off"}</button>
                 <button type="button" data-action="copy">Copy as text</button>
                 <button type="button" data-action="clear"${done ? "" : " disabled"}>Clear checked (${done})</button>
                 <button type="button" data-action="delete" class="sl-danger">${confirmDeleteId === list.id ? "Click again to delete" : "Delete list"}</button>
@@ -312,6 +322,12 @@
                 expanded.add(listId); saveExpanded();
                 render();
                 mutate(`${listId}/update/`, { group_by_aisle: list.group_by_aisle }).catch(() => {});
+            } else if (action === "pantry") {
+                openMenuId = null;
+                list.add_to_pantry = !list.add_to_pantry;   // optimistic
+                render();
+                mutate(`${listId}/update/`, { add_to_pantry: list.add_to_pantry }).catch(() => {});
+                toast(list.add_to_pantry ? "Ticked items will be added to your pantry" : "Ticked items won't be added to your pantry");
             } else if (action === "copy") {
                 openMenuId = null; render();
                 navigator.clipboard?.writeText(listAsText(list)).then(() => toast("List copied"), () => toast("Couldn't copy"));
@@ -352,7 +368,12 @@
         if (target.closest(".sl-check")) {
             item.checked = !item.checked;   // optimistic
             render();
-            mutate(`items/${itemId}/update/`, { checked: item.checked }).catch(() => {});
+            mutate(`items/${itemId}/update/`, { checked: item.checked }).then((data) => {
+                if (!data.pantry) return;
+                pantry.loaded = false;   // ticking added / removed pantry items
+                if (Array.isArray(data.pantry) && data.pantry.length) toast(`Added ${data.pantry.join(", ")} to your pantry`);
+                if (!pantryPanel?.classList.contains("hidden")) loadPantry(true).then(renderPantry);
+            }).catch(() => {});
         } else if (target.closest(".sl-item-move")) {
             movingItemId = movingItemId === itemId ? null : itemId;
             render();
@@ -505,10 +526,109 @@
     window.addEventListener("resize", positionPicker);
     document.getElementById("message-list")?.addEventListener("scroll", positionPicker, { passive: true });
 
-    window.ShoppingLists = { openPicker, openListsTab, showTab };
+    // ── Pantry tab ─────────────────────────────────────────────
+    const pantry = { items: [], loaded: false, loading: null, confirmClear: false };
+
+    async function loadPantry(force = false) {
+        if (pantry.loaded && !force) return pantry.items;
+        if (!pantry.loading) {
+            pantry.loading = api("pantry/").then((data) => {
+                pantry.items = data.items;
+                if (data.aisles?.length) aisles = data.aisles;
+                pantry.loaded = true;
+                return pantry.items;
+            }).finally(() => { pantry.loading = null; });
+        }
+        return pantry.loading;
+    }
+
+    function renderPantry() {
+        if (!pantryPanel) return;
+        const focusAdd = document.activeElement?.id === "pantry-add-input";
+        const count = pantry.items.length;
+        const groups = aisles.map((a) => ({
+            ...a, items: pantry.items.filter((i) => (i.aisle || "other") === a.key),
+        })).filter((g) => g.items.length);
+        pantryPanel.innerHTML = `
+            <form id="pantry-add-form" class="px-1 pb-2">
+                <input id="pantry-add-input" class="sl-input py-2" maxlength="500" autocomplete="off"
+                       placeholder="Add items, e.g. eggs, rice, garlic" aria-label="Add to pantry">
+            </form>
+            <a href="/chat/?pantry=1" class="pantry-cook-btn${count ? "" : " is-disabled"}"${count ? "" : ' aria-disabled="true" tabindex="-1"'}>
+                🧺 Cook with my pantry${count ? ` <span>${count}</span>` : ""}
+            </a>
+            ${count ? `<ul class="sl-items is-grouped pantry-items">${groups.map((g) =>
+                `<li class="sl-group-title"><span>${g.emoji}</span>${esc(g.label)}</li>` +
+                g.items.map((i) => `<li class="sl-item pantry-item" data-pantry-id="${i.id}">
+                    <span class="sl-text">${esc(i.name)}</span>
+                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
+                </li>`).join("")
+            ).join("")}</ul>
+            <div class="pantry-footer">
+                <p class="sl-muted">Ticked shopping-list items are added here automatically.</p>
+                <button type="button" id="pantry-clear-btn" class="pantry-clear">${pantry.confirmClear ? "Click again to clear" : "Clear pantry"}</button>
+            </div>`
+            : `<div class="sl-empty"><div class="sl-empty-icon">🧺</div><p>Your pantry is empty.</p>
+                <p class="sl-muted">Add what you have at home, or tick items off a shopping list.</p></div>`}`;
+        if (focusAdd) document.getElementById("pantry-add-input")?.focus();
+    }
+
+    async function pantryMutate(path, body) {
+        try {
+            const data = await api(`pantry/${path}`, body);
+            pantry.items = data.items;
+            pantry.loaded = true;
+            renderPantry();
+            return data;
+        } catch (err) {
+            toast(err.message);
+            throw err;
+        }
+    }
+
+    pantryPanel?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("pantry-add-input");
+        const items = input.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+        if (!items.length) return;
+        input.value = "";
+        pantryMutate("add/", { items }).then((data) => {
+            if (!data.added.length) toast("Already in your pantry");
+        }).catch(() => {});
+    });
+
+    pantryPanel?.addEventListener("click", (e) => {
+        if (e.target.closest(".pantry-cook-btn.is-disabled")) { e.preventDefault(); return; }
+        const del = e.target.closest(".pantry-delete");
+        if (del) {
+            const id = Number(del.closest(".pantry-item").dataset.pantryId);
+            pantry.items = pantry.items.filter((i) => i.id !== id);   // optimistic
+            renderPantry();
+            pantryMutate(`${id}/delete/`, {}).catch(() => {});
+            return;
+        }
+        if (e.target.closest("#pantry-clear-btn")) {
+            if (!pantry.confirmClear) {
+                pantry.confirmClear = true;
+                renderPantry();
+                setTimeout(() => { pantry.confirmClear = false; renderPantry(); }, 3000);
+                return;
+            }
+            pantry.confirmClear = false;
+            pantryMutate("clear/", {}).then(() => toast("Pantry cleared")).catch(() => {});
+        }
+    });
+
+    // Names only, for the chat's pantry mode
+    async function getPantry() {
+        await loadPantry();
+        return pantry.items.map((i) => i.name);
+    }
+
+    window.ShoppingLists = { openPicker, openListsTab, showTab, getPantry };
 
     // Restore the last-used tab
     let savedTab = "chats";
     try { savedTab = localStorage.getItem(TAB_KEY) || "chats"; } catch { /* storage unavailable */ }
-    if (savedTab === "lists") showTab("lists");
+    if (savedTab === "lists" || savedTab === "pantry") showTab(savedTab);
 })();

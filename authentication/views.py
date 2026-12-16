@@ -698,6 +698,7 @@ def export_data(request):
         "shopping_lists": [
             sl.to_dict() for sl in user.shopping_lists.prefetch_related("items")
         ],
+        "pantry": [p.name for p in user.pantry_items.all()],
         "saved_recipes": [
             {**recipe.to_dict(), "ingredients": recipe.ingredients.splitlines()}
             for recipe in user.saved_recipes.all()

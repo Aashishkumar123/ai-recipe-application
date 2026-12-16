@@ -281,3 +281,74 @@ class AisleViewTests(ShoppingTestCase):
         self._post("shopping_add_items", {"items": ["Cebolla"]}, list_id=sl.id)
         self.assertEqual(self._post("shopping_sort_aisles", list_id=sl.id).status_code, 502)
         self.assertEqual(sl.items.get().aisle, "")
+
+
+class PantryNameTests(TestCase):
+    def test_strips_quantities(self):
+        from .pantry import pantry_name
+        cases = {
+            "500 g chicken thighs": "chicken thighs", "2 cans of chickpeas": "chickpeas", "Salt": "Salt",
+            "1 1/2 cups rice": "rice", "3 large eggs": "eggs", "1 bunch coriander": "coriander",
+            "½ tsp cumin": "cumin", "2 x 400g tins tomatoes": "tomatoes", "Free-range eggs (12)": "Free-range eggs",
+            "Jar of honey": "honey", "Can opener": "Can opener",
+        }
+        for text, name in cases.items():
+            self.assertEqual(pantry_name(text), name, text)
+
+
+class PantryTests(ShoppingTestCase):
+    def _pantry(self):
+        return [i["name"] for i in self.client.get(reverse("pantry")).json()["items"]]
+
+    def test_add_dedupes_and_sorts_into_aisles(self):
+        data = self._post("pantry_add", {"items": ["500 g Rice", "rice", "Eggs", "Kitchen roll"]}).json()
+        self.assertEqual(data["added"], ["Rice", "Eggs"])      # duplicate and household skipped
+        aisles = {i["name"]: i["aisle"] for i in data["items"]}
+        self.assertEqual(aisles, {"Eggs": "dairy", "Rice": "pantry"})
+
+    def test_delete_and_clear(self):
+        items = self._post("pantry_add", {"items": ["Rice", "Eggs"]}).json()["items"]
+        self._post("pantry_delete", item_id=items[0]["id"])
+        self.assertEqual(len(self._pantry()), 1)
+        self._post("pantry_clear")
+        self.assertEqual(self._pantry(), [])
+
+    def test_private(self):
+        other = User.objects.create_user(email="o@example.com")
+        from .models import PantryItem
+        theirs = PantryItem.objects.create(user=other, name="Saffron")
+        self.assertEqual(self._pantry(), [])
+        self.assertEqual(self._post("pantry_delete", item_id=theirs.id).status_code, 404)
+
+    def test_ticking_adds_and_unticking_removes(self):
+        sl = self._make_list()
+        self._post("shopping_add_items", {"items": ["500 g chicken thighs"]}, list_id=sl.id)
+        item = sl.items.get()
+        data = self._post("shopping_update_item", {"checked": True}, item_id=item.id).json()
+        self.assertEqual(data["pantry"], ["chicken thighs"])
+        self.assertEqual(self._pantry(), ["chicken thighs"])
+        data = self._post("shopping_update_item", {"checked": False}, item_id=item.id).json()
+        self.assertEqual(data["pantry"], "removed")
+        self.assertEqual(self._pantry(), [])
+
+    def test_unticking_keeps_items_added_by_hand(self):
+        self._post("pantry_add", {"items": ["Eggs"]})
+        sl = self._make_list()
+        self._post("shopping_add_items", {"items": ["6 eggs"]}, list_id=sl.id)
+        item = sl.items.get()
+        self._post("shopping_update_item", {"checked": True}, item_id=item.id)   # already there → not re-added
+        self._post("shopping_update_item", {"checked": False}, item_id=item.id)
+        self.assertEqual(self._pantry(), ["Eggs"])
+
+    def test_list_can_opt_out(self):
+        sl = self._make_list()
+        self._post("shopping_update_list", {"add_to_pantry": False}, list_id=sl.id)
+        self._post("shopping_add_items", {"items": ["Milk"]}, list_id=sl.id)
+        data = self._post("shopping_update_item", {"checked": True}, item_id=sl.items.get().id).json()
+        self.assertIsNone(data["pantry"])
+        self.assertEqual(self._pantry(), [])
+
+    def test_export_includes_pantry(self):
+        self._post("pantry_add", {"items": ["Rice"]})
+        data = json.loads(self.client.get(reverse("export_data")).content)
+        self.assertEqual(data["pantry"], ["Rice"])

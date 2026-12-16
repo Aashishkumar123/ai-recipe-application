@@ -58,6 +58,7 @@
         <div id="sidebar-tabs" class="sidebar-tabs" role="tablist">
             <button type="button" class="sidebar-tab active" data-sidebar-tab="chats" role="tab" aria-selected="true">Chats</button>
             <button type="button" class="sidebar-tab" data-sidebar-tab="lists" role="tab" aria-selected="false">Lists</button>
+            <button type="button" class="sidebar-tab" data-sidebar-tab="pantry" role="tab" aria-selected="false">Pantry</button>
         </div>
     </div>
     {% endif %}
@@ -207,6 +208,8 @@
     {% if user.is_authenticated %}
     <!-- Shopping lists (Lists tab) — rendered by lists.js -->
     <div id="sidebar-lists" class="sc-hide hidden flex-1 overflow-y-auto px-2 py-2"></div>
+    <!-- Pantry (Pantry tab) — rendered by lists.js -->
+    <div id="sidebar-pantry" class="sc-hide hidden flex-1 overflow-y-auto px-2 py-2"></div>
     {% endif %}
 
     <!-- Collapsed icon rail (shown only when collapsed) -->
