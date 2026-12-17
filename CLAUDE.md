@@ -75,6 +75,10 @@ EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=...
 ```
 
+## Deployment (AWS EC2)
+
+`deploy/` holds everything for a single Ubuntu 24.04 server: `setup.sh` (one-time: nginx, PostgreSQL, uv, systemd, nightly backups), `update.sh` (pull + migrate + restart), gunicorn/nginx/systemd configs, and `README.md` with the AWS Console steps. Production runs gunicorn (`gthread` workers — recipes stream over SSE) on 127.0.0.1:8000 behind nginx, app in `/srv/recipe-chef/app` as user `recipechef`, settings in its `.env`. `DEBUG=False` refuses to start with the development `SECRET_KEY`; `HTTPS=true` + `CSRF_TRUSTED_ORIGINS` once a domain is added.
+
 ## Architecture
 
 ### Django apps

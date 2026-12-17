@@ -15,4 +15,4 @@ staticfiles/*
 *.sqlite3
 *.db
 *.sqlite3-journal
-*.DS_Store
+*.DS_Storestaticfiles_collected/

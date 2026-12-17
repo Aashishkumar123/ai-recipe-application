@@ -1,0 +1,21 @@
+[Unit]
+Description=Recipe Chef (gunicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=recipechef
+Group=recipechef
+WorkingDirectory=/srv/recipe-chef/app
+ExecStart=/srv/recipe-chef/app/.venv/bin/gunicorn config.wsgi:application -c deploy/gunicorn.conf.py
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+KillMode=mixed
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

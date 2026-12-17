@@ -36,6 +36,19 @@ _allowed = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1")
 ALLOWED_HOSTS = [h.strip() for h in _allowed.split(",") if h.strip()]
 ALLOWED_HOSTS += [".vercel.app"]
 
+if not DEBUG and SECRET_KEY.startswith("django-insecure"):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured("Set a real SECRET_KEY in .env before running with DEBUG=False.")
+
+# Production behind nginx (see deploy/). The proxy tells Django when the visitor used HTTPS.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+# HTTPS=true once the site has a domain and certificate: cookies only over HTTPS, browsers told to stay on HTTPS
+if os.environ.get("HTTPS", "false").lower() == "true":
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
 
 # Application definition
 
