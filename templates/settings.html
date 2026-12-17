@@ -623,7 +623,8 @@
                                 <div>
                                     <p class="text-sm font-medium">You're on <span class="billing-plan-name">{{ user_plan_name }}</span></p>
                                     <p class="page-text-muted text-xs mt-0.5">
-                                        {% if user.subscription.cancel_at_period_end and user.subscription.current_period_end %}Ends on {{ user.subscription.current_period_end|date:"M j, Y" }}
+                                        {% if user_is_admin %}Admin account — every model and feature, no daily limit
+                                        {% elif user.subscription.cancel_at_period_end and user.subscription.current_period_end %}Ends on {{ user.subscription.current_period_end|date:"M j, Y" }}
                                         {% elif user.subscription.current_period_end and user_plan != "free" %}Renews on {{ user.subscription.current_period_end|date:"M j, Y" }}{% if user.subscription.interval %} · billed {{ user.subscription.interval }}ly{% endif %}
                                         {% elif user_plan == "free" %}Upgrade for more models, more recipes and AI planning
                                         {% else %}Complimentary plan{% endif %}

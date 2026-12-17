@@ -77,9 +77,10 @@
             {% if user.is_authenticated and billing_enabled %}
             <div class="settings-card rounded-2xl border mt-6 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <p class="text-sm font-medium">Today: {{ used_today }} of {{ daily_limit }} recipes</p>
+                    <p class="text-sm font-medium">{% if daily_limit is None %}Today: {{ used_today }} recipe{{ used_today|pluralize }} · unlimited{% else %}Today: {{ used_today }} of {{ daily_limit }} recipes{% endif %}</p>
                     <p class="page-text-muted text-xs mt-0.5">
-                        {% if subscription.cancel_at_period_end and subscription.current_period_end %}Your {{ user_plan_name }} plan ends on {{ subscription.current_period_end|date:"M j, Y" }}.
+                        {% if user_is_admin %}Admin account — no daily limit.
+                        {% elif subscription.cancel_at_period_end and subscription.current_period_end %}Your {{ user_plan_name }} plan ends on {{ subscription.current_period_end|date:"M j, Y" }}.
                         {% elif subscription.current_period_end and user_plan != "free" %}Renews on {{ subscription.current_period_end|date:"M j, Y" }}.
                         {% else %}Your allowance resets at midnight.{% endif %}
                     </p>

@@ -33,11 +33,18 @@ def billing_enabled() -> bool:
     return bool(settings.STRIPE_SECRET_KEY)
 
 
+def is_admin(user) -> bool:
+    """Staff and superusers: every model and feature, and no daily limit."""
+    return bool(getattr(user, "is_authenticated", False) and (user.is_staff or user.is_superuser))
+
+
 def effective_plan(user) -> str:
     if not billing_enabled():
         return "pro"
     if not getattr(user, "is_authenticated", False):
         return "free"
+    if is_admin(user):
+        return "pro"
     sub = getattr(user, "subscription", None)   # RelatedObjectDoesNotExist is an AttributeError
     if sub is None:
         return "free"
@@ -77,8 +84,9 @@ def requires_feature(feature: str):
 
 # ── Daily recipe limit ────────────────────────────────────────
 
-def daily_limit(user) -> int:
-    return PLANS[effective_plan(user)]["daily_recipes"]
+def daily_limit(user) -> int | None:
+    """Recipes a day on the user's plan; None means unlimited (admins)."""
+    return None if is_admin(user) else PLANS[effective_plan(user)]["daily_recipes"]
 
 
 def recipes_used_today(request) -> int:
@@ -105,7 +113,7 @@ def record_recipe(request) -> None:
 
 def limit_reached(request) -> dict | None:
     """Error payload when today's recipe allowance is used up, else None."""
-    if not billing_enabled():
+    if not billing_enabled() or is_admin(request.user):
         return None
     plan = effective_plan(request.user)
     limit = PLANS[plan]["daily_recipes"]

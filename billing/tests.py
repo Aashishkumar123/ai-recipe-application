@@ -248,3 +248,40 @@ class SetupWarningTests(BillingTestCase):
 
     def test_warning_hidden_from_customers(self):
         self.assertNotContains(self.client.get(reverse("billing")), "Stripe setup needs fixing")
+
+
+@override_settings(**STRIPE)
+class AdminAccessTests(BillingTestCase):
+    def make_admin(self, **flags):
+        for k, v in (flags or {"is_staff": True}).items():
+            setattr(self.user, k, v)
+        self.user.save()
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_admin_has_no_daily_limit(self, _stream):
+        self.make_admin()
+        DailyUsage.objects.create(user=self.user, date=timezone.localdate(), recipes=5000)
+        self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
+
+    def test_superuser_counts_as_admin_and_gets_everything(self):
+        from .plans import can, daily_limit, effective_plan
+        self.make_admin(is_superuser=True)
+        self.assertEqual(effective_plan(self.user), "pro")
+        self.assertTrue(can(self.user, "integrations"))
+        self.assertIsNone(daily_limit(self.user))
+
+    def test_admin_can_pick_any_model(self):
+        self.make_admin()
+        self.assertEqual(self.post("set_model", {"model": "anthropic:claude-opus-5-5"}).status_code, 200)
+
+    @patch("billing.services.price_display", return_value="$5 / month")
+    def test_pricing_page_shows_unlimited(self, _price):
+        self.make_admin()
+        page = self.client.get(reverse("billing")).content.decode()
+        self.assertIn("unlimited", page)
+        self.assertIn("Admin account", page)
+
+    def test_regular_users_still_limited(self):
+        from .plans import daily_limit, is_admin
+        self.assertFalse(is_admin(self.user))
+        self.assertEqual(daily_limit(self.user), 10)
