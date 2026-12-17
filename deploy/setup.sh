@@ -21,6 +21,10 @@ say()  { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 as_app() { sudo -u "$APP_USER" -H bash -c "cd '$APP_DIR' && $*"; }
 
+# Everything runs inside main(), which bash reads completely before starting. When this script
+# is piped in (curl … | sudo bash), commands that read input (package installers) would
+# otherwise swallow the rest of the script and it would stop silently half-way.
+main() {
 [[ $EUID -eq 0 ]] || { echo "Run with sudo."; exit 1; }
 
 # ── Server address (attach the Elastic IP before running this) ──
@@ -38,8 +42,8 @@ fi
 
 say "Installing packages (nginx, PostgreSQL, git)"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq nginx postgresql git curl ca-certificates unattended-upgrades >/dev/null
+apt-get update -qq </dev/null
+apt-get install -y -qq nginx postgresql git curl ca-certificates unattended-upgrades </dev/null >/dev/null
 systemctl enable --now postgresql nginx >/dev/null
 
 if ! command -v uv >/dev/null; then
@@ -155,3 +159,6 @@ Next steps
   • Deploy new code later:    sudo bash $APP_DIR/deploy/update.sh
   • Logs:                     sudo journalctl -u recipe-chef -f
 NEXT
+}
+
+main "$@" </dev/null
