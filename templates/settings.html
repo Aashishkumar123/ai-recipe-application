@@ -165,6 +165,13 @@
                             </div>
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
+                                    <p class="text-sm font-medium">Use-it-up reminders</p>
+                                    <p class="page-text-muted text-xs mt-0.5">When pantry items are about to go off, with ideas to cook them</p>
+                                </div>
+                                <button class="toggle-switch notif-toggle" data-notif="expiry_reminders" role="switch" aria-checked="{{ user.notif_expiry_reminders|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
+                            </div>
+                            <div class="flex items-center justify-between px-5 py-4">
+                                <div>
                                     <p class="text-sm font-medium">Tips &amp; updates</p>
                                     <p class="page-text-muted text-xs mt-0.5">A weekly cooking tip plus product news</p>
                                 </div>

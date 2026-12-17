@@ -648,6 +648,7 @@ const NOTIF_ICONS = {
     recipe_tip:         "💡",
     weekly_digest:      "📬",
     recipe_suggestions: "✨",
+    expiring:           "⏰",
     announcement:       "📣",
     system:             "🔔",
 };

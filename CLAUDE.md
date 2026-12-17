@@ -59,11 +59,11 @@ Links in notification emails use `SITE_URL` (default `http://localhost:8000`) �
 ### Scheduled jobs (cron, daily)
 
 ```bash
-uv run python manage.py send_notifications   # weekly digest (Sundays), recipe suggestions, cooking tip, unsent announcements
+uv run python manage.py send_notifications   # weekly digest (Sundays), recipe suggestions, cooking tip, use-it-up reminders (daily), unsent announcements
 uv run python manage.py purge_expired_chats  # chat history auto-delete
 ```
 
-`send_notifications` only sends each kind once a week per user (`*_sent_at` fields on User); `--kind`, `--user` and `--force` help when testing. Announcements are written in Django admin (Authentication → Announcements).
+`send_notifications` only sends each kind once a week per user (`*_sent_at` fields on User), except use-it-up reminders: daily, once per pantry item and use-by date (`PantryItem.expiry_notified_on`). Shelf-life estimates live in `shopping/expiry.py`; `--kind`, `--user` and `--force` help when testing. Announcements are written in Django admin (Authentication → Announcements).
 
 Email defaults to the Django console backend (OTP codes print to terminal). For real email, add to `.env`:
 
@@ -82,7 +82,7 @@ DEFAULT_FROM_EMAIL=...
 **`ai_recipe_app`** — recipe chat feature  
 **`authentication`** — custom user model, email OTP login, settings (General / Privacy / Account), avatar upload  
 **`integrations`** — calendar feed, Todoist, webhooks, personal API token (`/integrations/`)  
-**`shopping`** — shopping lists (sidebar "Lists" tab) and the persistent pantry (sidebar "Pantry" tab), both under `/lists/api/`; aisle grouping in `shopping/aisles.py`, pantry name cleanup in `shopping/pantry.py`  
+**`shopping`** — shopping lists (sidebar "Lists" tab) and the persistent pantry (sidebar "Pantry" tab), both under `/lists/api/`; aisle grouping in `shopping/aisles.py`, quantity/name splitting in `shopping/pantry.py`, use-by estimates in `shopping/expiry.py`, "Cooked it" ingredient → pantry matching and unit maths in `shopping/usage.py`  
 **`cookbook`** — saved recipes ("My Recipes", `/cookbook/`): HTML snapshots of recipe cards that outlive their chat
 **`billing`** — Free / Plus / Pro subscriptions via Stripe (`/billing/`): plan rules and gating helpers in `billing/plans.py` (`effective_plan`, `can`, `requires_feature`, daily limits), Stripe Checkout/Portal/webhook in `billing/services.py`  
 **`pwa`** — installable app: `/manifest.webmanifest`, `/sw.js` (rendered from `templates/pwa/sw.js`, cache version = hash of that file), `/offline/`; icons in `static/icons/`, registration + install button in `static/pwa.js`. Shopping lists/pantry work offline via a queue in `static/lists.js`

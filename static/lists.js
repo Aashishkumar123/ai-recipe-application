@@ -61,7 +61,7 @@
     const QUEUEABLE = [
         /^items\/\d+\/(update|delete)\/$/,
         /^\d+\/(items|clear-checked|update|rename|delete)\/$/,
-        /^pantry\/(add|clear|\d+\/delete)\/$/,
+        /^pantry\/(add|clear|\d+\/(delete|expiry|update))\/$/,
     ];
     let queue = readJSON(QUEUE_KEY, []);
     let flushing = false;
@@ -113,6 +113,12 @@
             });
         } else if ((m = path.match(/^pantry\/(\d+)\/delete\/$/))) {
             pantry.items = pantry.items.filter((p) => p.id !== Number(m[1]));
+        } else if ((m = path.match(/^pantry\/(\d+)\/update\/$/))) {
+            const item = pantry.items.find((p) => p.id === Number(m[1]));
+            if (item && "quantity" in body) item.quantity = body.quantity;
+        } else if ((m = path.match(/^pantry\/(\d+)\/expiry\/$/))) {
+            const item = pantry.items.find((p) => p.id === Number(m[1]));
+            if (item) Object.assign(item, { expires_on: body.expires_on || null, expiry_estimated: false });
         } else if (path === "pantry/clear/") {
             pantry.items = [];
         }
@@ -665,7 +671,49 @@
     document.getElementById("message-list")?.addEventListener("scroll", positionPicker, { passive: true });
 
     // ── Pantry tab ─────────────────────────────────────────────
-    const pantry = { items: [], loaded: false, loading: null, confirmClear: false };
+    const pantry = { items: [], loaded: false, loading: null, confirmClear: false, editingExpiryId: null, editingQtyId: null };
+
+    // ── Quantities ──
+    // Plain counts ("6") and counts with a unit ("2 cans") can be stepped with − / +
+    const COUNT_RE = /^(\d+)(\s*[^\d\s].*)?$/;
+    function stepQuantity(qty, delta) {
+        const m = String(qty || "").trim().match(COUNT_RE);
+        if (!m) return null;
+        const n = Math.max(0, Number(m[1]) + delta);
+        return n ? `${n}${m[2] || ""}` : "";
+    }
+
+    // ── Use-by dates ──
+    const USE_SOON_DAYS = 2;   // matches shopping/expiry.py
+    const EXPIRY_PICKS = [["Today", 0], ["Tomorrow", 1], ["3 days", 3], ["1 week", 7], ["2 weeks", 14], ["1 month", 30]];
+
+    const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    function inDays(n) {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() + n);
+        return isoDate(d);
+    }
+    function daysLeft(iso) {
+        if (!iso) return null;
+        const [y, m, d] = iso.split("-").map(Number);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return Math.round((new Date(y, m - 1, d) - today) / 86400000);
+    }
+    // {label, cls, title} for an item's date chip
+    function expiryChip(item) {
+        const left = daysLeft(item.expires_on);
+        if (left === null) return { label: "＋ date", cls: "is-none", title: "Add a use-by date" };
+        const [y, m, d] = item.expires_on.split("-").map(Number);
+        const dateText = new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        const label = left < 0 ? "Expired" : left === 0 ? "Today" : left === 1 ? "Tomorrow" : left <= 6 ? `${left} days` : dateText;
+        const cls = left <= 0 ? "is-urgent" : left <= USE_SOON_DAYS ? "is-soon" : "is-later";
+        const est = item.expiry_estimated;
+        return { label: (est ? "~" : "") + label, cls: cls + (est ? " is-estimate" : ""),
+                 title: `${est ? "Estimated use-by" : "Use by"} ${dateText} — click to change` };
+    }
+    const isUseSoon = (item) => { const left = daysLeft(item.expires_on); return left !== null && left <= USE_SOON_DAYS; };
 
     async function loadPantry(force = false) {
         if (pantry.loaded && !force) return pantry.items;
@@ -684,10 +732,39 @@
     function renderPantry() {
         if (!pantryPanel) return;
         const focusAdd = document.activeElement?.id === "pantry-add-input";
+        const focusQty = document.activeElement?.classList.contains("pantry-qty-input");
         const count = pantry.items.length;
-        const groups = aisles.map((a) => ({
-            ...a, items: pantry.items.filter((i) => (i.aisle || "other") === a.key),
-        })).filter((g) => g.items.length);
+        const soon = pantry.items.filter(isUseSoon).sort((a, b) => a.expires_on.localeCompare(b.expires_on));
+        const groups = [
+            ...(soon.length ? [{ key: "soon", emoji: "⏰", label: "Use soon", items: soon, cls: " pantry-soon-title" }] : []),
+            ...aisles.map((a) => ({
+                ...a, items: pantry.items.filter((i) => !isUseSoon(i) && (i.aisle || "other") === a.key),
+            })),
+        ].filter((g) => g.items.length);
+        const itemRow = (i) => {
+            const chip = expiryChip(i);
+            const editing = pantry.editingExpiryId === i.id;
+            const qtyCell = pantry.editingQtyId === i.id
+                ? `<span class="pantry-qty-edit">
+                        ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="-1" aria-label="One less">−</button>` : ""}
+                        <input class="pantry-qty-input" value="${esc(i.quantity || "")}" maxlength="40" placeholder="e.g. 500 g" aria-label="Quantity of ${esc(i.name)}">
+                        ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="1" aria-label="One more">+</button>` : ""}
+                   </span>`
+                : `<button type="button" class="pantry-qty${i.quantity ? "" : " is-none"}" title="${i.quantity ? "Change quantity" : "Add a quantity"}"
+                           aria-label="Quantity of ${esc(i.name)}: ${esc(i.quantity || "none")}">${i.quantity ? esc(i.quantity) : "＋ qty"}</button>`;
+            return `<li class="sl-item pantry-item${i.pending ? " is-pending" : ""}${pantry.editingQtyId === i.id ? " is-editing-qty" : ""}" data-pantry-id="${i.id}">
+                    ${qtyCell}
+                    <span class="sl-text">${esc(i.name)}</span>
+                    <button type="button" class="pantry-expiry ${chip.cls}${editing ? " is-active" : ""}" title="${esc(chip.title)}"
+                            aria-expanded="${editing}" aria-label="Use-by date for ${esc(i.name)}: ${esc(chip.label)}">${esc(chip.label)}</button>
+                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
+                </li>${editing ? `<li class="pantry-expiry-editor" data-pantry-id="${i.id}">
+                    ${EXPIRY_PICKS.map(([label, n]) => `<button type="button" class="sl-aisle-chip${i.expires_on === inDays(n) ? " is-current" : ""}" data-expiry-days="${n}">${label}</button>`).join("")}
+                    <input type="date" class="pantry-expiry-input" value="${i.expires_on || ""}" aria-label="Pick a date">
+                    ${i.expires_on ? `<button type="button" class="pantry-expiry-clear" data-expiry-clear>No date</button>` : ""}
+                </li>` : ""}`;
+        };
+        pantry.rendering = true;   // replacing the DOM blurs the quantity box; that isn't the user leaving it
         pantryPanel.innerHTML = `${offlineBanner()}
             <form id="pantry-add-form" class="px-1 pb-2">
                 <input id="pantry-add-input" class="sl-input py-2" maxlength="500" autocomplete="off"
@@ -696,20 +773,24 @@
             <a href="/chat/?pantry=1" class="pantry-cook-btn${count ? "" : " is-disabled"}"${count ? "" : ' aria-disabled="true" tabindex="-1"'}>
                 🧺 Cook with my pantry${count ? ` <span>${count}</span>` : ""}
             </a>
+            ${soon.length ? `<a href="/chat/?pantry=expiring" class="pantry-soon-btn">⏰ Use up what's expiring <span>${soon.length}</span></a>` : ""}
             ${count ? `<ul class="sl-items is-grouped pantry-items">${groups.map((g) =>
-                `<li class="sl-group-title"><span>${g.emoji}</span>${esc(g.label)}</li>` +
-                g.items.map((i) => `<li class="sl-item pantry-item${i.pending ? " is-pending" : ""}" data-pantry-id="${i.id}">
-                    <span class="sl-text">${esc(i.name)}</span>
-                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
-                </li>`).join("")
+                `<li class="sl-group-title${g.cls || ""}"><span>${g.emoji}</span>${esc(g.label)}</li>` +
+                g.items.map(itemRow).join("")
             ).join("")}</ul>
             <div class="pantry-footer">
-                <p class="sl-muted">Ticked shopping-list items are added here automatically.</p>
+                <p class="sl-muted">Ticked shopping-list items are added here automatically. Dates marked ~ are estimates — tap one to set the real date.</p>
                 <button type="button" id="pantry-clear-btn" class="pantry-clear">${pantry.confirmClear ? "Click again to clear" : "Clear pantry"}</button>
             </div>`
             : `<div class="sl-empty"><div class="sl-empty-icon">🧺</div><p>Your pantry is empty.</p>
                 <p class="sl-muted">Add what you have at home, or tick items off a shopping list.</p></div>`}`;
+        pantry.rendering = false;
         if (focusAdd) document.getElementById("pantry-add-input")?.focus();
+        if (pantry.editingQtyId !== null) {
+            const qtyInput = pantryPanel.querySelector(".pantry-qty-input");
+            qtyInput?.focus();
+            if (!focusQty) qtyInput?.select();   // just opened: select so typing replaces it
+        }
     }
 
     async function pantryMutate(path, body) {
@@ -743,12 +824,81 @@
         if (!items.length) return;
         input.value = "";
         pantryMutate("add/", { items }).then((data) => {
-            if (!data.added.length) toast("Already in your pantry");
+            if (data.updated?.length) toast(`Updated ${data.updated.join(", ")}`);
+            else if (!data.added.length) toast("Already in your pantry");
         }).catch(() => {});
+    });
+
+    function setQuantity(id, quantity, { keepEditing = false } = {}) {
+        const item = pantry.items.find((i) => i.id === id);
+        if (!item) return;
+        quantity = quantity.trim().replace(/\s+/g, " ").slice(0, 40);
+        if (!keepEditing) pantry.editingQtyId = null;
+        if (quantity === (item.quantity || "")) { renderPantry(); return; }
+        item.quantity = quantity;   // optimistic
+        renderPantry();
+        pantryMutate(`${id}/update/`, { quantity }).catch(() => {});
+    }
+
+    // Enter / leaving the box saves; Escape cancels
+    pantryPanel?.addEventListener("keydown", (e) => {
+        const qtyInput = e.target.closest(".pantry-qty-input");
+        if (!qtyInput) return;
+        if (e.key === "Enter") { e.preventDefault(); qtyInput.blur(); }
+        else if (e.key === "Escape") { pantry.editingQtyId = null; renderPantry(); }
+    });
+    pantryPanel?.addEventListener("focusout", (e) => {
+        const qtyInput = e.target.closest(".pantry-qty-input");
+        if (!qtyInput || pantry.editingQtyId === null || pantry.rendering) return;
+        // Moving to the − / + buttons keeps the editor open
+        if (e.relatedTarget?.closest?.(".pantry-qty-edit")) return;
+        setQuantity(pantry.editingQtyId, qtyInput.value);
+    });
+
+    function setExpiry(id, expiresOn) {
+        const item = pantry.items.find((i) => i.id === id);
+        if (!item) return;
+        Object.assign(item, { expires_on: expiresOn, expiry_estimated: false });   // optimistic
+        pantry.editingExpiryId = null;
+        renderPantry();
+        pantryMutate(`${id}/expiry/`, { expires_on: expiresOn }).catch(() => {});
+    }
+
+    pantryPanel?.addEventListener("change", (e) => {
+        const dateInput = e.target.closest(".pantry-expiry-input");
+        if (dateInput?.value) setExpiry(Number(dateInput.closest(".pantry-expiry-editor").dataset.pantryId), dateInput.value);
     });
 
     pantryPanel?.addEventListener("click", (e) => {
         if (e.target.closest(".pantry-cook-btn.is-disabled")) { e.preventDefault(); return; }
+        const qtyBtn = e.target.closest(".pantry-qty");
+        if (qtyBtn) {
+            const id = Number(qtyBtn.closest(".pantry-item").dataset.pantryId);
+            if (id < 0) { toast("Added offline — you can change it once it syncs"); return; }
+            pantry.editingQtyId = id;
+            pantry.editingExpiryId = null;
+            renderPantry();
+            return;
+        }
+        const step = e.target.closest("[data-qty-step]");
+        if (step) {
+            const id = Number(step.closest(".pantry-item").dataset.pantryId);
+            const typed = step.closest(".pantry-qty-edit").querySelector(".pantry-qty-input").value;
+            const next = stepQuantity(typed, Number(step.dataset.qtyStep));
+            if (next !== null) setQuantity(id, next, { keepEditing: true });
+            return;
+        }
+        const chip = e.target.closest(".pantry-expiry");
+        if (chip) {
+            const id = Number(chip.closest(".pantry-item").dataset.pantryId);
+            if (id < 0) { toast("Added offline — you can set a date once it syncs"); return; }
+            pantry.editingExpiryId = pantry.editingExpiryId === id ? null : id;
+            renderPantry();
+            return;
+        }
+        const pick = e.target.closest("[data-expiry-days]");
+        if (pick) { setExpiry(Number(pick.closest(".pantry-expiry-editor").dataset.pantryId), inDays(Number(pick.dataset.expiryDays))); return; }
+        if (e.target.closest("[data-expiry-clear]")) { setExpiry(Number(e.target.closest(".pantry-expiry-editor").dataset.pantryId), null); return; }
         const del = e.target.closest(".pantry-delete");
         if (del) {
             const id = Number(del.closest(".pantry-item").dataset.pantryId);
@@ -770,13 +920,25 @@
         }
     });
 
-    // Names only, for the chat's pantry mode
+    // "500 g chicken thighs", "eggs" — for the chat's pantry mode
     async function getPantry() {
         await loadPantry();
-        return pantry.items.map((i) => i.name);
+        return pantry.items.map((i) => (i.quantity ? `${i.quantity} ${i.name}` : i.name));
     }
 
-    window.ShoppingLists = { openPicker, openListsTab, showTab, getPantry };
+    // Names of items to use up first (expired or due within USE_SOON_DAYS)
+    async function getExpiring() {
+        await loadPantry();
+        return pantry.items.filter(isUseSoon).map((i) => i.name);
+    }
+
+    // After something outside the sidebar changed the pantry (e.g. "Cooked it")
+    function reloadPantry() {
+        pantry.loaded = false;
+        if (pantryPanel && !pantryPanel.classList.contains("hidden")) loadPantry(true).then(renderPantry).catch(() => {});
+    }
+
+    window.ShoppingLists = { openPicker, openListsTab, showTab, getPantry, getExpiring, reloadPantry };
 
     // Restore the last-used tab
     let savedTab = "chats";

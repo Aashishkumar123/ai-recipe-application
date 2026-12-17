@@ -1681,6 +1681,12 @@ function injectIngredientToolbar(bubble) {
             listBtn.className = "add-to-list-btn";
             listBtn.textContent = "🛒 Add to shopping list";
             actions.appendChild(listBtn);
+            const cookedBtn = document.createElement("button");
+            cookedBtn.type = "button";
+            cookedBtn.className = "cooked-it-btn";
+            cookedBtn.title = "Take what this recipe used out of your pantry";
+            cookedBtn.textContent = "✅ Cooked it";
+            actions.appendChild(cookedBtn);
         }
         if (window.TODOIST_CONNECTED) {
             const todoistBtn = document.createElement("button");
@@ -1908,6 +1914,9 @@ messageList?.addEventListener("click", (e) => {
     const todoistBtn = e.target.closest(".todoist-btn");
     if (todoistBtn && !todoistBtn.disabled) sendToTodoist(todoistBtn);
 
+    const cookedBtn = e.target.closest(".cooked-it-btn");
+    if (cookedBtn && !cookedBtn.disabled) openPantryUse(recipeBlockOf(cookedBtn), cookedBtn);
+
     const listBtn = e.target.closest(".add-to-list-btn");
     if (listBtn && !listBtn.disabled && window.ShoppingLists) {
         const block = recipeBlockOf(listBtn);
@@ -1918,6 +1927,167 @@ messageList?.addEventListener("click", (e) => {
         });
     }
 });
+
+// ── "Cooked it": take what a recipe used out of the pantry ──
+// The server matches ingredients to pantry items and works out what's left (shopping/usage.py);
+// nothing changes until the user confirms here. Uses the amounts as shown, so a scaled recipe counts.
+async function openPantryUse(block, btn = null) {
+    if (!block || !window.USER_AUTHENTICATED) return;
+    const ingredients = [...block.querySelectorAll("tr.ing-row")].map((tr) => ({
+        qty:  tr.querySelector(".ing-qty")?.textContent.trim() || "",
+        name: tr.querySelector(".ing-name")?.textContent.trim() || "",
+    })).filter((i) => i.name);
+    if (!ingredients.length) return;
+    const toast = (msg) => window.showSidebarToast?.(msg);
+    if (btn) btn.disabled = true;
+    let data;
+    try {
+        const res = await fetch("/lists/api/pantry/use-preview/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+            body: JSON.stringify({ ingredients }),
+        });
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Couldn't check your pantry.");
+    } catch (err) {
+        toast(err.message === "Failed to fetch" ? "You're offline — this needs a connection." : err.message);
+        return;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+    if (!data.matches.length) {
+        toast("None of these ingredients are in your pantry");
+        return;
+    }
+    showPantryUsePanel(recipeTitleOf(block), data);
+}
+
+function showPantryUsePanel(title, data) {
+    document.querySelector(".pantry-use-overlay")?.remove();
+    // row state: what happens to each item; starts from the server's suggestion
+    const rows = data.matches.map((m) => ({ ...m, apply: m.confident, removing: m.action === "remove" }));
+    const overlay = document.createElement("div");
+    overlay.className = "pantry-use-overlay";
+    overlay.innerHTML = `
+        <div class="pantry-use-panel" role="dialog" aria-modal="true" aria-labelledby="pantry-use-title">
+            <div class="pantry-use-head">
+                <h2 id="pantry-use-title">Update your pantry</h2>
+                <p></p>
+            </div>
+            <ul class="pantry-use-list"></ul>
+            <p class="pantry-use-note"></p>
+            <div class="pantry-use-actions">
+                <button type="button" class="pantry-use-cancel">Not now</button>
+                <button type="button" class="pantry-use-apply"></button>
+            </div>
+        </div>`;
+    overlay.querySelector(".pantry-use-head p").textContent = `What “${title}” used, from what you have.`;
+    overlay.querySelector(".pantry-use-note").textContent =
+        (data.unmatched ? `${data.unmatched} other ingredient${data.unmatched === 1 ? " wasn't" : "s weren't"} in your pantry. ` : "") +
+        "Unticked items stay as they are.";
+    const list = overlay.querySelector(".pantry-use-list");
+    const applyBtn = overlay.querySelector(".pantry-use-apply");
+
+    function render() {
+        list.innerHTML = "";
+        rows.forEach((row, i) => {
+            const li = document.createElement("li");
+            li.className = "pantry-use-row" + (row.apply ? "" : " is-off") + (row.removing ? " is-removing" : "");
+            li.innerHTML = `
+                <label class="pantry-use-check"><input type="checkbox" data-i="${i}"${row.apply ? " checked" : ""}><span></span></label>
+                <div class="pantry-use-main">
+                    <div class="pantry-use-name"></div>
+                    <div class="pantry-use-used"></div>
+                </div>
+                <div class="pantry-use-amount">
+                    <span class="pantry-use-current"></span><span class="pantry-use-arrow" aria-hidden="true">→</span>
+                    ${row.removing ? `<span class="pantry-use-gone">Used up</span>`
+                                   : `<input class="pantry-use-input" data-i="${i}" maxlength="40" placeholder="amount" aria-label="Amount left">`}
+                    <button type="button" class="pantry-use-toggle" data-i="${i}">${row.removing ? "Keep some" : "Used up"}</button>
+                </div>`;
+            li.querySelector(".pantry-use-name").textContent = row.name;
+            li.querySelector(".pantry-use-used").textContent =
+                row.confident ? `Used ${row.used.join(", ")}` : `Used ${row.used.join(", ")} — couldn't work out how much is left`;
+            li.querySelector(".pantry-use-current").textContent = row.current || "—";
+            const input = li.querySelector(".pantry-use-input");
+            if (input) input.value = row.remaining || "";
+            list.appendChild(li);
+        });
+        const count = rows.filter((r) => r.apply).length;
+        applyBtn.textContent = count ? `Update ${count} item${count === 1 ? "" : "s"}` : "Nothing to update";
+        applyBtn.disabled = !count;
+    }
+
+    list.addEventListener("change", (e) => {
+        const box = e.target.closest('input[type="checkbox"]');
+        if (box) { rows[Number(box.dataset.i)].apply = box.checked; render(); }
+    });
+    list.addEventListener("input", (e) => {
+        const input = e.target.closest(".pantry-use-input");
+        if (!input) return;
+        const row = rows[Number(input.dataset.i)];
+        row.remaining = input.value;
+        if (!row.apply) {   // editing an amount means "update this one"
+            row.apply = true;
+            input.closest(".pantry-use-row").classList.remove("is-off");
+            input.closest(".pantry-use-row").querySelector('input[type="checkbox"]').checked = true;
+            const count = rows.filter((r) => r.apply).length;
+            applyBtn.textContent = `Update ${count} item${count === 1 ? "" : "s"}`;
+            applyBtn.disabled = false;
+        }
+    });
+    list.addEventListener("click", (e) => {
+        const toggle = e.target.closest(".pantry-use-toggle");
+        if (!toggle) return;
+        const row = rows[Number(toggle.dataset.i)];
+        row.removing = !row.removing;
+        row.apply = true;
+        if (!row.removing && !row.remaining) row.remaining = row.current;
+        render();
+    });
+
+    function close() {
+        overlay.remove();
+        document.removeEventListener("keydown", onKey);
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector(".pantry-use-cancel").addEventListener("click", close);
+
+    applyBtn.addEventListener("click", async () => {
+        const changes = rows.filter((r) => r.apply).map((r) => (
+            r.removing || !String(r.remaining || "").trim()
+                ? { id: r.id, action: "remove" }
+                : { id: r.id, action: "set", quantity: String(r.remaining).trim() }
+        ));
+        applyBtn.disabled = true;
+        applyBtn.textContent = "Updating…";
+        try {
+            const res = await fetch("/lists/api/pantry/use/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+                body: JSON.stringify({ changes }),
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.error || "Couldn't update your pantry.");
+            close();
+            const parts = [];
+            if (result.updated) parts.push(`${result.updated} updated`);
+            if (result.removed) parts.push(`${result.removed} used up`);
+            window.showSidebarToast?.(`Pantry: ${parts.join(", ")}`);
+            window.ShoppingLists?.reloadPantry?.();
+        } catch (err) {
+            applyBtn.disabled = false;
+            render();
+            window.showSidebarToast?.(err.message === "Failed to fetch" ? "You're offline — this needs a connection." : err.message);
+        }
+    });
+
+    render();
+    document.body.appendChild(overlay);
+    applyBtn.focus();
+}
 
 function showMessages() {
     if (!hasMessages) { hasMessages = true; if (welcomeScreen) welcomeScreen.style.display = "none"; document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
@@ -2319,6 +2489,8 @@ form?.addEventListener("submit", async (e) => {
         const items = [...await savedPantryNames(), raw].filter(Boolean);
         if (!items.length) return;
         userMessage = `I have: ${items.join(", ")}`;
+        if (pantryUseUp.length) userMessage += `. Use these up first, they're about to go off: ${pantryUseUp.join(", ")}`;
+        pantryUseUp = [];
     } else if (importLinkActive) {
         if (!raw) return;
         userMessage = linkForImport(raw);
@@ -2460,9 +2632,15 @@ function enterPantryMode() {
     });
 }
 
+// Items to use up first in the next pantry message (set by "Use up what's expiring")
+let pantryUseUp = [];
+
 // One tap: send the saved pantry straight away (falls back to typing when it's empty)
-async function startPantryCooking() {
+async function startPantryCooking({ useUp = false } = {}) {
     enterPantryMode();
+    if (useUp && window.ShoppingLists?.getExpiring) {
+        try { pantryUseUp = await window.ShoppingLists.getExpiring(); } catch { pantryUseUp = []; }
+    }
     if ((await savedPantryNames()).length && !abortController) form?.requestSubmit();
 }
 
@@ -2629,6 +2807,7 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
     if (!overlay) return;
 
     let steps        = [];
+    let cookBlock    = null;   // the recipe being cooked, for "update pantry" at the end
     let currentStep  = 0;
     let timerSecs    = 0;
     let timerRunning = false;
@@ -2716,7 +2895,6 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
         progressFill.style.width = `${((currentStep + 1) / total) * 100}%`;
         stepTextEl.textContent = steps[currentStep];
         prevBtn.disabled = currentStep === 0;
-        nextBtn.disabled = currentStep === total - 1;
         nextBtn.textContent = currentStep === total - 1 ? "✅ Done!" : "Next →";
 
         // Stop running timer and auto-detect time for new step
@@ -2728,12 +2906,18 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
 
     prevBtn?.addEventListener("click", () => renderStep(currentStep - 1));
     nextBtn?.addEventListener("click", () => {
-        if (currentStep === steps.length - 1) closeCookingMode();
-        else renderStep(currentStep + 1);
+        if (currentStep === steps.length - 1) {
+            const block = cookBlock;
+            closeCookingMode();
+            openPantryUse(block);   // finished cooking: offer to take what it used out of the pantry
+        } else {
+            renderStep(currentStep + 1);
+        }
     });
 
     // ── Open / close ─────────────────────────────────────────────────────────
-    function openCookingMode(bubble) {
+    function openCookingMode(bubble, block = bubble) {
+        cookBlock = block;
         const title   = (bubble.querySelector("h1")?.textContent ?? "Recipe")
             .replace(/^[^\p{L}]+/u, "").trim();
         const stepEls = bubble.querySelectorAll("ol li");
@@ -2768,7 +2952,7 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
         const btn = e.target.closest(".cook-now-btn");
         if (!btn) return;
         const bubble = btn.closest(".bot-bubble");
-        if (bubble) openCookingMode(bubble);
+        if (bubble) openCookingMode(bubble, recipeBlockOf(btn));
     });
 }());
 
@@ -2852,10 +3036,11 @@ function showModelLabel(bubble, label) {
 // (e.g. mealPlanActive) — running them earlier hits the let/const temporal dead zone.
 (function handleStartupLinks() {
     const params = new URLSearchParams(location.search);
-    if (params.get("pantry") === "1") {
-        // "Cook with my pantry" in the sidebar / app shortcut
+    if (params.get("pantry") === "1" || params.get("pantry") === "expiring") {
+        // "Cook with my pantry" / "Use up what's expiring" in the sidebar, app shortcut, reminders
+        const useUp = params.get("pantry") === "expiring";
         history.replaceState(null, "", location.pathname);
-        startPantryCooking();
+        startPantryCooking({ useUp });
         return;
     }
     const dish = params.get("q")?.trim();

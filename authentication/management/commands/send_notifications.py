@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from authentication.models import Announcement
 from authentication.notify import (
-    due, send_announcement, send_recipe_suggestions, send_weekly_digest, send_weekly_tip,
+    due, send_announcement, send_expiry_reminders, send_recipe_suggestions, send_weekly_digest, send_weekly_tip,
 )
 
 # kind → (opt-in field, last-sent field, sender)
@@ -17,10 +17,10 @@ KINDS = {
 
 class Command(BaseCommand):
     help = ("Send due notifications: weekly digest (Sundays), recipe suggestions and a cooking tip (weekly), "
-            "plus unsent announcements. Run daily from cron; it never sends the same kind twice in a week.")
+            "use-it-up reminders (daily), plus unsent announcements. Run daily from cron; it never sends the same kind twice in a week.")
 
     def add_arguments(self, parser):
-        parser.add_argument("--kind", choices=[*KINDS, "announcements", "all"], default="all")
+        parser.add_argument("--kind", choices=[*KINDS, "expiring", "announcements", "all"], default="all")
         parser.add_argument("--user", help="Only this email address (handy for testing)")
         parser.add_argument("--force", action="store_true", help="Ignore the weekly schedule and Sunday-only digest")
 
@@ -48,6 +48,12 @@ class Command(BaseCommand):
                 setattr(u, sent_field, now)
                 u.save(update_fields=[sent_field])
             self.stdout.write(f"{name}: sent {sent}, nothing to send for {skipped}")
+
+        # Use-it-up reminders run every day; each item is only reminded about once per use-by date
+        if kind in ("expiring", "all"):
+            sent = sum(1 for u in users.filter(notif_expiry_reminders=True, pantry_items__expires_on__isnull=False).distinct()
+                       if send_expiry_reminders(u))
+            self.stdout.write(f"expiring: sent {sent}")
 
         if kind in ("announcements", "all"):
             for announcement in Announcement.objects.filter(sent_at__isnull=True):

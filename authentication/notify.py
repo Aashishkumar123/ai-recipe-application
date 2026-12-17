@@ -22,6 +22,7 @@ from .models import Notification
 PREFS = {
     "weekly_digest":      ("notif_weekly_digest", "Weekly digest"),
     "recipe_suggestions": ("notif_recipe_suggestions", "Recipe suggestions"),
+    "expiring":           ("notif_expiry_reminders", "Use-it-up reminders"),
     "recipe_tip":         ("notif_tips_updates", "Tips & updates"),
     "announcement":       ("notif_tips_updates", "Tips & updates"),
 }
@@ -126,6 +127,7 @@ def send_weekly_digest(user) -> Notification | None:
     total_saved = SavedRecipe.objects.filter(user=user).count()
     open_items = ShoppingItem.objects.filter(shopping_list__user=user, checked=False).count()
     pantry_count = PantryItem.objects.filter(user=user).count()
+    expiring_week = PantryItem.objects.filter(user=user, expires_on__lte=timezone.localdate() + WEEK).count()
     chats_this_week = user.chats.filter(created_at__gte=since).count()
     if not (new_recipes or chats_this_week or open_items):
         return None
@@ -137,6 +139,8 @@ def send_weekly_digest(user) -> Notification | None:
         parts.append(f"{open_items} item{'s' if open_items != 1 else ''} on your shopping lists")
     if pantry_count:
         parts.append(f"{pantry_count} in your pantry")
+    if expiring_week:
+        parts.append(f"{expiring_week} to use up this week")
     body = " · ".join(parts) or f"{chats_this_week} chats this week"
 
     items = [{"title": r.title, "note": " · ".join(filter(None, [r.cuisine, f"{r.total_minutes} min" if r.total_minutes else ""])),
@@ -204,6 +208,35 @@ def send_announcement(announcement, users) -> int:
     announcement.recipients = count
     announcement.save(update_fields=["sent_at", "recipients"])
     return count
+
+
+# ── Use-it-up reminders ───────────────────────────────────────
+
+def send_expiry_reminders(user) -> Notification | None:
+    """Pantry items going off today or tomorrow (or just gone), each reminded about once per date."""
+    from shopping.expiry import when_text
+    from shopping.models import PantryItem
+
+    today = timezone.localdate()
+    items = list(PantryItem.objects.filter(
+        user=user, expires_on__gte=today - timedelta(days=1), expires_on__lte=today + timedelta(days=1),
+        expiry_notified_on__isnull=True,
+    ).order_by("expires_on", "name"))
+    if not items:
+        return None
+    names = [i.name for i in items]
+    shown = ", ".join(names[:3]) + (f" +{len(names) - 3} more" if len(names) > 3 else "")
+    notification = deliver(
+        user, "expiring",
+        title=f"Use up soon: {shown}",
+        body=" · ".join(f"{i.name} ({when_text(i.expires_on, today)})" for i in items[:6]),
+        intro="These are about to go off. Cook something with them before they go to waste.",
+        items=[{"title": i.name, "note": f"{'~' if i.expiry_estimated else ''}use by {when_text(i.expires_on, today)}", "link": ""}
+               for i in items[:10]],
+        link="/chat/?pantry=expiring", cta="Cook with them",
+    )
+    PantryItem.objects.filter(pk__in=[i.pk for i in items]).update(expiry_notified_on=today)
+    return notification
 
 
 def due(user, field: str, now=None) -> bool:

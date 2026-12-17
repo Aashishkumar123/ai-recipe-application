@@ -47,13 +47,17 @@ class ShoppingItem(models.Model):
 
 
 class PantryItem(models.Model):
-    """Something the user has at home. Names carry no quantity ("chicken thighs", not "500 g chicken thighs")."""
+    """Something the user has at home. The amount is kept apart from the name: "500 g" + "chicken thighs"."""
 
     user       = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pantry_items")
     name       = models.CharField(max_length=120)
+    quantity   = models.CharField(max_length=40, blank=True)   # free text: "500 g", "6", "1 bunch"
     aisle      = models.CharField(max_length=20, blank=True)
     # Set when ticking a shopping item added this, so unticking it can take it back out
     from_shopping_item = models.ForeignKey(ShoppingItem, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    expires_on = models.DateField(null=True, blank=True)
+    expiry_estimated   = models.BooleanField(default=False)          # our shelf-life guess, not the user's date
+    expiry_notified_on = models.DateField(null=True, blank=True)     # last use-it-up reminder for this date
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -64,4 +68,6 @@ class PantryItem(models.Model):
         return f"{self.name} ({self.user.email})"
 
     def to_dict(self):
-        return {"id": self.id, "name": self.name, "aisle": self.aisle}
+        return {"id": self.id, "name": self.name, "quantity": self.quantity, "aisle": self.aisle,
+                "expires_on": self.expires_on.isoformat() if self.expires_on else None,
+                "expiry_estimated": self.expiry_estimated}

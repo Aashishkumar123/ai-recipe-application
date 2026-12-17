@@ -450,7 +450,7 @@ window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=36"></script>
+<script src="{% static 'chat.js' %}?v=38"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

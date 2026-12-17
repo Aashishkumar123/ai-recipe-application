@@ -62,6 +62,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 	notif_recipe_suggestions = models.BooleanField(default=True)
 	notif_weekly_digest      = models.BooleanField(default=False)
 	notif_tips_updates       = models.BooleanField(default=True)
+	notif_expiry_reminders   = models.BooleanField(default=True)   # pantry items about to go off
 	# When each scheduled notification was last sent (send_notifications runs daily, sends weekly)
 	digest_sent_at      = models.DateTimeField(null=True, blank=True)
 	suggestions_sent_at = models.DateTimeField(null=True, blank=True)
@@ -99,6 +100,7 @@ class Notification(models.Model):
         ('recipe_tip',         'Recipe Tip'),
         ('weekly_digest',      'Weekly Digest'),
         ('recipe_suggestions', 'Recipe Suggestions'),
+        ('expiring',           'Use It Up'),
         ('announcement',       'Announcement'),
         ('system',             'System'),
     ]

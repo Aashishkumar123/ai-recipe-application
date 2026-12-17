@@ -439,7 +439,8 @@ def save_notification_prefs(request):
     user.notif_recipe_suggestions = bool(data.get("recipe_suggestions", user.notif_recipe_suggestions))
     user.notif_weekly_digest      = bool(data.get("weekly_digest",      user.notif_weekly_digest))
     user.notif_tips_updates       = bool(data.get("tips_updates",       user.notif_tips_updates))
-    user.save(update_fields=["notif_recipe_suggestions", "notif_weekly_digest", "notif_tips_updates"])
+    user.notif_expiry_reminders   = bool(data.get("expiry_reminders",   user.notif_expiry_reminders))
+    user.save(update_fields=["notif_recipe_suggestions", "notif_weekly_digest", "notif_tips_updates", "notif_expiry_reminders"])
     return JsonResponse({"ok": True})
 
 
@@ -669,6 +670,7 @@ def export_data(request):
             "recipe_suggestions": user.notif_recipe_suggestions,
             "weekly_digest":      user.notif_weekly_digest,
             "tips_updates":       user.notif_tips_updates,
+            "expiry_reminders":   user.notif_expiry_reminders,
         },
         "privacy": {
             "personalization_enabled": user.personalization_enabled,

@@ -352,3 +352,241 @@ class PantryTests(ShoppingTestCase):
         self._post("pantry_add", {"items": ["Rice"]})
         data = json.loads(self.client.get(reverse("export_data")).content)
         self.assertEqual(data["pantry"], ["Rice"])
+
+
+# ── Use-by dates ──────────────────────────────────────────────────────────────
+
+from datetime import date, timedelta  # noqa: E402
+from io import StringIO  # noqa: E402
+
+from django.core import mail  # noqa: E402
+from django.core.management import call_command  # noqa: E402
+from django.utils import timezone  # noqa: E402
+
+from authentication.models import Notification  # noqa: E402
+from .models import PantryItem  # noqa: E402
+
+
+class ExpiryEstimateTests(TestCase):
+    def test_estimates(self):
+        from .expiry import estimated_days
+        cases = {
+            ("chicken thighs", "meat"): 2, ("salmon fillet", "meat"): 1, ("minced beef", "meat"): 1,
+            ("ground beef", "meat"): 1, ("Milk", "dairy"): 6, ("eggs", "dairy"): 21, ("cream cheese", "dairy"): 10,
+            ("spinach", "produce"): 4, ("strawberries", "produce"): 3, ("red pepper", "produce"): 7,
+            ("sourdough loaf", "bakery"): 4, ("dragon fruit", "produce"): 5,          # aisle fallback
+            ("rice", "pantry"): None, ("black pepper", "spices"): None, ("frozen peas", "frozen"): None,
+            ("tinned tomatoes", "pantry"): None, ("ice cream", "frozen"): None, ("peanut butter", "pantry"): None,
+            ("coconut milk", "pantry"): None, ("ground cumin", "spices"): None,
+        }
+        for (name, aisle), days in cases.items():
+            self.assertEqual(estimated_days(name, aisle), days, name)
+
+    def test_when_text(self):
+        from .expiry import when_text
+        today = date(2026, 12, 17)
+        self.assertEqual([when_text(today + timedelta(days=n), today) for n in (-1, 0, 1, 4)],
+                         ["expired", "today", "tomorrow", "in 4 days"])
+
+
+class PantryExpiryTests(ShoppingTestCase):
+    def test_perishables_get_an_estimate(self):
+        items = {i["name"]: i for i in self._post("pantry_add", {"items": ["Chicken thighs", "Rice"]}).json()["items"]}
+        today = timezone.localdate()
+        self.assertEqual(items["Chicken thighs"]["expires_on"], (today + timedelta(days=2)).isoformat())
+        self.assertTrue(items["Chicken thighs"]["expiry_estimated"])
+        self.assertIsNone(items["Rice"]["expires_on"])
+
+    def test_set_and_clear_date(self):
+        item = self._post("pantry_add", {"items": ["Milk"]}).json()["items"][0]
+        PantryItem.objects.filter(id=item["id"]).update(expiry_notified_on=timezone.localdate())
+        data = self._post("pantry_expiry", {"expires_on": "2026-12-30"}, item_id=item["id"]).json()
+        self.assertEqual(data["items"][0]["expires_on"], "2026-12-30")
+        self.assertFalse(data["items"][0]["expiry_estimated"])
+        self.assertIsNone(PantryItem.objects.get(id=item["id"]).expiry_notified_on)   # a new date can be reminded again
+        data = self._post("pantry_expiry", {"expires_on": None}, item_id=item["id"]).json()
+        self.assertIsNone(data["items"][0]["expires_on"])
+
+    def test_bad_dates_rejected(self):
+        item = self._post("pantry_add", {"items": ["Milk"]}).json()["items"][0]
+        self.assertEqual(self._post("pantry_expiry", {"expires_on": "next week"}, item_id=item["id"]).status_code, 400)
+        self.assertEqual(self._post("pantry_expiry", {"expires_on": "2099-01-01"}, item_id=item["id"]).status_code, 400)
+
+    def test_other_users_items_are_off_limits(self):
+        other = User.objects.create_user(email="other@example.com")
+        item = PantryItem.objects.create(user=other, name="Milk")
+        self.assertEqual(self._post("pantry_expiry", {"expires_on": "2026-12-30"}, item_id=item.id).status_code, 404)
+
+
+class ExpiryReminderTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="fridge@example.com")
+        self.today = timezone.localdate()
+
+    def item(self, name, days, **extra):
+        return PantryItem.objects.create(user=self.user, name=name, expires_on=self.today + timedelta(days=days), **extra)
+
+    def run_command(self):
+        call_command("send_notifications", "--kind", "expiring", stdout=StringIO())
+
+    def test_reminds_once_about_items_going_off(self):
+        self.item("Spinach", 0)
+        self.item("Chicken thighs", 1, expiry_estimated=True)
+        self.item("Rice", 30)
+        self.item("Old yogurt", -5)                 # long gone: not nagged about
+        self.run_command()
+        note = Notification.objects.get(user=self.user, type="expiring")
+        self.assertEqual(note.title, "Use up soon: Spinach, Chicken thighs")
+        self.assertIn("Spinach (today)", note.body)
+        self.assertEqual(note.link, "/chat/?pantry=expiring")
+        self.assertEqual(len(mail.outbox), 1)
+        self.run_command()                          # next run: already reminded
+        self.assertEqual(Notification.objects.filter(user=self.user, type="expiring").count(), 1)
+
+    def test_respects_the_switch(self):
+        self.user.notif_expiry_reminders = False
+        self.user.save()
+        self.item("Spinach", 0)
+        self.run_command()
+        self.assertFalse(Notification.objects.filter(user=self.user).exists())
+
+    def test_switch_saved_from_settings(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("save_notification_prefs"), data=json.dumps({"expiry_reminders": False}),
+                         content_type="application/json")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.notif_expiry_reminders)
+
+
+# ── Quantities ────────────────────────────────────────────────────────────────
+
+class PantryQuantityParsingTests(TestCase):
+    def test_split_quantity(self):
+        from .pantry import split_quantity
+        cases = {
+            "500 g chicken thighs": ("500 g", "chicken thighs"), "2 cans of chickpeas": ("2 cans", "chickpeas"),
+            "Free-range eggs (12)": ("12", "Free-range eggs"), "2 x 400g tins tomatoes": ("2 x 400g tins", "tomatoes"),
+            "½ tsp cumin": ("½ tsp", "cumin"), "6 eggs": ("6", "eggs"), "Salt": ("", "Salt"), "Can opener": ("", "Can opener"),
+        }
+        for text, expected in cases.items():
+            self.assertEqual(split_quantity(text), expected, text)
+
+    def test_add_quantities(self):
+        from .pantry import add_quantities
+        self.assertEqual(add_quantities("6", "6"), "12")
+        self.assertEqual(add_quantities("500 g", "250g"), "750 g")
+        self.assertEqual(add_quantities("1 can", "2 cans"), "3 cans")
+        self.assertEqual(add_quantities("1.5 kg", "0.5 kg"), "2 kg")
+        self.assertIsNone(add_quantities("500 g", "1 kg"))
+        self.assertIsNone(add_quantities("½ cup", "1 cup"))
+
+
+class PantryQuantityTests(ShoppingTestCase):
+    def items(self):
+        return {i["name"]: i["quantity"] for i in self.client.get(reverse("pantry")).json()["items"]}
+
+    def test_add_keeps_quantity(self):
+        self._post("pantry_add", {"items": ["500 g chicken thighs", "Salt"]})
+        self.assertEqual(self.items(), {"chicken thighs": "500 g", "Salt": ""})
+
+    def test_adding_again_adds_up(self):
+        self._post("pantry_add", {"items": ["6 eggs", "500 g rice"]})
+        data = self._post("pantry_add", {"items": ["6 Eggs", "1 kg rice", "olive oil"]}).json()
+        self.assertEqual(data["updated"], ["eggs", "rice"])
+        self.assertEqual(data["added"], ["olive oil"])
+        self.assertEqual(self.items(), {"eggs": "12", "rice": "500 g + 1 kg", "olive oil": ""})
+
+    def test_quantity_given_later_fills_in(self):
+        self._post("pantry_add", {"items": ["eggs"]})
+        self._post("pantry_add", {"items": ["6 eggs"]})
+        self.assertEqual(self.items(), {"eggs": "6"})
+
+    def test_update_quantity(self):
+        item = self._post("pantry_add", {"items": ["eggs"]}).json()["items"][0]
+        self._post("pantry_update", {"quantity": "  10  "}, item_id=item["id"])
+        self.assertEqual(self.items(), {"eggs": "10"})
+        self._post("pantry_update", {"quantity": ""}, item_id=item["id"])
+        self.assertEqual(self.items(), {"eggs": ""})
+        other = User.objects.create_user(email="x@example.com")
+        theirs = PantryItem.objects.create(user=other, name="Milk")
+        self.assertEqual(self._post("pantry_update", {"quantity": "1"}, item_id=theirs.id).status_code, 404)
+
+    def test_ticked_shopping_item_brings_its_quantity(self):
+        sl = self._make_list(items=["2 cans of chickpeas"])
+        self._post("shopping_update_item", {"checked": True}, item_id=sl.items.get().id)
+        self.assertEqual(self.items(), {"chickpeas": "2 cans"})
+
+
+# ── Cooking uses up pantry items ──────────────────────────────────────────────
+
+class PantryUsageMathTests(TestCase):
+    def test_matching(self):
+        from .usage import match_score, tokens
+        same = [("eggs", "eggs"), ("boneless chicken thighs", "chicken thighs"), ("chicken", "chicken thighs"),
+                ("extra virgin olive oil", "olive oil"), ("lemon juice", "lemons"), ("fresh coriander", "coriander"),
+                ("red onion", "onions"), ("egg yolks", "eggs")]
+        different = [("coconut milk", "milk"), ("peanut butter", "butter"), ("chicken stock", "chicken thighs"),
+                     ("garlic", "garlic powder"), ("sweet potato", "potatoes"), ("cream cheese", "cheese"),
+                     ("brown sugar", "sugar"), ("salt", "black pepper")]
+        for ing, pantry in same:
+            self.assertGreater(match_score(tokens(ing), tokens(pantry)), 0, f"{ing} ↔ {pantry}")
+        for ing, pantry in different:
+            self.assertEqual(match_score(tokens(ing), tokens(pantry)), 0, f"{ing} ↔ {pantry}")
+
+    def test_parse_amount(self):
+        from .usage import parse_amount
+        self.assertEqual(parse_amount("1 1/2 cups"), (1.5, "cup"))
+        self.assertEqual(parse_amount("1 ½ cups"), (1.5, "cup"))
+        self.assertEqual(parse_amount("400 g"), (400, "g"))
+        self.assertEqual(parse_amount("2-3"), (3, ""))
+        self.assertEqual(parse_amount("2 tbsps"), (2, "tbsp"))
+        self.assertIsNone(parse_amount("to taste"))
+
+    def test_remaining(self):
+        from .usage import remaining
+        cases = [("6", ["4 large"], ("2", False)), ("1 litre", ["200 ml"], ("800 ml", False)),
+                 ("2 kg", ["500 g"], ("1.5 kg", False)), ("200 g", ["4 oz"], ("87 g", False)),
+                 ("2 cans", ["1 can"], ("1 can", False)), ("500 g", ["600 g"], ("", True)),
+                 ("6", ["2", "4"], ("", True)), ("2 kg", ["1 cup"], (None, False)),
+                 ("1 bunch", ["1 handful"], (None, False)), ("6", ["to taste"], (None, False))]
+        for current, used, expected in cases:
+            self.assertEqual(remaining(current, used), expected, f"{current} - {used}")
+
+
+class PantryUseViewTests(ShoppingTestCase):
+    def setUp(self):
+        super().setUp()
+        for name, qty in [("eggs", "6"), ("milk", "1 litre"), ("chicken thighs", "500 g"), ("olive oil", "")]:
+            PantryItem.objects.create(user=self.user, name=name, quantity=qty)
+
+    def test_preview_changes_nothing(self):
+        data = self._post("pantry_use_preview", {"ingredients": [
+            {"qty": "4 large", "name": "eggs"}, {"qty": "200 ml", "name": "whole milk"},
+            {"qty": "600 g", "name": "chicken thighs"}, {"qty": "2 tbsp", "name": "olive oil"},
+            {"qty": "1 tsp", "name": "salt"}]}).json()
+        by_name = {m["name"]: m for m in data["matches"]}
+        self.assertEqual((by_name["eggs"]["remaining"], by_name["eggs"]["action"]), ("2", "set"))
+        self.assertEqual(by_name["milk"]["remaining"], "800 ml")
+        self.assertEqual(by_name["chicken thighs"]["action"], "remove")
+        self.assertFalse(by_name["olive oil"]["confident"])
+        self.assertEqual(data["unmatched"], 1)
+        self.assertEqual(PantryItem.objects.get(name="eggs").quantity, "6")
+
+    def test_apply(self):
+        ids = dict(PantryItem.objects.values_list("name", "id"))
+        data = self._post("pantry_use", {"changes": [
+            {"id": ids["eggs"], "action": "set", "quantity": "2"},
+            {"id": ids["chicken thighs"], "action": "remove"},
+            {"id": 999999, "action": "remove"}]}).json()
+        self.assertEqual((data["updated"], data["removed"]), (1, 1))
+        self.assertEqual(dict(PantryItem.objects.values_list("name", "quantity")),
+                         {"eggs": "2", "milk": "1 litre", "olive oil": ""})
+
+    def test_cannot_touch_other_users_items(self):
+        other = User.objects.create_user(email="other2@example.com")
+        theirs = PantryItem.objects.create(user=other, name="caviar", quantity="1 tin")
+        self._post("pantry_use", {"changes": [{"id": theirs.id, "action": "remove"}]})
+        self.assertTrue(PantryItem.objects.filter(id=theirs.id).exists())
+
+    def test_empty_recipe_rejected(self):
+        self.assertEqual(self._post("pantry_use_preview", {"ingredients": []}).status_code, 400)
