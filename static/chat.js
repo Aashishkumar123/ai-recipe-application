@@ -2319,6 +2319,10 @@ form?.addEventListener("submit", async (e) => {
         const items = [...await savedPantryNames(), raw].filter(Boolean);
         if (!items.length) return;
         userMessage = `I have: ${items.join(", ")}`;
+    } else if (importLinkActive) {
+        if (!raw) return;
+        userMessage = linkForImport(raw);
+        if (!userMessage) { showImportHint(); return; }
     } else {
         if (!raw) return;
         userMessage = mealPlanActive ? `Meal plan: ${raw}` : raw;
@@ -2329,6 +2333,7 @@ form?.addEventListener("submit", async (e) => {
     input.style.height = "auto";
     exitPantryMode();
     exitMealPlanMode();
+    exitImportLinkMode();
     try { await streamResponse(userMessage); }
     finally { input.focus(); }
 });
@@ -2361,13 +2366,65 @@ document.getElementById("pantry-btn")?.addEventListener("click", closePlusMenu, 
 document.getElementById("meal-plan-btn")?.addEventListener("click", closePlusMenu, { capture: true });
 document.getElementById("image-recipe-btn")?.addEventListener("click", closePlusMenu, { capture: true });
 
-// --- Import from link: any message with a link is imported; this just points the way ---
-document.getElementById("import-link-btn")?.addEventListener("click", () => {
-    closePlusMenu();
-    const original = input.placeholder;
-    input.placeholder = "Paste a recipe link — a blog or a YouTube video…";
+// --- Import from link mode ---
+// The server imports any message containing a link; the mode makes that explicit and
+// accepts links typed without https:// ("allrecipes.com/recipe/…").
+const importLinkBtn    = document.getElementById("import-link-btn");
+const importLinkPrefix = document.getElementById("import-link-prefix");
+const IMPORT_PLACEHOLDER = "Paste a recipe link — a blog or a YouTube video…";
+
+let importLinkActive = false;
+
+function enterImportLinkMode() {
+    importLinkActive = true;
+    exitPantryMode();
+    exitMealPlanMode();
+    if (imageActive) exitImageMode();
+    importLinkBtn?.classList.add("is-active");
+    importLinkPrefix?.classList.remove("hidden");
+    importLinkPrefix?.classList.add("flex");
+    input.placeholder = IMPORT_PLACEHOLDER;
+    input.value = "";
+    input.dispatchEvent(new Event("input"));
     input.focus();
-    input.addEventListener("blur", () => { if (!input.value.trim()) input.placeholder = original; }, { once: true });
+}
+
+function exitImportLinkMode() {
+    if (!importLinkActive) return;
+    importLinkActive = false;
+    importLinkBtn?.classList.remove("is-active");
+    importLinkPrefix?.classList.add("hidden");
+    importLinkPrefix?.classList.remove("flex", "is-invalid");
+    input.placeholder = "Ask for a recipe...";
+}
+
+// The message to send for what was typed: has a link → as is; a bare domain gets https://; else null
+function linkForImport(text) {
+    if (/https?:\/\/\S+/i.test(text)) return text;
+    const bare = text.match(/(?:^|\s)((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?)/i);
+    return bare ? text.replace(bare[1], `https://${bare[1]}`) : null;
+}
+
+function showImportHint() {
+    const label = importLinkPrefix?.querySelector(".mode-badge-label");
+    importLinkPrefix?.classList.add("is-invalid");
+    if (label) label.textContent = "Needs a link";
+    input.focus();
+    setTimeout(() => {
+        importLinkPrefix?.classList.remove("is-invalid");
+        if (label) label.textContent = "Import link";
+    }, 2500);
+}
+
+importLinkBtn?.addEventListener("click", () => {
+    closePlusMenu();
+    if (importLinkActive) { exitImportLinkMode(); input.focus(); }
+    else enterImportLinkMode();
+});
+
+document.getElementById("import-link-exit-btn")?.addEventListener("click", () => {
+    exitImportLinkMode();
+    input.focus();
 });
 
 // --- Pantry mode ---
@@ -2386,6 +2443,7 @@ async function savedPantryNames() {
 function enterPantryMode() {
     pantryActive = true;
     exitMealPlanMode();
+    exitImportLinkMode();
     pantryBtn?.classList.add("is-active");
     pantryPrefix?.classList.remove("hidden");
     pantryPrefix?.classList.add("flex");
@@ -2446,6 +2504,7 @@ let mealPlanActive = false;
 function enterMealPlanMode() {
     mealPlanActive = true;
     exitPantryMode();
+    exitImportLinkMode();
     mealPlanBtn?.classList.add("is-active");
     mealPlanPrefix?.classList.remove("hidden");
     mealPlanPrefix?.classList.add("flex");
@@ -2503,6 +2562,7 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
         imageActive = true;
         exitPantryMode();
         exitMealPlanMode();
+        exitImportLinkMode();
         btn.classList.add("is-active");
         wrap?.classList.remove("hidden");
         wrap?.classList.add("flex");

@@ -284,6 +284,28 @@ button, a, [role="button"], label[for] {
 }
 [data-theme="dark"] .mode-badge-mealplan .mode-badge-close { background: rgba(255,255,255,0.1); }
 
+/* Import from link — blue */
+.mode-badge-link {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+[data-theme="dark"] .mode-badge-link {
+    background: #17255499;
+    border-color: #1e40af;
+    color: #60a5fa;
+}
+[data-theme="dark"] .mode-badge-link .mode-badge-close { background: rgba(255,255,255,0.1); }
+/* "Needs a link" when the text sent isn't a link */
+.mode-badge-link.is-invalid { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; animation: mode-badge-shake 0.35s ease; }
+[data-theme="dark"] .mode-badge-link.is-invalid { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+@keyframes mode-badge-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
 /* Image to Recipe — teal */
 .mode-badge-teal {
     background: #f0fdfa;

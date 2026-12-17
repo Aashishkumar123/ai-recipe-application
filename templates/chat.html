@@ -265,6 +265,15 @@
                     </button>
                 </div>
 
+                <!-- Import from link badge -->
+                <div id="import-link-prefix" class="hidden shrink-0 mode-badge mode-badge-link" aria-label="Import from link mode active">
+                    <span class="text-sm leading-none">🔗</span>
+                    <span class="mode-badge-label">Import link</span>
+                    <button type="button" id="import-link-exit-btn" class="mode-badge-close" aria-label="Exit import from link">
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
                 <!-- Image to Recipe upload area -->
                 <div id="image-recipe-wrap" class="hidden items-center gap-2 shrink-0">
                     <div class="mode-badge mode-badge-teal">
@@ -441,7 +450,7 @@ window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=35"></script>
+<script src="{% static 'chat.js' %}?v=36"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible
