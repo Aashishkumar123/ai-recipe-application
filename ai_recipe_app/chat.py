@@ -3,6 +3,7 @@ from langchain_core.messages import SystemMessage, HumanMessage, BaseMessage
 from langchain_core.output_parsers import StrOutputParser
 from django.conf import settings
 from loguru import logger
+from authentication.diet import allergy_labels
 from .prompt import RECIPE_SYSTEM_PROMPT, USER_PROFILE_BLOCK
 from langchain_openai import AzureChatOpenAI
 
@@ -41,6 +42,10 @@ def _build_system_prompt(language: str, user=None) -> str:
     if user.dietary_restrictions:
         restrictions = ", ".join(r.title() for r in user.dietary_restrictions)
         lines.append(f"- Dietary restrictions: {restrictions}")
+    if user.allergies:
+        lines.append(f"- ALLERGIES (severe): {', '.join(allergy_labels(user.allergies))}")
+    if user.avoid_ingredients:
+        lines.append(f"- Ingredients they avoid: {', '.join(user.avoid_ingredients)}")
     if user.cuisine_preferences:
         cuisines = ", ".join(c.title() for c in user.cuisine_preferences)
         lines.append(f"- Preferred cuisines: {cuisines}")

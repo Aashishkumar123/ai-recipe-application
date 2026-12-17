@@ -55,6 +55,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 	profile_picture = models.ImageField(upload_to='avatars/', blank=True, null=True, default="avatars/default.png")
 	dietary_restrictions = models.JSONField(default=list, blank=True)
 	cuisine_preferences  = models.JSONField(default=list, blank=True)
+	allergies            = models.JSONField(default=list, blank=True)   # keys of authentication.diet.ALLERGENS
+	avoid_ingredients    = models.JSONField(default=list, blank=True)   # free text, e.g. ["coriander", "mushrooms"]
 	cooking_skill        = models.CharField(max_length=20, choices=SKILL_CHOICES, default='intermediate')
 	default_servings     = models.PositiveSmallIntegerField(default=2)
 	notif_recipe_suggestions = models.BooleanField(default=True)

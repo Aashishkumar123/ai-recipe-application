@@ -15,6 +15,7 @@ from django.utils import timezone
 from langchain_core.messages import HumanMessage
 from loguru import logger
 
+from .diet import allergy_labels
 from .models import Notification
 
 # Settings switch for each notification kind
@@ -104,6 +105,10 @@ def _profile_lines(user) -> str:
     lines = []
     if user.dietary_restrictions:
         lines.append(f"Dietary restrictions: {', '.join(r.title() for r in user.dietary_restrictions)}")
+    if user.allergies:
+        lines.append(f"Allergies (never suggest dishes built on these): {', '.join(allergy_labels(user.allergies))}")
+    if user.avoid_ingredients:
+        lines.append(f"Ingredients they avoid: {', '.join(user.avoid_ingredients)}")
     if user.cuisine_preferences:
         lines.append(f"Favourite cuisines: {', '.join(c.title() for c in user.cuisine_preferences)}")
     return ("\n".join(lines) + "\n") if lines else ""

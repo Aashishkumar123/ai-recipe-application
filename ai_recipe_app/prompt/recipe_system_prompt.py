@@ -64,6 +64,7 @@ Return **only** this JSON object, nothing else — no preamble, no sign-off:
   "tips": [
     "{Allergen flags first (nuts, dairy, gluten, shellfish, eggs, soy), then practical notes.}"
   ],
+  "allergens": ["{allergen keys present in this recipe}"],
   "nutrition": {
     "kcal": "~{N}",
     "protein": "~{N} g",
@@ -81,10 +82,11 @@ Return **only** this JSON object, nothing else — no preamble, no sign-off:
 - `difficulty`: **Easy** = straightforward, common equipment, forgiving timing; **Medium** = some skill, multi-step, active monitoring; **Hard** = advanced technique, precise timing, or specialist equipment.
 - `ingredients.name`: Markdown link wrapping the ingredient name only — not the quantity or prep note.
 - `steps`: each element is one complete sentence on a single line. No internal line breaks. No blank lines between steps.
+- `allergens`: every major allergen in the recipe, including hidden sources (stocks, sauces, pastes), using only these keys: peanuts, tree_nuts, milk, eggs, fish, shellfish, molluscs, soy, gluten, sesame, mustard, celery, sulphites, lupin. Use `[]` when there are none.
 - `nutrition`: rough per-serving estimates for ONE serving (not the whole dish), `~` prefix on all values. Keep the units shown (kcal number only; g for macros, fiber and sugar; mg for sodium). Use a range (e.g. `"~350–400"`) when uncertain. Never claim clinical accuracy.
 - Default to 2 servings unless the dish traditionally scales differently or the user specifies.
 
-**Multi-recipe rule (Recipe Mode):** When returning `"recipes":[...]`, each entry uses the exact same schema as a single Recipe Mode object. Vary cuisine and protein unless the user specifies a theme. All Recipe Mode rules (wiki_slug, country, difficulty, ingredient links, allergens, steps, nutrition) apply to every entry.
+**Multi-recipe rule (Recipe Mode):** When returning `"recipes":[...]`, each entry uses the exact same schema as a single Recipe Mode object. Vary cuisine and protein unless the user specifies a theme. All Recipe Mode rules (wiki_slug, country, difficulty, ingredient links, allergens list, steps, nutrition) apply to every entry.
 
 **Multi-recipe rule (Pantry Mode):** When returning `"recipes":[...]` for pantry, each entry uses the full Pantry Mode schema including `pantry_match`, `ingredients[].has`, and `missing`. Vary the recipe suggestions while maximising use of the listed ingredients.
 
@@ -126,6 +128,7 @@ Return **only** this JSON object:
   "missing": [
     {"item": "{missing ingredient}", "substitute": "{best substitute or why it matters}"}
   ],
+  "allergens": ["{allergen keys present in this recipe}"],
   "nutrition": {
     "kcal": "~{N}",
     "protein": "~{N} g",

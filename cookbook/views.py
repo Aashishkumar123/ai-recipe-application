@@ -8,6 +8,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
 from ai_recipe_app.models import Chat
+from authentication.diet import client_config
 from integrations.models import UserIntegrations
 from .models import SavedRecipe, parse_minutes
 
@@ -80,6 +81,7 @@ def recipe_detail(request, recipe_id):
         "recipe":    recipe,
         "all_tags":  all_tags(SavedRecipe.objects.filter(user=request.user)),
         "todoist_connected": UserIntegrations.objects.filter(user=request.user).exclude(todoist_token="").exists(),
+        "diet_config": client_config(request.user),
     })
 
 

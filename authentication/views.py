@@ -26,6 +26,7 @@ from integrations.models import UserIntegrations
 from integrations.views import calendar_urls
 from .models import EmailOTP, Notification
 from .utils import email_users
+from .diet import ALLERGENS, ALLERGY_OPTIONS, DIETARY_OPTIONS, DIETS, clean_avoid_list
 
 User = get_user_model()
 
@@ -281,16 +282,6 @@ def upload_avatar(request):
     return JsonResponse({"ok": True, "url": request.build_absolute_uri(user.profile_picture.url)})
 
 
-DIETARY_OPTIONS  = [
-    ("vegan",        "Vegan"),
-    ("vegetarian",   "Vegetarian"),
-    ("gluten-free",  "Gluten-Free"),
-    ("dairy-free",   "Dairy-Free"),
-    ("nut-free",     "Nut-Free"),
-    ("halal",        "Halal"),
-    ("kosher",       "Kosher"),
-    ("low-carb",     "Low-Carb"),
-]
 CUISINE_OPTIONS = [
     ("italian",       "Italian"),
     ("indian",        "Indian"),
@@ -311,6 +302,7 @@ def settings_page(request):
     integrations = UserIntegrations.for_user(request.user)
     return render(request, "settings.html", {
         "dietary_options": DIETARY_OPTIONS,
+        "allergy_options": ALLERGY_OPTIONS,
         "cuisine_options":  CUISINE_OPTIONS,
         "auth_method_label": AUTH_METHOD_LABELS.get(request.session.get("auth_method"), ""),
         "chat_count":   Chat.objects.filter(user=request.user).count(),
@@ -355,7 +347,7 @@ def set_font(request):
     return JsonResponse({"ok": True})
 
 
-VALID_DIETARY  = {"vegan", "vegetarian", "gluten-free", "dairy-free", "nut-free", "halal", "kosher", "low-carb"}
+VALID_DIETARY  = set(DIETS)
 VALID_CUISINES = {"italian", "indian", "japanese", "mexican", "thai", "mediterranean", "chinese", "american", "french", "korean"}
 VALID_SKILLS   = {"beginner", "intermediate", "advanced"}
 
@@ -371,6 +363,7 @@ def save_preferences(request):
 
     user     = request.user
     dietary  = [d for d in data.get("dietary_restrictions", []) if d in VALID_DIETARY]
+    allergies = [a for a in data.get("allergies", []) if a in ALLERGENS]
     cuisines = [c for c in data.get("cuisine_preferences",  []) if c in VALID_CUISINES]
     skill    = data.get("cooking_skill", "intermediate")
     servings = int(data.get("default_servings", 2))
@@ -380,10 +373,13 @@ def save_preferences(request):
     servings = max(1, min(servings, 20))
 
     user.dietary_restrictions = dietary
+    user.allergies            = allergies
+    if "avoid_ingredients" in data:
+        user.avoid_ingredients = clean_avoid_list(data["avoid_ingredients"])
     user.cuisine_preferences  = cuisines
     user.cooking_skill        = skill
     user.default_servings     = servings
-    user.save(update_fields=["dietary_restrictions", "cuisine_preferences", "cooking_skill", "default_servings"])
+    user.save(update_fields=["dietary_restrictions", "allergies", "avoid_ingredients", "cuisine_preferences", "cooking_skill", "default_servings"])
 
     return JsonResponse({"ok": True})
 
@@ -662,6 +658,8 @@ def export_data(request):
         },
         "preferences": {
             "dietary_restrictions": user.dietary_restrictions,
+            "allergies":            user.allergies,
+            "avoid_ingredients":    user.avoid_ingredients,
             "cuisine_preferences":  user.cuisine_preferences,
             "cooking_skill":        user.cooking_skill,
             "default_servings":     user.default_servings,

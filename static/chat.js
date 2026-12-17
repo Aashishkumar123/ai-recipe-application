@@ -703,6 +703,21 @@ function _h2(icon, label) {
     return `<h2><span class="h2-icon">${icon}</span><span class="h2-label">${label}</span></h2>`;
 }
 
+// "Imported from example.com ↗" on recipes imported from a link
+function _sourceLine(data) {
+    let url;
+    try { url = new URL(data.source_url); } catch { return ""; }
+    if (!["http:", "https:"].includes(url.protocol)) return "";
+    const name = data.source_name || url.hostname.replace(/^www\./, "");
+    return `<p class="recipe-source">🔗 Imported from <a href="${escHtml(url.href)}" target="_blank" rel="noopener nofollow">${escHtml(name)}</a></p>`;
+}
+
+// AI-tagged allergen keys, kept in the saved HTML for the allergen row (see injectAllergenInfo)
+function _allergenComment(keys) {
+    if (!Array.isArray(keys)) return "";
+    return `<!-- allergens: ${keys.filter((k) => /^[a-z_]+$/.test(k)).join(",")} -->`;
+}
+
 function _buildNutritionTable(n) {
     if (!n) return "";
     const cols = [["Calories", n.kcal], ["Protein", n.protein], ["Carbs", n.carbs], ["Fat", n.fat]];
@@ -782,9 +797,11 @@ function buildRecipeHtml(bubble, data) {
     bubble.innerHTML = [
         data.wiki_slug ? `<!-- wiki: ${data.wiki_slug} -->`  : "",
         data.country   ? `<!-- country: ${data.country} -->` : "",
+        _allergenComment(data.allergens),
         `<h1>🍽️ ${escHtml(data.title || "")}</h1>`,
         parts.length ? `<p>${parts.join(" · ")}</p>` : "",
         data.description ? `<p>${escHtml(data.description)}</p>` : "",
+        _sourceLine(data),
         `${_h2("🧂", "Ingredients")}${_buildIngredients(data.ingredients, false)}`,
         `${_h2("👨‍🍳", "Instructions")}<ol>${(data.steps || []).map(s => `<li>${escHtml(s)}</li>`).join("")}</ol>`,
         `<button class="cook-now-btn" type="button">🍳 Cook Now<span class="cook-now-extra">— Step by Step</span></button>`,
@@ -817,6 +834,7 @@ function buildPantryHtml(bubble, data) {
     bubble.innerHTML = [
         data.wiki_slug ? `<!-- wiki: ${data.wiki_slug} -->`  : "",
         data.country   ? `<!-- country: ${data.country} -->` : "",
+        _allergenComment(data.allergens),
         `<h1>🧺 ${escHtml(data.title || "")}</h1>`,
         parts.length ? `<p>${parts.join(" · ")}</p>` : "",
         data.description ? `<p>${escHtml(data.description)}</p>` : "",
@@ -941,6 +959,7 @@ function applyRecipeStyles(bubble) {
     injectUnitToggle(bubble);
     injectServingsScaler(bubble);
     injectIngredientToolbar(bubble);
+    injectAllergenInfo(bubble);
     placeCookNowButtons(bubble);
     stylePantryIngredients(bubble);
     styleNutritionTable(bubble);
@@ -1190,6 +1209,147 @@ function renderStepDetail(li, text) {
     li.classList.add("step-expanded");
 }
 
+// ── Allergen & diet warnings ─────────────────────────────────────────────────
+// Rules and the viewer's profile come from authentication/diet.py (json_script "diet-config").
+// A recipe's allergens = what the AI tagged + keyword matches on the ingredient names.
+const DIET_CONFIG = (() => {
+    try { return JSON.parse(document.getElementById("diet-config")?.textContent || "null"); }
+    catch { return null; }
+})();
+const _dietRuleCache = new Map();
+
+function _dietKeywordPattern(kw) {
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stem = /[^aeiou]y$/.test(kw) ? esc(kw.slice(0, -1)) + "(?:y|ies)" : esc(kw) + "(?:e?s)?";
+    return new RegExp(`(?<!\\p{L})${stem}(?!\\p{L})`, "iu");
+}
+
+// Keyword of `rule` ({keywords, ignore}) found in text, or null
+function matchDietRule(rule, text) {
+    if (!rule) return null;
+    if (!_dietRuleCache.has(rule)) {
+        _dietRuleCache.set(rule, {
+            patterns: rule.keywords.map((kw) => [kw, _dietKeywordPattern(kw)]),
+            ignore: rule.ignore.map((s) => s.toLowerCase()),
+        });
+    }
+    const { patterns, ignore } = _dietRuleCache.get(rule);
+    let t = ` ${text.toLowerCase()} `;
+    ignore.forEach((phrase) => { t = t.split(phrase).join(" "); });
+    const hit = patterns.find(([, re]) => re.test(t));
+    return hit ? hit[0] : null;
+}
+
+function _listText(items) {
+    const shown = items.slice(0, 4);
+    const more = items.length - shown.length;
+    return shown.join(", ") + (more > 0 ? ` +${more} more` : "");
+}
+
+function _allergenAlert(level, icon, strong, rest) {
+    const el = document.createElement("div");
+    el.className = `allergen-alert allergen-alert--${level}`;
+    if (level === "allergy") el.setAttribute("role", "alert");
+    el.innerHTML = `<span class="allergen-alert-icon" aria-hidden="true"></span><p><strong></strong><span></span></p>`;
+    el.querySelector(".allergen-alert-icon").textContent = icon;
+    el.querySelector("strong").textContent = strong;
+    el.querySelector("span:last-child").textContent = rest;
+    return el;
+}
+
+function injectAllergenInfo(bubble) {
+    if (!DIET_CONFIG) return;
+    const blocks = bubble.querySelectorAll(".recipe-block");
+    (blocks.length ? [...blocks] : [bubble]).forEach((scope) => {
+        if (scope.querySelector(":scope > .allergen-info")) return;
+        const table = scope.querySelector(".ing-table");
+        if (!table) return;
+        const rows = [...table.querySelectorAll("tr.ing-row")].map((tr) => ({ tr, name: tr.querySelector(".ing-name")?.textContent.trim() || "" }));
+
+        // key → rows that contain it ([] when only the AI tagged it)
+        const found = new Map();
+        const comment = [...scope.childNodes].find((n) => n.nodeType === Node.COMMENT_NODE && /^\s*allergens:/.test(n.textContent));
+        (comment?.textContent.replace(/^\s*allergens:/, "").split(",") || [])
+            .map((k) => k.trim()).filter((k) => DIET_CONFIG.allergens[k]).forEach((k) => found.set(k, []));
+        rows.forEach((r) => Object.entries(DIET_CONFIG.allergens).forEach(([key, rule]) => {
+            if (!matchDietRule(rule, r.name)) return;
+            if (!found.has(key)) found.set(key, []);
+            found.get(key).push(r);
+        }));
+
+        // Personal warnings; a row keeps its most serious flag (allergy > diet > avoid)
+        const profile = DIET_CONFIG.profile;
+        const rank = { avoid: 1, diet: 2, allergy: 3 };
+        const flags = new Map();
+        const flag = (r, level, label) => {
+            const cur = flags.get(r.tr);
+            if (!cur || rank[level] > rank[cur.level]) flags.set(r.tr, { level, labels: new Set([label]) });
+            else if (cur.level === level) cur.labels.add(label);
+        };
+        const alerts = [];
+
+        const mine = (profile?.allergies || []).filter((k) => found.has(k));
+        if (mine.length) {
+            mine.forEach((k) => found.get(k).forEach((r) => flag(r, "allergy", DIET_CONFIG.allergens[k].label)));
+            const labels = mine.map((k) => DIET_CONFIG.allergens[k].label.toLowerCase());
+            const located = mine.some((k) => found.get(k).length);
+            alerts.push(_allergenAlert("allergy", "⚠️", `Contains ${_listText(labels)}`,
+                ` — on your allergy list. ${located ? "Check the highlighted ingredients" : "Check the ingredients and product labels"} before cooking.`));
+        }
+        (profile?.diets || []).forEach((d) => {
+            const rule = DIET_CONFIG.diets[d];
+            if (!rule) return;
+            const items = new Set();
+            rule.allergens.forEach((k) => {
+                if (!found.has(k)) return;
+                if (!found.get(k).length) items.add(DIET_CONFIG.allergens[k].label.toLowerCase());
+                found.get(k).forEach((r) => { items.add(r.name); flag(r, "diet", `Not ${rule.label.toLowerCase()}`); });
+            });
+            rule.groups.forEach((g) => rows.forEach((r) => {
+                if (!matchDietRule(DIET_CONFIG.groups[g], r.name)) return;
+                items.add(r.name);
+                flag(r, "diet", `Not ${rule.label.toLowerCase()}`);
+            }));
+            if (items.size) alerts.push(_allergenAlert("diet", "🥗", `Not ${rule.label.toLowerCase()}: `, _listText([...items])));
+        });
+        const avoided = new Set();
+        (profile?.avoid || []).forEach((term) => {
+            const re = _dietKeywordPattern(term.toLowerCase());
+            rows.forEach((r) => {
+                if (!re.test(r.name)) return;
+                avoided.add(term);
+                flag(r, "avoid", "You avoid this");
+            });
+        });
+        if (avoided.size) alerts.push(_allergenAlert("avoid", "🚫", `Includes ${_listText([...avoided])}`, " — on your avoid list."));
+
+        flags.forEach(({ level, labels }, tr) => {
+            tr.classList.add(`ing-row--${level}`);
+            const nameTd = tr.querySelector(".ing-name");
+            if (nameTd) nameTd.dataset.flag = `${level === "avoid" ? "🚫" : "⚠️"} ${[...labels].join(", ")}`;
+        });
+
+        if (!alerts.length && !found.size) return;
+        const info = document.createElement("div");
+        info.className = "allergen-info";
+        alerts.forEach((a) => info.appendChild(a));
+        if (found.size) {
+            const row = document.createElement("div");
+            row.className = "allergen-contains";
+            row.innerHTML = `<span class="allergen-contains-label">Contains</span>`;
+            Object.keys(DIET_CONFIG.allergens).filter((k) => found.has(k)).forEach((k) => {
+                const chip = document.createElement("span");
+                chip.className = "allergen-chip" + ((profile?.allergies || []).includes(k) ? " is-mine" : "");
+                chip.textContent = `${DIET_CONFIG.allergens[k].emoji} ${DIET_CONFIG.allergens[k].label}`;
+                row.appendChild(chip);
+            });
+            info.appendChild(row);
+        }
+        const ingH2 = [...scope.querySelectorAll("h2")].find((h2) => h2.textContent.includes("🧂"));
+        (ingH2 || table.closest(".ing-table-wrap") || table).insertAdjacentElement("beforebegin", info);
+    });
+}
+
 // Nutrition panel: macro cards, extra nutrients, % Daily Value, calorie split and a
 // "Per serving / Whole recipe" switch that follows the servings scaler.
 const NUTRITION_MACROS = [
@@ -1378,6 +1538,10 @@ function bubbleHtmlForSave(bubble) {
     clone.querySelectorAll(
         ".recipe-hero-placeholder, .recipe-hero-single, .recipe-image-grid, .recipe-images-section, .unit-toggle-wrap, .servings-scaler, .todoist-btn, .ing-toolbar, .meal-plan-list-btn, .save-recipe-btn, .nutrition-view-toggle"
     ).forEach(el => el.remove());
+    // Allergen warnings are personal to the viewer; rebuilt whenever the recipe is shown
+    clone.querySelectorAll(".allergen-info").forEach((el) => el.remove());
+    clone.querySelectorAll(".ing-row--allergy, .ing-row--diet, .ing-row--avoid").forEach((tr) => tr.classList.remove("ing-row--allergy", "ing-row--diet", "ing-row--avoid"));
+    clone.querySelectorAll(".ing-name[data-flag]").forEach((td) => td.removeAttribute("data-flag"));
     // Nutrition: always save per-serving amounts
     clone.querySelectorAll("[data-per-serving]").forEach((el) => { el.textContent = el.dataset.perServing; });
     clone.querySelectorAll(".nutrition-panel.is-total").forEach((el) => el.classList.remove("is-total"));
@@ -2196,6 +2360,15 @@ document.addEventListener("click", (e) => {
 document.getElementById("pantry-btn")?.addEventListener("click", closePlusMenu, { capture: true });
 document.getElementById("meal-plan-btn")?.addEventListener("click", closePlusMenu, { capture: true });
 document.getElementById("image-recipe-btn")?.addEventListener("click", closePlusMenu, { capture: true });
+
+// --- Import from link: any message with a link is imported; this just points the way ---
+document.getElementById("import-link-btn")?.addEventListener("click", () => {
+    closePlusMenu();
+    const original = input.placeholder;
+    input.placeholder = "Paste a recipe link — a blog or a YouTube video…";
+    input.focus();
+    input.addEventListener("blur", () => { if (!input.value.trim()) input.placeholder = original; }, { once: true });
+});
 
 // --- Pantry mode ---
 const pantryBtn        = document.getElementById("pantry-btn");

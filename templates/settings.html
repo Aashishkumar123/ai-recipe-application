@@ -227,6 +227,30 @@
                                 </div>
                             </div>
 
+                            <!-- Allergies -->
+                            <div class="px-5 py-4">
+                                <p class="text-sm font-medium mb-1">Allergies</p>
+                                <p class="page-text-muted text-xs mb-3">Kept out of every recipe, including hidden sources like sauces and stocks. If one still turns up, the recipe shows a warning.</p>
+                                <div class="flex flex-wrap gap-2" id="allergy-chips">
+                                    {% for val, label, emoji in allergy_options %}
+                                    <button data-allergy="{{ val }}"
+                                        class="pref-chip pref-chip-allergy py-1.5 px-3 text-xs font-medium rounded-full border transition-colors {% if val in user.allergies %}pref-chip-active{% endif %}">
+                                        {{ emoji }} {{ label }}
+                                    </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Ingredients to avoid -->
+                            <div class="px-5 py-4">
+                                <label for="avoid-input" class="text-sm font-medium mb-1 block">Ingredients I avoid</label>
+                                <p class="page-text-muted text-xs mb-3">Things you just don't like. Separate with commas — up to 20.</p>
+                                <input id="avoid-input" type="text" maxlength="600" autocomplete="off"
+                                    value="{{ user.avoid_ingredients|join:', ' }}"
+                                    placeholder="e.g. coriander, mushrooms, olives"
+                                    class="settings-input w-full px-3 py-2 text-sm border rounded-xl outline-none">
+                            </div>
+
                             <!-- Cuisine preferences -->
                             <div class="px-5 py-4">
                                 <p class="text-sm font-medium mb-1">Cuisine Preferences</p>
@@ -345,7 +369,7 @@
                             <div class="flex items-center justify-between gap-4 px-5 py-4">
                                 <div>
                                     <p class="text-sm font-medium">Use my recipe preferences</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Share your diet, cuisines, skill level and servings with the AI. Turn off for generic recipes.</p>
+                                    <p class="page-text-muted text-xs mt-0.5">Share your diet, allergies, cuisines, skill level and servings with the AI. Turn off for generic recipes — allergy warnings on recipes still show.</p>
                                 </div>
                                 <button id="personalization-toggle" class="toggle-switch" role="switch" aria-checked="{{ user.personalization_enabled|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
@@ -916,6 +940,8 @@ document.getElementById("save-prefs-btn")?.addEventListener("click", async () =>
     const skill    = document.querySelector(".skill-btn.skill-btn-active")?.dataset.skill || "intermediate";
     const dietary  = [...document.querySelectorAll("#dietary-chips .pref-chip-active")].map((c) => c.dataset.dietary);
     const cuisines = [...document.querySelectorAll("#cuisine-chips .pref-chip-active")].map((c) => c.dataset.cuisine);
+    const allergies = [...document.querySelectorAll("#allergy-chips .pref-chip-active")].map((c) => c.dataset.allergy);
+    const avoid    = (document.getElementById("avoid-input")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
 
     const btn = document.getElementById("save-prefs-btn");
     btn.disabled = true; btn.textContent = "Saving…";
@@ -924,7 +950,7 @@ document.getElementById("save-prefs-btn")?.addEventListener("click", async () =>
         await fetch("{% url 'save_preferences' %}", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value },
-            body: JSON.stringify({ cooking_skill: skill, default_servings: currentServings, dietary_restrictions: dietary, cuisine_preferences: cuisines }),
+            body: JSON.stringify({ cooking_skill: skill, default_servings: currentServings, dietary_restrictions: dietary, allergies, avoid_ingredients: avoid, cuisine_preferences: cuisines }),
         });
         const msg = document.getElementById("prefs-saved-msg");
         msg.classList.remove("hidden");

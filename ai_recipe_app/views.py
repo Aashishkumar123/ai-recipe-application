@@ -10,9 +10,12 @@ from django.views.decorators.http import require_http_methods
 from langchain_core.messages import HumanMessage, AIMessage
 from loguru import logger
 from .chat import stream_recipe, identify_dish_from_image
+from .importer import RecipeImportError, build_import_prompt, find_url
+from .importer import extract as extract_recipe
 from .models import ChatMessage, Chat
 from .utils import html_to_text, purge_expired_chats
 from .llm_models import DEFAULT_KEY, grouped_models, resolve
+from authentication.diet import client_config
 from billing.plans import effective_plan, limit_reached, record_recipe
 from .prompt import INSTRUCTION_STEPS_PROMPT
 from integrations.models import UserIntegrations
@@ -62,6 +65,7 @@ def chat(request, chat_id=None):
         "saved_recipes": saved_recipes,
         "llm_models": grouped_models(plan),
         "llm_model": current_model,
+        "diet_config": client_config(request.user),
     })
 
 
@@ -110,6 +114,18 @@ def chat_message(request):
     limit = limit_reached(request)
     if limit:
         return JsonResponse(limit, status=429)
+
+    # A link in the message imports the recipe from that page (a failed import isn't counted)
+    prompt_text, chat_title = dish_name, dish_name
+    link = find_url(dish_name)
+    if link:
+        try:
+            source = extract_recipe(link[0])
+        except RecipeImportError as exc:
+            logger.info("recipe import failed | url={} reason={}", link[0], exc)
+            return JsonResponse({"error": str(exc)}, status=422)
+        prompt_text = build_import_prompt(source, link[1])
+        chat_title = f"🔗 {source['title'] or source['site']}"
     record_recipe(request)
 
     language = request.session.get("language", "English")
@@ -134,7 +150,7 @@ def chat_message(request):
                 logger.warning("chat_id {} not found for user={} — creating new", chat_id, request.user)
 
         if chat_obj is None:
-            chat_obj = Chat.objects.create(title=dish_name[:255], user=request.user)
+            chat_obj = Chat.objects.create(title=chat_title[:255], user=request.user)
             logger.info("New Chat created | id={} title={!r} user={}", chat_obj.id, chat_obj.title, request.user)
         else:
             past = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")[:10]
@@ -154,7 +170,7 @@ def chat_message(request):
             if chat_obj:
                 yield f"data: {json.dumps({'chat_id': str(chat_obj.id), 'chat_title': chat_obj.title})}\n\n"
 
-            for token in stream_recipe(dish_name, language, lc_history, user=request.user,
+            for token in stream_recipe(prompt_text, language, lc_history, user=request.user,
                                        model_key=model_option.key):
                 yield f"data: {json.dumps({'token': token})}\n\n"
 

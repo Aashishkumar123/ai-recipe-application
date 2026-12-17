@@ -1,3 +1,4 @@
+import re
 import io
 import json
 import shutil
@@ -1079,3 +1080,65 @@ class AnnouncementTests(NotificationTestCase):
         self.assertNotIn("sent to", self.run_command("--kind", "announcements"))
         self.assertEqual([m.to for m in mail.outbox], [["cook@example.com"]])
         self.assertEqual(Notification.objects.get().type, "announcement")
+
+
+# ── Allergies & avoided ingredients ───────────────────────────────────────────
+
+class AllergyPreferencesTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(email="allergy@example.com")
+        self.client.force_login(self.user)
+
+    def _save(self, **data):
+        return self.client.post(reverse("save_preferences"), data=json.dumps(data), content_type="application/json")
+
+    def test_saves_valid_allergies_and_avoid_list(self):
+        self._save(allergies=["peanuts", "sesame", "bogus"], avoid_ingredients=[" Coriander ", "mushrooms", "coriander", ""],
+                   dietary_restrictions=["pescatarian"])
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.allergies, ["peanuts", "sesame"])
+        self.assertEqual(self.user.avoid_ingredients, ["Coriander", "mushrooms"])
+        self.assertEqual(self.user.dietary_restrictions, ["pescatarian"])
+
+    def test_avoid_list_untouched_when_not_sent(self):
+        self.user.avoid_ingredients = ["olives"]
+        self.user.save()
+        self._save(allergies=[])
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.avoid_ingredients, ["olives"])
+
+    def test_clean_avoid_list_limits(self):
+        from .diet import clean_avoid_list
+        self.assertEqual(clean_avoid_list("a, b ,, a"), ["a", "b"])
+        self.assertEqual(len(clean_avoid_list([f"item {i}" for i in range(50)])), 20)
+        self.assertEqual(len(clean_avoid_list(["x" * 100])[0]), 40)
+        self.assertEqual(clean_avoid_list(None), [])
+
+    def test_settings_shows_allergy_chips(self):
+        self.user.allergies = ["sesame"]
+        self.user.save()
+        page = self.client.get(reverse("settings")).content.decode()
+        self.assertIn('data-allergy="peanuts"', page)
+        self.assertRegex(page, r'data-allergy="sesame"\s+class="[^"]*pref-chip-active')
+
+    def test_prompt_includes_allergies_only_with_personalization(self):
+        from ai_recipe_app.chat import _build_system_prompt
+        self.user.allergies = ["peanuts", "shellfish"]
+        self.user.avoid_ingredients = ["coriander"]
+        self.user.save()
+        prompt = _build_system_prompt("English", user=self.user)
+        self.assertIn("ALLERGIES (severe): Peanuts, Shellfish", prompt)
+        self.assertIn("Ingredients they avoid: coriander", prompt)
+        self.user.personalization_enabled = False
+        self.assertNotIn("Peanuts", _build_system_prompt("English", user=self.user))
+
+    def test_chat_page_carries_profile_for_warnings(self):
+        self.user.allergies = ["eggs"]
+        self.user.personalization_enabled = False      # warnings still apply
+        self.user.save()
+        page = self.client.get(reverse("chat")).content.decode()
+        config = json.loads(re.search(r'<script id="diet-config" type="application/json">(.*?)</script>', page, re.S).group(1))
+        self.assertEqual(config["profile"]["allergies"], ["eggs"])
+        self.assertIn("tree_nuts", config["allergens"])
+        self.assertEqual(config["diets"]["vegetarian"]["groups"], ["meat"])

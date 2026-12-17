@@ -2147,6 +2147,65 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
 [data-theme="dark"] .nutrition-value { color: #f3f4f6; }
 [data-theme="dark"] .nutrition-label { color: #9ca3af; }
 
+/* "Imported from …" credit on recipes imported from a link */
+.bot-bubble .recipe-source { margin: 0.25rem 0 0.5rem !important; font-size: 0.78rem !important; color: #6b7280 !important; }
+.bot-bubble p.recipe-source a { color: var(--color-brand-600) !important; font-weight: 600; text-decoration: none; }
+.bot-bubble p.recipe-source a:hover { text-decoration: underline; }
+[data-theme="dark"] .bot-bubble .recipe-source { color: #a1a1aa !important; }
+[data-theme="dark"] .bot-bubble p.recipe-source a { color: var(--color-brand-400) !important; }
+
+/* Allergen & diet warnings on recipe cards */
+.allergen-info { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0 0.25rem; }
+.allergen-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.75rem;
+    border: 1px solid;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+.allergen-alert p { margin: 0 !important; }
+.allergen-alert-icon { flex-shrink: 0; line-height: 1.45; }
+.allergen-alert--allergy { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.allergen-alert--diet    { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.allergen-alert--avoid   { background: #f9fafb; border-color: #e5e7eb; color: #4b5563; }
+[data-theme="dark"] .allergen-alert--allergy { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+[data-theme="dark"] .allergen-alert--diet    { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); color: #fcd34d; }
+[data-theme="dark"] .allergen-alert--avoid   { background: #1f1f23; border-color: #3f3f46; color: #d4d4d8; }
+
+.allergen-contains { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.allergen-contains-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9ca3af; margin-right: 0.125rem; }
+.allergen-chip { padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid #e5e7eb; font-size: 0.72rem; font-weight: 500; color: #4b5563; }
+.allergen-chip.is-mine { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; font-weight: 700; }
+[data-theme="dark"] .allergen-chip { border-color: #3f3f46; color: #d4d4d8; }
+[data-theme="dark"] .allergen-chip.is-mine { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+
+/* Flagged ingredient rows (label via ::after so it never ends up in shopping lists) */
+.ing-row--allergy > td { background: #fef2f2 !important; }
+.ing-row--diet > td    { background: #fffbeb !important; }
+.ing-row--avoid > td   { background: #f9fafb !important; }
+[data-theme="dark"] .ing-row--allergy > td { background: rgba(239,68,68,0.10) !important; }
+[data-theme="dark"] .ing-row--diet > td    { background: rgba(245,158,11,0.10) !important; }
+[data-theme="dark"] .ing-row--avoid > td   { background: rgba(255,255,255,0.03) !important; }
+.ing-name[data-flag]::after {
+    content: attr(data-flag);
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.66rem;
+    font-weight: 600;
+}
+.ing-row--allergy .ing-name[data-flag]::after { color: #dc2626; }
+.ing-row--diet .ing-name[data-flag]::after    { color: #b45309; }
+.ing-row--avoid .ing-name[data-flag]::after   { color: #6b7280; }
+[data-theme="dark"] .ing-row--allergy .ing-name[data-flag]::after { color: #f87171; }
+[data-theme="dark"] .ing-row--diet .ing-name[data-flag]::after    { color: #fbbf24; }
+
+/* Settings: selected allergy chips are red, not brand */
+.pref-chip-allergy.pref-chip-active { background: #fef2f2 !important; border-color: #f87171 !important; color: #b91c1c !important; }
+[data-theme="dark"] .pref-chip-allergy.pref-chip-active { background: rgba(239,68,68,0.15) !important; border-color: rgba(239,68,68,0.5) !important; color: #fca5a5 !important; }
+
 /* Nutrition panel: view toggle, extras, % DV, calorie split */
 .nutrition-panel { position: relative; margin: 0.5rem 0 1rem; }
 .nutrition-panel .nutrition-grid { margin: 0 0 0.5rem; }

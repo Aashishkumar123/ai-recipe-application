@@ -2,6 +2,7 @@ from langchain_core.messages import HumanMessage
 from loguru import logger
 
 from ai_recipe_app.prompt import AISLE_CLASSIFY_PROMPT, MEAL_PLAN_SHOPPING_PROMPT
+from authentication.diet import allergy_labels
 from integrations.services import parse_bot_json
 
 from .aisles import AISLES
@@ -42,8 +43,13 @@ def meal_plan_shopping_items(title: str, days: list[dict], servings: int, langua
         for d in days
     )
     diet = ""
-    if user is not None and getattr(user, "personalization_enabled", False) and user.dietary_restrictions:
-        diet = f"\nDietary restrictions to respect: {', '.join(r.title() for r in user.dietary_restrictions)}\n"
+    if user is not None and getattr(user, "personalization_enabled", False):
+        rules = []
+        if user.dietary_restrictions:
+            rules.append(f"Dietary restrictions to respect: {', '.join(r.title() for r in user.dietary_restrictions)}")
+        if user.allergies:
+            rules.append(f"Allergies — never list these or anything containing them: {', '.join(allergy_labels(user.allergies))}")
+        diet = f"\n{chr(10).join(rules)}\n" if rules else ""
 
     prompt = MEAL_PLAN_SHOPPING_PROMPT.substitute(
         title=title or "Meal plan", meals=meals, servings=servings, diet=diet, language=language,

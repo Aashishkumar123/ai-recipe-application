@@ -239,6 +239,9 @@
                         <button type="button" id="image-recipe-btn" class="plus-menu-item" role="menuitem">
                             <span>📸</span><span>Image to Recipe</span>
                         </button>
+                        <button type="button" id="import-link-btn" class="plus-menu-item" role="menuitem">
+                            <span>🔗</span><span>Import from link</span>
+                        </button>
                     </div>
                 </div>
 
@@ -437,7 +440,8 @@
 window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
-<script src="{% static 'chat.js' %}?v=33"></script>
+{{ diet_config|json_script:"diet-config" }}
+<script src="{% static 'chat.js' %}?v=35"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible
