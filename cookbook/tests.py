@@ -207,3 +207,133 @@ class CaloriesTests(CookbookTestCase):
         self.assertIn("🔥 380 kcal", page)
         self.assertIn('data-filter="light"', page)
         self.assertEqual(page.count('data-light="1"'), 1)
+
+
+# ── Collections & public sharing ──────────────────────────────────────────────
+
+import tempfile  # noqa: E402
+from io import BytesIO  # noqa: E402
+from unittest.mock import patch  # noqa: E402
+
+from django.test import override_settings  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from .models import Collection  # noqa: E402
+
+CARD = ('<h1>🍽️ Pad Thai</h1><p>Prep: 15 min · Cook: 10 min</p><p>Sweet, sour and smoky rice noodles with prawns.</p>'
+        '<div class="nutrition-split-bar"><span class="nutrition-seg" style="width:30%;position:fixed"></span></div>'
+        '<button class="cook-now-btn">Cook Now</button><img src=x onerror="alert(1)"><script>alert(2)</script>'
+        '<a href="javascript:alert(3)">bad</a><a href="https://en.wikipedia.org/wiki/Pad_thai" data-x="1">Pad thai</a>')
+
+
+class SanitizerTests(TestCase):
+    def test_public_html_is_safe(self):
+        from .sharing import safe_recipe_html
+        html = safe_recipe_html(CARD)
+        for bad in ("<script", "onerror", "javascript:", "<button", "Cook Now", "<img", "position:fixed"):
+            self.assertNotIn(bad, html)
+        for kept in ('<h1>🍽️ Pad Thai</h1>', 'class="nutrition-seg"', "width:30%", 'data-x="1"',
+                     'href="https://en.wikipedia.org/wiki/Pad_thai"', "Sweet, sour"):
+            self.assertIn(kept, html)
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class SharingTests(CookbookTestCase):
+    def setUp(self):
+        super().setUp()
+        self.recipe = SavedRecipe.objects.create(user=self.user, title="Pad Thai", html=CARD, country="Thailand 🇹🇭",
+                                                 total_minutes=25, servings="2")
+        self.other_recipe = SavedRecipe.objects.create(user=self.user, title="Tiramisu", html="<h1>Tiramisu</h1>")
+
+    def test_recipe_link_on_and_off(self):
+        data = self._post("cookbook_share", {"public": True}, recipe_id=self.recipe.id).json()
+        self.assertTrue(data["is_public"])
+        token = self.recipe.__class__.objects.get(id=self.recipe.id).share_token
+        self.assertTrue(data["url"].endswith(f"/r/{token}/"))
+        page = Client().get(f"/r/{token}/").content.decode()
+        self.assertIn('<meta property="og:title" content="Pad Thai">', page)
+        self.assertIn('content="Sweet, sour and smoky rice noodles with prawns."', page)
+        self.assertIn(f"/r/{token}/preview.png?v=", page)
+        self.assertIn('name="twitter:card" content="summary_large_image"', page)
+        self.assertNotIn("<script>alert", page)
+        self.assertNotIn("cook@example.com", page)
+        # Off: the link stops working, and comes back unchanged when turned on again
+        self._post("cookbook_share", {"public": False}, recipe_id=self.recipe.id)
+        self.assertEqual(Client().get(f"/r/{token}/").status_code, 404)
+        again = self._post("cookbook_share", {"public": True}, recipe_id=self.recipe.id).json()
+        self.assertEqual(again["url"], data["url"])
+
+    def test_unknown_link_404(self):
+        self.assertEqual(Client().get("/r/nope/").status_code, 404)
+        self.assertEqual(Client().get("/c/nope/").status_code, 404)
+
+    def test_preview_image(self):
+        self._post("cookbook_share", {"public": True}, recipe_id=self.recipe.id)
+        token = SavedRecipe.objects.get(id=self.recipe.id).share_token
+        response = Client().get(f"/r/{token}/preview.png")
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(Image.open(BytesIO(response.content)).size, (1200, 630))
+
+    def test_photos_only_fetched_from_unsplash(self):
+        from .sharing import _fetch_photo
+        with patch("cookbook.sharing.httpx.get") as get:
+            self.assertIsNone(_fetch_photo("http://169.254.169.254/latest/meta-data"))
+            self.assertIsNone(_fetch_photo("https://evil.example/photo.jpg"))
+            get.assert_not_called()
+
+    def test_collection_lifecycle(self):
+        data = self._post("collection_create", {"name": "  Weeknight   dinners ", "recipe_ids": [self.recipe.id]}).json()
+        cid = data["collection"]["id"]
+        self.assertEqual(data["collection"]["name"], "Weeknight dinners")
+        self.assertEqual(data["collection"]["recipe_ids"], [self.recipe.id])
+        data = self._post("collection_update", {"recipe_ids": [self.recipe.id, self.other_recipe.id], "description": "Quick ones"},
+                          collection_id=cid).json()
+        self.assertEqual(data["collection"]["recipe_ids"], [self.recipe.id, self.other_recipe.id])
+        shared = self._post("collection_share", {"public": True}, collection_id=cid).json()["collection"]
+        token = Collection.objects.get(id=cid).share_token
+        page = Client().get(f"/c/{token}/").content.decode()
+        self.assertIn('<meta property="og:title" content="Weeknight dinners">', page)
+        self.assertIn("Quick ones", page)
+        self.assertIn(f"/c/{token}/{self.recipe.id}/", page)
+        self.assertIn(shared["url"], page)
+        # Recipes open inside the collection, even though they aren't shared on their own
+        self.assertEqual(Client().get(f"/c/{token}/{self.recipe.id}/").status_code, 200)
+        self._post("collection_update", {"recipe_ids": [self.recipe.id]}, collection_id=cid)
+        self.assertEqual(Client().get(f"/c/{token}/{self.other_recipe.id}/").status_code, 404)
+        # Deleting the collection keeps its recipes
+        self._post("collection_delete", collection_id=cid)
+        self.assertEqual(Client().get(f"/c/{token}/").status_code, 404)
+        self.assertTrue(SavedRecipe.objects.filter(id=self.recipe.id).exists())
+
+    def test_recipe_page_sets_collections(self):
+        a = Collection.objects.create(user=self.user, name="A")
+        b = Collection.objects.create(user=self.user, name="B")
+        self._post("cookbook_recipe_collections", {"collection_ids": [a.id, b.id]}, recipe_id=self.recipe.id)
+        self._post("cookbook_recipe_collections", {"collection_ids": [b.id]}, recipe_id=self.recipe.id)
+        self.assertEqual(list(self.recipe.collections.values_list("name", flat=True)), ["B"])
+
+    def test_cannot_use_other_peoples_things(self):
+        other = User.objects.create_user(email="other@example.com")
+        theirs = SavedRecipe.objects.create(user=other, title="Secret", html="<h1>Secret</h1>")
+        their_coll = Collection.objects.create(user=other, name="Theirs")
+        mine = self._post("collection_create", {"name": "Mine", "recipe_ids": [theirs.id, self.recipe.id]}).json()["collection"]
+        self.assertEqual(mine["recipe_ids"], [self.recipe.id])
+        self.assertEqual(self._post("collection_share", {"public": True}, collection_id=their_coll.id).status_code, 404)
+        self.assertEqual(self._post("cookbook_share", {"public": True}, recipe_id=theirs.id).status_code, 404)
+        self._post("cookbook_recipe_collections", {"collection_ids": [their_coll.id]}, recipe_id=self.recipe.id)
+        self.assertFalse(their_coll.recipes.exists())
+
+    def test_name_required(self):
+        self.assertEqual(self._post("collection_create", {"name": "  "}).status_code, 400)
+
+
+class SharedChatSanitizedTests(TestCase):
+    def test_shared_chat_html_is_sanitized(self):
+        from ai_recipe_app.models import ChatMessage
+        user = User.objects.create_user(email="sharer@example.com")
+        chat = Chat.objects.create(user=user, title="Pad Thai", is_public=True)
+        ChatMessage.objects.create(chat=chat, sender="bot", content=CARD)
+        page = Client().get(reverse("public-chat", args=[chat.id])).content.decode()
+        self.assertNotIn("<script>alert(2)", page)
+        self.assertNotIn("onerror", page)
+        self.assertIn("Sweet, sour and smoky", page)

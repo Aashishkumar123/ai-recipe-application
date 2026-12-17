@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+{% load sharing %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ chat_obj.title }} — Recipe Chef</title>
     {% load static %}
-    <link rel="stylesheet" href="{% static 'output.css' %}?v=47">
+    <link rel="stylesheet" href="{% static 'output.css' %}?v=48">
     {% include "partials/pwa_head.html" %}
 </head>
 <body class="min-h-screen antialiased" style="background:#f9fafb;">
@@ -47,7 +47,7 @@
             <div class="flex gap-3 md:gap-4 py-4">
                 <div class="bot-avatar shrink-0 mt-0.5">🍳</div>
                 <div class="flex-1 min-w-0">
-                    <div class="bot-bubble">{{ msg.content|safe }}</div>
+                    <div class="bot-bubble">{{ msg.content|safe_recipe }}</div>
                 </div>
             </div>
             {% endif %}

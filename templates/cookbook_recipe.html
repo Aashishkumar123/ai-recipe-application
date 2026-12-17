@@ -20,6 +20,11 @@
         {% if recipe.source_chat_id %}
         <a href="{% url 'chat-history' recipe.source_chat_id %}" class="account-btn shrink-0 hidden sm:inline-flex">Open chat</a>
         {% endif %}
+        <div class="relative shrink-0">
+            <button id="cb-coll-btn" type="button" class="account-btn" aria-haspopup="true" aria-expanded="false">📁<span class="hidden sm:inline"> Collections</span></button>
+            <div id="cb-coll-menu" class="cb-coll-menu" hidden></div>
+        </div>
+        <button id="cb-share-btn" type="button" class="account-btn shrink-0" aria-haspopup="dialog" aria-expanded="false">Share</button>
         <button id="cb-remove-btn" type="button" class="danger-btn shrink-0">Remove</button>
     </header>
 
@@ -58,6 +63,8 @@ window.USER_AUTHENTICATED = true;
 window.COOKBOOK_PAGE      = true;
 </script>
 {{ diet_config|json_script:"diet-config" }}
+{{ collections|json_script:"cb-recipe-collections" }}
+<script src="{% static 'sharing.js' %}?v=1"></script>
 <script src="{% static 'chat.js' %}?v=38"></script>
 <script>
 (function () {
@@ -115,6 +122,65 @@ window.COOKBOOK_PAGE      = true;
     tagsWrap.addEventListener("click", (e) => {
         const x = e.target.closest(".cb-tag-remove");
         if (x) saveTags(currentTags().filter((t) => t !== x.parentElement.dataset.tag));
+    });
+
+    // Share (public link)
+    let share = { isPublic: {{ recipe.is_public|yesno:"true,false" }}, url: "{{ share_url|escapejs }}" };
+    document.getElementById("cb-share-btn").addEventListener("click", (e) => {
+        window.ShareLink.open(e.currentTarget, {
+            kind: "recipe", title: "{{ recipe.title|escapejs }}", isPublic: share.isPublic, url: share.url,
+            setPublic: async (pub) => {
+                const data = await post(`/cookbook/api/${RECIPE_ID}/share/`, { public: pub });
+                share = { isPublic: data.is_public, url: data.url };
+                return data;
+            },
+        });
+    });
+
+    // Collections this recipe is in
+    let colls = JSON.parse(document.getElementById("cb-recipe-collections").textContent);
+    const collBtn = document.getElementById("cb-coll-btn");
+    const collMenu = document.getElementById("cb-coll-menu");
+    const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+    function renderColls() {
+        collMenu.innerHTML =
+            (colls.length ? colls.map((c) => `<label class="cb-coll-option"><input type="checkbox" value="${c.id}"${c.has ? " checked" : ""}> ${escHtml(c.name)}</label>`).join("")
+                          : `<p class="cb-coll-empty">No collections yet.</p>`) +
+            `<form class="cb-coll-quick"><input maxlength="60" placeholder="New collection…" aria-label="New collection name"><button type="submit">Add</button></form>`;
+    }
+    function setCollOpen(open) {
+        collMenu.hidden = !open;
+        collBtn.setAttribute("aria-expanded", String(open));
+        if (open) renderColls();
+    }
+    collBtn.addEventListener("click", () => setCollOpen(collMenu.hidden));
+    document.addEventListener("click", (e) => { if (!collMenu.hidden && !collMenu.contains(e.target) && !collBtn.contains(e.target)) setCollOpen(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !collMenu.hidden) { setCollOpen(false); collBtn.focus(); } });
+    collMenu.addEventListener("change", async (e) => {
+        const box = e.target.closest('input[type="checkbox"]');
+        if (!box) return;
+        colls.find((c) => c.id === Number(box.value)).has = box.checked;
+        try {
+            await post(`/cookbook/api/${RECIPE_ID}/collections/`, { collection_ids: colls.filter((c) => c.has).map((c) => c.id) });
+            window.showSidebarToast?.(box.checked ? "Added to collection" : "Removed from collection");
+        } catch (err) {
+            box.checked = !box.checked;
+            window.showSidebarToast?.(err.message);
+        }
+    });
+    collMenu.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = e.target.querySelector("input");
+        const name = input.value.trim();
+        if (!name) return;
+        try {
+            const { collection } = await post("{% url 'collection_create' %}", { name, recipe_ids: [RECIPE_ID] });
+            colls.push({ id: collection.id, name: collection.name, has: true });
+            colls.sort((a, b) => a.name.localeCompare(b.name));
+            renderColls();
+            window.showSidebarToast?.(`Added to “${collection.name}”`);
+        } catch (err) { window.showSidebarToast?.(err.message); }
     });
 
     // Remove from cookbook (second click confirms)

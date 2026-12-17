@@ -21,6 +21,14 @@
         <div class="max-w-5xl mx-auto px-4 md:px-8 py-6">
 
             {% if recipes %}
+            <!-- Collections -->
+            <div class="cb-collections" id="cb-collections" role="group" aria-label="Collections"></div>
+            <div id="cb-coll-head" class="cb-coll-head settings-card border rounded-2xl shadow-sm" hidden></div>
+            <div id="cb-select-bar" class="cb-select-bar" hidden>
+                <p><strong id="cb-select-count">0</strong> in this collection · tap recipes to add or remove them</p>
+                <button type="button" id="cb-select-done" class="cb-select-done">Done</button>
+            </div>
+
             <!-- Search + filters -->
             <div class="flex flex-col gap-3 mb-6">
                 <div class="cb-search settings-input flex items-center gap-2 px-3 py-2 border rounded-xl">
@@ -48,7 +56,7 @@
             <!-- Recipe grid -->
             <div id="cb-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {% for recipe in recipes %}
-                <article class="cb-card settings-card rounded-2xl border shadow-sm"
+                <article class="cb-card settings-card rounded-2xl border shadow-sm" data-id="{{ recipe.id }}"
                    data-search="{{ recipe.title|lower }} {{ recipe.cuisine|lower }} {{ recipe.ingredients|lower }} {% for t in recipe.tags %}{{ t|lower }} {% endfor %}"
                    data-difficulty="{{ recipe.difficulty|lower }}"
                    data-quick="{{ recipe.is_quick|yesno:'1,0' }}"
@@ -86,8 +94,8 @@
                 {% endfor %}
             </div>
             <div id="cb-no-results" class="hidden text-center py-16">
-                <p class="text-sm font-medium">No recipes match</p>
-                <p class="page-text-muted text-xs mt-1">Try a different search or filter.</p>
+                <p class="text-sm font-medium" id="cb-no-results-title">No recipes match</p>
+                <p class="page-text-muted text-xs mt-1" id="cb-no-results-hint">Try a different search or filter.</p>
             </div>
 
             {% else %}
@@ -105,6 +113,8 @@
 {% endblock %}
 
 {% block scripts %}
+{{ collections_data|json_script:"cb-collections-data" }}
+<script src="{% static 'sharing.js' %}?v=1"></script>
 <script>
 (function () {
     const grid = document.getElementById("cb-grid");
@@ -113,6 +123,193 @@
     const search = document.getElementById("cb-search");
     const noResults = document.getElementById("cb-no-results");
     let activeFilter = "all";
+    let activeCollection = null;     // id of the collection being viewed
+    let selecting = null;            // Set of recipe ids while adding/removing recipes
+
+    // ── Collections ──
+    const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    const post = async (url, body = {}) => {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+        return data;
+    };
+    const toast = (msg) => window.showSidebarToast?.(msg);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    let collections = JSON.parse(document.getElementById("cb-collections-data").textContent);
+    const bar = document.getElementById("cb-collections");
+    const head = document.getElementById("cb-coll-head");
+    const selectBar = document.getElementById("cb-select-bar");
+    const current = () => collections.find((c) => c.id === activeCollection) || null;
+    let creating = false, editing = false, confirmDelete = false;
+
+    function renderBar() {
+        bar.innerHTML =
+            `<button type="button" class="cb-coll-chip${activeCollection === null ? " is-active" : ""}" data-coll="">All recipes <span>${cards.length}</span></button>` +
+            collections.map((c) => `<button type="button" class="cb-coll-chip${c.id === activeCollection ? " is-active" : ""}" data-coll="${c.id}">
+                📁 ${esc(c.name)} <span>${c.recipe_ids.length}</span>${c.is_public ? ` <i class="cb-coll-public" title="Public link is on">🔗</i>` : ""}</button>`).join("") +
+            (creating
+                ? `<form class="cb-coll-form" id="cb-coll-form"><input id="cb-coll-name-input" maxlength="60" placeholder="e.g. Weeknight dinners" aria-label="Collection name">
+                       <button type="submit">Create</button><button type="button" data-cancel aria-label="Cancel">×</button></form>`
+                : `<button type="button" class="cb-coll-new" id="cb-coll-new">＋ New collection</button>`);
+        if (creating) document.getElementById("cb-coll-name-input")?.focus();
+    }
+
+    function renderHead() {
+        const c = current();
+        head.hidden = !c;
+        if (!c) return;
+        const n = c.recipe_ids.length;
+        head.innerHTML = editing
+            ? `<form class="cb-coll-edit" id="cb-coll-edit">
+                    <input name="name" maxlength="60" aria-label="Name" required>
+                    <input name="description" maxlength="200" placeholder="Short description (optional)" aria-label="Description">
+                    <div class="cb-coll-edit-actions"><button type="button" data-cancel class="account-btn">Cancel</button><button type="submit" class="cb-select-done">Save</button></div>
+               </form>`
+            : `<div class="min-w-0">
+                    <h2 class="cb-coll-title"></h2>
+                    <p class="cb-coll-desc page-text-muted"></p>
+                    <p class="cb-coll-meta page-text-muted">${n} recipe${n === 1 ? "" : "s"}${c.is_public ? " · 🔗 Public link on" : ""}</p>
+               </div>
+               <div class="cb-coll-actions">
+                    <button type="button" class="account-btn" data-act="share" aria-haspopup="dialog" aria-expanded="false">Share</button>
+                    <button type="button" class="account-btn" data-act="select">Add / remove recipes</button>
+                    <button type="button" class="account-btn" data-act="edit">Rename</button>
+                    <button type="button" class="danger-btn" data-act="delete">${confirmDelete ? "Click to confirm" : "Delete"}</button>
+               </div>`;
+        if (editing) {
+            head.querySelector('[name="name"]').value = c.name;
+            head.querySelector('[name="description"]').value = c.description;
+            head.querySelector('[name="name"]').focus();
+        } else {
+            head.querySelector(".cb-coll-title").textContent = `📁 ${c.name}`;
+            const desc = head.querySelector(".cb-coll-desc");
+            desc.textContent = c.description;
+            desc.hidden = !c.description;
+        }
+    }
+
+    function renderSelecting() {
+        selectBar.hidden = !selecting;
+        grid.classList.toggle("is-selecting", !!selecting);
+        cards.forEach((card) => card.classList.toggle("is-selected", !!selecting && selecting.has(Number(card.dataset.id))));
+        if (selecting) document.getElementById("cb-select-count").textContent = selecting.size;
+    }
+
+    function update(collection) {
+        collections = collections.map((c) => (c.id === collection.id ? collection : c));
+        if (!collections.some((c) => c.id === collection.id)) collections.push(collection);
+        collections.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function refresh() {
+        renderBar();
+        renderHead();
+        renderSelecting();
+        apply();
+    }
+
+    bar.addEventListener("click", (e) => {
+        if (e.target.closest("#cb-coll-new")) { creating = true; renderBar(); return; }
+        if (e.target.closest("[data-cancel]")) { creating = false; renderBar(); return; }
+        const chip = e.target.closest(".cb-coll-chip");
+        if (!chip || selecting) return;
+        activeCollection = chip.dataset.coll ? Number(chip.dataset.coll) : null;
+        editing = confirmDelete = false;
+        refresh();
+    });
+    bar.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("cb-coll-name-input").value.trim();
+        if (!name) return;
+        try {
+            const { collection } = await post("{% url 'collection_create' %}", { name });
+            update(collection);
+            creating = false;
+            activeCollection = collection.id;
+            selecting = new Set();    // straight into picking recipes
+            refresh();
+        } catch (err) { toast(err.message); }
+    });
+
+    head.addEventListener("click", async (e) => {
+        const c = current();
+        if (!c) return;
+        if (e.target.closest("[data-cancel]")) { editing = false; renderHead(); return; }
+        const act = e.target.closest("[data-act]")?.dataset.act;
+        if (act === "share") {
+            window.ShareLink.open(e.target.closest("[data-act]"), {
+                kind: "collection", title: c.name, isPublic: c.is_public, url: c.url,
+                setPublic: async (pub) => {
+                    const { collection } = await post(`/cookbook/api/collections/${c.id}/share/`, { public: pub });
+                    update(collection);
+                    renderBar();
+                    head.querySelector(".cb-coll-meta").textContent =
+                        `${collection.recipe_ids.length} recipe${collection.recipe_ids.length === 1 ? "" : "s"}${collection.is_public ? " · 🔗 Public link on" : ""}`;
+                    return collection;
+                },
+            });
+        } else if (act === "select") {
+            selecting = new Set(c.recipe_ids);
+            refresh();
+        } else if (act === "edit") {
+            editing = true;
+            renderHead();
+        } else if (act === "delete") {
+            if (!confirmDelete) {
+                confirmDelete = true;
+                renderHead();
+                setTimeout(() => { confirmDelete = false; if (!editing) renderHead(); }, 3000);
+                return;
+            }
+            try {
+                await post(`/cookbook/api/collections/${c.id}/delete/`);
+                collections = collections.filter((x) => x.id !== c.id);
+                activeCollection = null;
+                confirmDelete = false;
+                toast("Collection deleted — its recipes are still in My Recipes");
+                refresh();
+            } catch (err) { toast(err.message); }
+        }
+    });
+    head.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        try {
+            const { collection } = await post(`/cookbook/api/collections/${activeCollection}/update/`, {
+                name: form.name.value, description: form.description.value,
+            });
+            update(collection);
+            editing = false;
+            refresh();
+        } catch (err) { toast(err.message); }
+    });
+
+    // Picking recipes: clicking a card toggles it instead of opening it
+    grid.addEventListener("click", (e) => {
+        if (!selecting) return;
+        const card = e.target.closest(".cb-card");
+        if (!card) return;
+        e.preventDefault();
+        const id = Number(card.dataset.id);
+        selecting.has(id) ? selecting.delete(id) : selecting.add(id);
+        renderSelecting();
+    }, true);
+    document.getElementById("cb-select-done").addEventListener("click", async () => {
+        const c = current();
+        if (!c) return;
+        const order = [...c.recipe_ids.filter((id) => selecting.has(id)), ...[...selecting].filter((id) => !c.recipe_ids.includes(id))];
+        try {
+            const { collection } = await post(`/cookbook/api/collections/${c.id}/update/`, { recipe_ids: order });
+            update(collection);
+            selecting = null;
+            refresh();
+        } catch (err) { toast(err.message); }
+    });
 
     function matchesFilter(card) {
         if (activeFilter === "all") return true;
@@ -126,12 +323,18 @@
     function apply() {
         const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
         let shown = 0;
+        const coll = selecting ? null : current();
         cards.forEach((card) => {
-            const visible = matchesFilter(card) && terms.every((t) => card.dataset.search.includes(t));
+            const inCollection = !coll || coll.recipe_ids.includes(Number(card.dataset.id));
+            const visible = inCollection && matchesFilter(card) && terms.every((t) => card.dataset.search.includes(t));
             card.hidden = !visible;
             if (visible) shown++;
         });
         noResults.classList.toggle("hidden", shown > 0);
+        const empty = coll && !coll.recipe_ids.length;
+        document.getElementById("cb-no-results-title").textContent = empty ? "This collection is empty" : "No recipes match";
+        document.getElementById("cb-no-results-hint").textContent = empty
+            ? "Use “Add / remove recipes” to fill it." : "Try a different search or filter.";
     }
 
     document.getElementById("cb-filters").addEventListener("click", (e) => {
@@ -142,6 +345,7 @@
         apply();
     });
     search.addEventListener("input", apply);
+    refresh();
 })();
 </script>
 {% endblock %}

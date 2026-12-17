@@ -1,0 +1,50 @@
+{% load sharing %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include "public/_head.html" %}
+</head>
+<body class="min-h-screen antialiased public-page" style="background:#f9fafb;">
+    {% include "public/_chrome.html" %}
+
+    <main class="max-w-4xl mx-auto px-4 pt-6 pb-28">
+        <section class="pub-collection-head">
+            <p class="pub-label">📁 Recipe collection</p>
+            <h1>{{ collection.name }}</h1>
+            {% if collection.description %}<p class="pub-desc">{{ collection.description }}</p>{% endif %}
+            <p class="pub-count">{{ recipes|length }} recipe{{ recipes|length|pluralize }}</p>
+        </section>
+
+        {% if recipes %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for recipe in recipes %}
+            <article class="cb-card bg-white rounded-2xl border border-gray-200 shadow-sm">
+                <a href="{% url 'public_collection_recipe' token recipe.id %}" class="cb-card-link" aria-label="{{ recipe.title }}"></a>
+                <div class="cb-card-top{% if recipe.kind == 'pantry' %} is-pantry{% endif %}{% if recipe.image_url %} has-image{% endif %}">
+                    {% if recipe.image_url %}
+                    <img src="{{ recipe.image_url|photo_width:700 }}" alt="{{ recipe.title }}" class="cb-card-img" loading="lazy"
+                         onerror="this.closest('.cb-card-top').classList.remove('has-image'); this.remove();">
+                    <span class="cb-card-flag-badge">{{ recipe.flag|default:"🍽️" }}</span>
+                    {% if recipe.image_credit_name %}
+                    <a href="{{ recipe.image_credit_link|default:'https://unsplash.com/?utm_source=recipe_chef&utm_medium=referral' }}" target="_blank" rel="noopener nofollow" class="cb-card-credit">📷 {{ recipe.image_credit_name }}</a>
+                    {% endif %}
+                    {% endif %}
+                    <span class="cb-card-flag" aria-hidden="true">{{ recipe.flag|default:"🍽️" }}</span>
+                    {% if recipe.difficulty %}<span class="cb-card-badge">{{ recipe.difficulty }}</span>{% endif %}
+                </div>
+                <div class="px-4 pt-3 pb-4">
+                    <p class="cb-card-title text-gray-900">{{ recipe.title }}</p>
+                    <p class="text-xs text-gray-500 mt-1">
+                        {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{{ recipe.total_minutes }} min{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
+                    </p>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-gray-500 text-center py-16">This collection is empty for now.</p>
+        {% endif %}
+    </main>
+
+    {% include "public/_cta.html" %}
+</body>
+</html>

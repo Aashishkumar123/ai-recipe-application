@@ -1,0 +1,30 @@
+{% load sharing %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include "public/_head.html" %}
+</head>
+<body class="min-h-screen antialiased public-page" style="background:#f9fafb;">
+    {% include "public/_chrome.html" %}
+
+    <main class="max-w-3xl mx-auto px-4 pt-5 pb-28">
+        {% if collection %}
+        <a href="{% url 'public_collection' token %}" class="pub-back">← {{ collection.name }}</a>
+        {% else %}
+        <div class="pub-pill">🔗 Shared recipe</div>
+        {% endif %}
+
+        {% if recipe.image_url %}
+        <figure class="pub-hero">
+            <img src="{{ recipe.image_url|photo_width:1400 }}" alt="{{ recipe.title }}" loading="eager">
+            {% if recipe.image_credit_name %}
+            <figcaption>Photo by <a href="{{ recipe.image_credit_link|default:'https://unsplash.com/?utm_source=recipe_chef&utm_medium=referral' }}" target="_blank" rel="noopener nofollow">{{ recipe.image_credit_name }}</a> on Unsplash</figcaption>
+            {% endif %}
+        </figure>
+        {% endif %}
+
+        <div class="bot-bubble{% if recipe.kind == 'pantry' %} pantry-bubble{% endif %}">{{ recipe.html|safe_recipe }}</div>
+    </main>
+
+    {% include "public/_cta.html" %}
+</body>
+</html>

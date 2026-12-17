@@ -27,6 +27,9 @@ class SavedRecipe(models.Model):
     image_url         = models.URLField(max_length=500, blank=True)
     image_credit_name = models.CharField(max_length=100, blank=True)
     image_credit_link = models.URLField(max_length=500, blank=True)
+    # Public link (/r/<share_token>/); the code is kept when sharing is turned off so the link comes back
+    is_public   = models.BooleanField(default=False)
+    share_token = models.CharField(max_length=24, unique=True, null=True, blank=True)
     created_at  = models.DateTimeField(auto_now_add=True)
     updated_at  = models.DateTimeField(auto_now=True)
 
@@ -102,6 +105,50 @@ class SavedRecipe(models.Model):
 
 
 LIGHT_KCAL = 500   # "Light" filter in My Recipes, per serving
+
+
+class Collection(models.Model):
+    """A named folder of saved recipes ("Weeknight dinners"), shareable at /c/<share_token>/."""
+
+    user        = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recipe_collections")
+    name        = models.CharField(max_length=60)
+    description = models.CharField(max_length=200, blank=True)
+    recipes     = models.ManyToManyField(SavedRecipe, through="CollectionRecipe", related_name="collections")
+    is_public   = models.BooleanField(default=False)
+    share_token = models.CharField(max_length=24, unique=True, null=True, blank=True)
+    created_at  = models.DateTimeField(auto_now_add=True)
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.user.email})"
+
+    def ordered_recipes(self):
+        """Recipes in the order they were added."""
+        return self.recipes.order_by("collectionrecipe__added_at", "collectionrecipe__id")
+
+    def to_dict(self, request=None):
+        from django.urls import reverse
+        url = ""
+        if self.share_token:
+            path = reverse("public_collection", args=[self.share_token])
+            url = request.build_absolute_uri(path) if request else path
+        return {
+            "id": self.id, "name": self.name, "description": self.description,
+            "recipe_ids": list(self.ordered_recipes().values_list("id", flat=True)),
+            "is_public": self.is_public, "url": url,
+        }
+
+
+class CollectionRecipe(models.Model):
+    collection = models.ForeignKey(Collection, on_delete=models.CASCADE)
+    recipe     = models.ForeignKey(SavedRecipe, on_delete=models.CASCADE)
+    added_at   = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["collection", "recipe"], name="unique_recipe_per_collection")]
 
 
 def parse_minutes(text: str) -> int | None:
