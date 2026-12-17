@@ -515,6 +515,15 @@ body {
 [data-theme="dark"] .page-messages {
     background: #0f0f10;
 }
+/* Floating food behind the messages: stays put while the chat scrolls, kept faint and in the side margins */
+.chat-bg-floaters { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0.6; }
+@media (max-width: 767px) {
+    .chat-bg-floaters { opacity: 0.35; }                      /* messages run edge to edge on phones */
+    .chat-bg-floaters .is-wide { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-floater { animation: none !important; }
+}
 
 /* ── Chat input area (bottom bar wrapper) ── */
 .chat-input-area {

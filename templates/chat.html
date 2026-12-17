@@ -94,7 +94,21 @@
     </header>
 
     <!-- Messages area -->
-    <div id="message-list" class="page-messages flex-1 overflow-y-auto">
+    <div class="page-messages relative flex-1 min-h-0 flex flex-col">
+
+    <!-- Floating food in the background while chatting (the welcome screen has its own) -->
+    <div id="chat-bg-floaters" class="chat-bg-floaters" aria-hidden="true"{% if not chat_history %} hidden{% endif %}>
+        <span class="chat-floater" style="top:8%;  left:2.5%; animation-duration:4.6s; animation-delay:0s;">🍅</span>
+        <span class="chat-floater" style="top:14%; right:3%; animation-duration:5.4s; animation-delay:0.8s; font-size:1.4rem;">🥕</span>
+        <span class="chat-floater is-wide" style="top:36%; left:4%; animation-duration:5.0s; animation-delay:1.5s; font-size:1.5rem;">🫑</span>
+        <span class="chat-floater" style="top:44%; right:2.5%; animation-duration:6.2s; animation-delay:0.4s; font-size:1.4rem;">🧄</span>
+        <span class="chat-floater is-wide" style="top:66%; left:2%; animation-duration:5.8s; animation-delay:2.1s; font-size:1.5rem;">🌿</span>
+        <span class="chat-floater" style="top:72%; right:4.5%; animation-duration:4.7s; animation-delay:1.2s;">🌶️</span>
+        <span class="chat-floater is-wide" style="top:24%; right:9%; animation-duration:6.6s; animation-delay:2.6s; font-size:1.1rem;">✨</span>
+        <span class="chat-floater is-wide" style="top:86%; left:7%; animation-duration:5.2s; animation-delay:1.0s; font-size:1.2rem;">🧅</span>
+    </div>
+
+    <div id="message-list" class="relative z-[1] flex-1 overflow-y-auto">
 
         <!-- Welcome screen (hidden when history exists) -->
         <div id="welcome-screen" class="relative overflow-hidden flex flex-col items-center justify-center min-h-full py-12 md:py-24 px-4 text-center"{% if chat_history %} style="display:none"{% endif %}>
@@ -201,6 +215,7 @@
             {% endif %}
         {% endfor %}
 
+    </div>
     </div>
 
     <!-- Message nav dropdown — must live outside any transformed ancestor so position:fixed works correctly -->
@@ -450,7 +465,7 @@ window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=38"></script>
+<script src="{% static 'chat.js' %}?v=39"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

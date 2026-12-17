@@ -179,6 +179,8 @@ document.getElementById("header-new-chat-btn")?.addEventListener("click", () => 
 newChatBtn?.addEventListener("click", () => {
     messageList?.querySelectorAll(".chat-msg").forEach((el) => el.remove());
     if (welcomeScreen) welcomeScreen.style.display = "";
+    const bgFloaters = document.getElementById("chat-bg-floaters");
+    if (bgFloaters) bgFloaters.hidden = true;   // the welcome screen has its own
     hasMessages = false;
     currentChatId = null;
     history.pushState(null, "", "/chat/");
@@ -2091,6 +2093,8 @@ function showPantryUsePanel(title, data) {
 
 function showMessages() {
     if (!hasMessages) { hasMessages = true; if (welcomeScreen) welcomeScreen.style.display = "none"; document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
+    const bgFloaters = document.getElementById("chat-bg-floaters");
+    if (bgFloaters) bgFloaters.hidden = false;
 }
 
 // Apply to any history bubbles already in the DOM.
