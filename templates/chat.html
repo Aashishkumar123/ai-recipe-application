@@ -463,9 +463,10 @@
 <script>
 window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
+window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=39"></script>
+<script src="{% static 'chat.js' %}?v=40"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

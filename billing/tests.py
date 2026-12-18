@@ -88,6 +88,7 @@ class DailyLimitTests(BillingTestCase):
         Chat.objects.filter(user=self.user).delete()
         self.assertEqual(self.post("message", {"message": "soup"}).status_code, 429)
 
+    @override_settings(ANON_FREE_MESSAGES=100)   # the sign-in prompt would otherwise come first
     @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
     def test_anonymous_users_counted_per_session(self, _stream):
         anon = Client()

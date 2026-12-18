@@ -2323,6 +2323,7 @@ async function streamImageRecipe(file) {
                     } else if (data.done) {
                         bubble.classList.remove("streaming");
                         showModelLabel(bubble, data.model);
+                        noteAnonLeft(data.anon_left, bubble);
                         try {
                             await renderFromJson(bubble, parseJsonSafe(fullText));
                         } catch {
@@ -2403,6 +2404,7 @@ async function streamResponse(userMessage) {
                     } else if (data.done) {
                         bubble.classList.remove("streaming");
                         showModelLabel(bubble, data.model);
+                        noteAnonLeft(data.anon_left, bubble);
                         try {
                             await renderFromJson(bubble, parseJsonSafe(fullText));
                         } catch {
@@ -2470,6 +2472,12 @@ async function streamResponse(userMessage) {
 
 form?.addEventListener("submit", async (e) => {
     e.preventDefault();
+
+    // Signed out and the free message is used: sign in first (what they typed is kept)
+    if (anonSigninNeeded()) {
+        askToSignIn({ keepDraft: true });
+        return;
+    }
 
     // Image-to-recipe path
     if (imageActive) {
@@ -3021,8 +3029,64 @@ async function showRequestError(bubble, response, fallback) {
     const data = await response.json().catch(() => ({}));
     bubble.classList.remove("streaming");
     bubble.innerHTML = `<p class="request-error">⚠️ ${escHtml(data.error || fallback)}</p>` +
-        (data.upgrade_url ? `<a class="request-upgrade" href="${escHtml(data.upgrade_url)}">See plans →</a>` : "");
+        (data.upgrade_url ? `<a class="request-upgrade" href="${escHtml(data.upgrade_url)}">See plans →</a>` : "") +
+        (data.signin ? `<button type="button" class="request-upgrade signin-nudge-btn">Sign in →</button>` : "");
+    if (data.signin) {
+        window.ANON_LEFT = 0;
+        askToSignIn();
+    }
 }
+
+// ── Signed-out visitors: one free message, then sign in ──
+const DRAFT_KEY = "chatDraftBeforeSignin";
+
+function anonSigninNeeded() {
+    return !window.USER_AUTHENTICATED && window.ANON_LEFT === 0;
+}
+
+function askToSignIn({ keepDraft = false } = {}) {
+    // Signing in reloads the page; keep what they typed so it's waiting afterwards
+    if (keepDraft && input?.value.trim()) {
+        try { sessionStorage.setItem(DRAFT_KEY, input.value.trim()); } catch { /* storage unavailable */ }
+    }
+    window.openSigninModal?.();
+}
+
+// After each reply: remember what's left, and invite them to sign in once it's used up
+function noteAnonLeft(left, bubble) {
+    if (typeof left !== "number") return;
+    window.ANON_LEFT = left;
+    if (left > 0) return;
+    if (input) input.placeholder = "Sign in to keep chatting…";
+    const msg = bubble.closest(".chat-msg");
+    if (!msg || msg.querySelector(".signin-nudge")) return;
+    const nudge = document.createElement("div");
+    nudge.className = "signin-nudge";
+    nudge.innerHTML = `
+        <div class="signin-nudge-text">
+            <p class="signin-nudge-title">Enjoying Recipe Chef? 🍳</p>
+            <p>Sign in to keep chatting — it's free, and your recipes, shopping lists and pantry are saved.</p>
+        </div>
+        <button type="button" class="signin-nudge-btn">Sign in to continue</button>`;
+    (bubble.parentElement || msg).appendChild(nudge);
+}
+
+document.addEventListener("click", (e) => {
+    if (e.target.closest(".signin-nudge-btn")) askToSignIn();
+});
+
+// Signed in now: put back the message they were about to send
+(function restoreDraftAfterSignin() {
+    if (!window.USER_AUTHENTICATED || !input) return;
+    let draft = null;
+    try { draft = sessionStorage.getItem(DRAFT_KEY); sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage unavailable */ }
+    if (!draft) return;
+    input.value = draft;
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+})();
+
+if (anonSigninNeeded() && input) input.placeholder = "Sign in to keep chatting…";
 
 // Small "answered by" label next to the copy buttons when people can switch models
 function showModelLabel(bubble, label) {

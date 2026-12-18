@@ -66,6 +66,7 @@ def chat(request, chat_id=None):
         "llm_models": grouped_models(plan),
         "llm_model": current_model,
         "diet_config": client_config(request.user),
+        "anon_left": anon_messages_left(request),
     })
 
 
@@ -95,6 +96,29 @@ def public_chat(request, chat_id):
     chat_history = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")
     return render(request, "shared_chat.html", {"chat_obj": chat_obj, "chat_history": chat_history})
 
+# ── Signed-out visitors: a taste, then sign in ──
+
+def anon_messages_left(request) -> int | None:
+    """Free messages a signed-out visitor has left this session; None when signed in."""
+    if request.user.is_authenticated:
+        return None
+    return max(0, settings.ANON_FREE_MESSAGES - request.session.get("anon_messages", 0))
+
+
+def anon_signin_required(request) -> JsonResponse | None:
+    if anon_messages_left(request) == 0:
+        return JsonResponse({
+            "error": "Sign in to keep chatting — it's free, and your recipes, lists and pantry are saved.",
+            "signin": True,
+        }, status=401)
+    return None
+
+
+def record_anon_message(request) -> None:
+    if not request.user.is_authenticated:
+        request.session["anon_messages"] = request.session.get("anon_messages", 0) + 1
+
+
 @csrf_protect
 @require_http_methods(["POST"])
 def chat_message(request):
@@ -111,6 +135,9 @@ def chat_message(request):
         logger.warning("chat_message | empty message from user={}", request.user)
         return JsonResponse({"error": "Message cannot be empty"}, status=400)
 
+    signin = anon_signin_required(request)
+    if signin:
+        return signin
     limit = limit_reached(request)
     if limit:
         return JsonResponse(limit, status=429)
@@ -127,6 +154,8 @@ def chat_message(request):
         prompt_text = build_import_prompt(source, link[1])
         chat_title = f"🔗 {source['title'] or source['site']}"
     record_recipe(request)
+    record_anon_message(request)
+    anon_left = anon_messages_left(request)
 
     language = request.session.get("language", "English")
     # The picker sends its choice with each message; fall back to the one saved in the session.
@@ -175,6 +204,8 @@ def chat_message(request):
                 yield f"data: {json.dumps({'token': token})}\n\n"
 
             done_payload = {"done": True, "model": model_option.label}
+            if anon_left is not None:
+                done_payload["anon_left"] = anon_left
             if chat_obj:
                 done_payload["chat_id"] = str(chat_obj.id)
                 done_payload["chat_title"] = chat_obj.title
@@ -197,10 +228,15 @@ def image_recipe(request):
     image_file = request.FILES.get("image")
     if not image_file:
         return JsonResponse({"error": "No image uploaded"}, status=400)
+    signin = anon_signin_required(request)
+    if signin:
+        return signin
     limit = limit_reached(request)
     if limit:
         return JsonResponse(limit, status=429)
     record_recipe(request)
+    record_anon_message(request)
+    anon_left = anon_messages_left(request)
 
     language    = request.session.get("language", "English")
     image_bytes = image_file.read()
@@ -238,6 +274,8 @@ def image_recipe(request):
                     yield f"data: {json.dumps({'token': token})}\n\n"
 
             done_payload = {"done": True}
+            if anon_left is not None:
+                done_payload["anon_left"] = anon_left
             if chat_obj:
                 done_payload["chat_id"]    = str(chat_obj.id)
                 done_payload["chat_title"] = chat_obj.title

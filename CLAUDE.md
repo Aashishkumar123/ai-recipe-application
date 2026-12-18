@@ -54,6 +54,8 @@ MISTRAL_MODEL=mistral-large-latest
 
 **Subscriptions (Stripe):** billing is off until `STRIPE_SECRET_KEY` is set — until then everyone gets every feature. To sell plans: create two recurring products (Plus, Pro) with a monthly and a yearly price each in Stripe, then set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLUS_MONTHLY`, `STRIPE_PRICE_PLUS_YEARLY`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`. Point a Stripe webhook at `/billing/webhook/` with events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed` (locally: `stripe listen --forward-to localhost:8000/billing/webhook/`). Turn on the Customer Portal in the Stripe dashboard. What each plan includes (models, daily limits, gated features) lives in `billing/plans.py`; model tiers in `ai_recipe_app/llm_models.py`. Admins can give anyone a plan for free via Django admin → Subscriptions → "Comp plan".
 
+**Signed-out visitors** get `ANON_FREE_MESSAGES` (default 1) chat messages per browser session, then `/chat/api/message/` and the image endpoint return 401 `{signin: true}` and the page asks them to sign in (the typed message is kept in sessionStorage and restored after sign-in).
+
 Links in notification emails use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production.
 
 ### Scheduled jobs (cron, daily)

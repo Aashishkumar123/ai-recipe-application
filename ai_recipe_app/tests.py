@@ -1178,3 +1178,66 @@ class RecipeImportViewTests(TestCase):
         b"".join(self._send("pad thai").streaming_content)
         extract.assert_not_called()
         self.assertEqual(stream.call_args.args[0], "pad thai")
+
+
+# ── Signed-out visitors: one free message, then sign in ───────────────────────
+
+from django.test import override_settings  # noqa: E402
+
+
+@override_settings(ANON_FREE_MESSAGES=1, STRIPE_SECRET_KEY="")
+class AnonymousTasteTests(TestCase):
+    def send(self, client, message="pad thai"):
+        return client.post(reverse("message"), data=json.dumps({"message": message}), content_type="application/json")
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_one_free_message_then_sign_in(self, _stream):
+        client = Client()
+        first = self.send(client)
+        self.assertEqual(first.status_code, 200)
+        self.assertIn('"anon_left": 0', b"".join(first.streaming_content).decode())
+        second = self.send(client)
+        self.assertEqual(second.status_code, 401)
+        self.assertTrue(second.json()["signin"])
+        self.assertIn("Sign in", second.json()["error"])
+        self.assertEqual(_stream.call_count, 1)
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_each_new_session_gets_its_own_taste(self, _stream):
+        self.assertEqual(self.send(Client()).status_code, 200)
+        self.assertEqual(self.send(Client()).status_code, 200)
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_signed_in_users_are_not_limited(self, _stream):
+        client = Client()
+        client.force_login(User.objects.create_user(email="cook@example.com"))
+        for _ in range(3):
+            response = self.send(client)
+            self.assertEqual(response.status_code, 200)
+            self.assertNotIn("anon_left", b"".join(response.streaming_content).decode())
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_photo_recipes_count_too(self, _stream):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        client = Client()
+        self.send(client)
+        photo = SimpleUploadedFile("dish.jpg", b"fake", content_type="image/jpeg")
+        self.assertEqual(client.post(reverse("image_recipe"), {"image": photo}).status_code, 401)
+
+    def test_chat_page_tells_the_browser(self):
+        client = Client()
+        self.assertIn("window.ANON_LEFT           = 1;", client.get(reverse("chat")).content.decode())
+        session = client.session
+        session["anon_messages"] = 1
+        session.save()
+        self.assertIn("window.ANON_LEFT           = 0;", client.get(reverse("chat")).content.decode())
+        client.force_login(User.objects.create_user(email="x@example.com"))
+        self.assertIn("window.ANON_LEFT           = null;", client.get(reverse("chat")).content.decode())
+
+    @override_settings(ANON_FREE_MESSAGES=3)
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_allowance_is_configurable(self, _stream):
+        client = Client()
+        for _ in range(3):
+            self.assertEqual(self.send(client).status_code, 200)
+        self.assertEqual(self.send(client).status_code, 401)
