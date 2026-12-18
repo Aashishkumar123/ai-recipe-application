@@ -230,6 +230,12 @@
 
     <!-- Input area -->
     <div class="chat-input-area px-3 md:px-4 pb-4 md:pb-5 pt-2 md:pt-3 shrink-0">
+        {% if trial.ended or trial and trial.days_left <= 2 %}
+        <div class="trial-banner max-w-3xl mx-auto{% if trial.ended %} is-ended{% endif %}">
+            <span>{% if trial.ended %}⏳ Your free trial has ended — your saved recipes, lists and pantry are still here.{% else %}⏳ {{ trial.days_left }} day{{ trial.days_left|pluralize }} left in your free trial.{% endif %}</span>
+            <a href="{% url 'billing' %}">{% if trial.ended %}Choose a plan →{% else %}See plans →{% endif %}</a>
+        </div>
+        {% endif %}
         <form id="chat-form" class="max-w-3xl mx-auto">
             {% csrf_token %}
             <div class="relative chat-input-box flex items-center gap-2 md:gap-3 rounded-2xl px-3 md:px-4 py-2.5 md:py-3 shadow-sm transition-all">

@@ -64,6 +64,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 	notif_tips_updates       = models.BooleanField(default=True)
 	notif_expiry_reminders   = models.BooleanField(default=True)   # pantry items about to go off
 	onboarded                = models.BooleanField(default=False)  # finished (or skipped) the welcome setup
+	trial_started_at         = models.DateTimeField(default=timezone.now)   # Free plan = a trial from here (billing/plans.py)
 	# When each scheduled notification was last sent (send_notifications runs daily, sends weekly)
 	digest_sent_at      = models.DateTimeField(null=True, blank=True)
 	suggestions_sent_at = models.DateTimeField(null=True, blank=True)

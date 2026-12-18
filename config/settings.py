@@ -236,6 +236,8 @@ TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBacken
 
 # Messages a signed-out visitor can send (per browser session) before being asked to sign in
 ANON_FREE_MESSAGES = int(os.environ.get("ANON_FREE_MESSAGES", "1"))
+# The Free plan is a trial: this many days of FREE daily recipes, then Plus or Pro is needed
+FREE_TRIAL_DAYS = int(os.environ.get("FREE_TRIAL_DAYS", "7"))
 
 LOGIN_URL = "/chat/"
 LOGIN_REDIRECT_URL = "/chat/"

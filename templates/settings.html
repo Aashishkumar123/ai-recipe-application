@@ -633,6 +633,8 @@
                                         {% if user_is_admin %}Admin account — every model and feature, no daily limit
                                         {% elif user.subscription.cancel_at_period_end and user.subscription.current_period_end %}Ends on {{ user.subscription.current_period_end|date:"M j, Y" }}
                                         {% elif user.subscription.current_period_end and user_plan != "free" %}Renews on {{ user.subscription.current_period_end|date:"M j, Y" }}{% if user.subscription.interval %} · billed {{ user.subscription.interval }}ly{% endif %}
+                                        {% elif trial.ended %}Your free trial has ended — upgrade to keep making new recipes
+                                        {% elif trial %}{{ trial.days_left }} day{{ trial.days_left|pluralize }} left · then Plus or Pro to keep cooking
                                         {% elif user_plan == "free" %}Upgrade for more models, more recipes and AI planning
                                         {% else %}Complimentary plan{% endif %}
                                     </p>

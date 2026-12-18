@@ -16,11 +16,12 @@ def context_processors(request):
         "chats_older": [],
         "unread_notifications_count": 0,
     }
-    from billing.plans import PLANS, billing_enabled, effective_plan, is_admin
+    from billing.plans import PLANS, billing_enabled, effective_plan, is_admin, trial_status
     ctx["billing_enabled"] = billing_enabled()
     ctx["user_plan"] = effective_plan(request.user)
     ctx["user_is_admin"] = is_admin(request.user)
     ctx["user_plan_name"] = "Admin" if ctx["user_is_admin"] else PLANS[ctx["user_plan"]]["name"]
+    ctx["trial"] = trial_status(request.user)   # None unless on the Free trial with billing on
     if request.user.is_authenticated and not request.user.onboarded:
         ctx["onboarding"] = onboarding_context()
     if request.user.is_authenticated:
@@ -56,6 +57,7 @@ def onboarding_context() -> dict:
     from authentication.views import CUISINE_OPTIONS
     from billing.plans import billing_enabled
     from billing.views import plan_cards
+    from django.conf import settings
 
     return {
         "skills": User.SKILL_CHOICES,
@@ -63,4 +65,5 @@ def onboarding_context() -> dict:
         "allergies": ALLERGY_OPTIONS,
         "cuisines": CUISINE_OPTIONS,
         "plans": plan_cards() if billing_enabled() else [],
+        "trial_days": settings.FREE_TRIAL_DAYS,
     }

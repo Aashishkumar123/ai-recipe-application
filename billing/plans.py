@@ -10,10 +10,10 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 PLANS = {
-    "free": {"name": "Free", "rank": 0, "daily_recipes": 10,
-             "features": ["Recipe Chef default model", "10 recipes a day", "Cookbook, shopping lists & pantry"]},
+    "free": {"name": "Free trial", "rank": 0, "daily_recipes": 10,
+             "features": ["7 days free — 10 recipes a day", "Recipe Chef default model", "Cookbook, shopping lists & pantry"]},
     "plus": {"name": "Plus", "rank": 1, "daily_recipes": 50,
-             "features": ["Everything in Free", "Fast AI models: GPT-6.2 Sol, Claude Sonnet & Haiku, Gemini Flash, Mistral Small",
+             "features": ["Everything in the free trial, with no time limit", "Fast AI models: GPT-6.2 Sol, Claude Sonnet & Haiku, Gemini Flash, Mistral Small",
                           "50 recipes a day", "Meal plan → shopping list, AI aisle sorting, weekly recipe ideas"]},
     "pro":  {"name": "Pro", "rank": 2, "daily_recipes": 300,   # "unlimited" with a fair-use cap
              "features": ["Everything in Plus", "Most capable models: GPT-6.3 Astra, Claude Opus, Gemini 4 Hydrogen, Mistral Large",
@@ -82,6 +82,42 @@ def requires_feature(feature: str):
     return decorator
 
 
+# ── Free trial ────────────────────────────────────────────────
+# The Free plan is a trial of FREE_TRIAL_DAYS from User.trial_started_at (sign-up, or when the trial
+# launched for older accounts). Afterwards new recipes need Plus or Pro; everything saved stays.
+
+def trial_ends_at(user):
+    from datetime import timedelta
+    return user.trial_started_at + timedelta(days=settings.FREE_TRIAL_DAYS)
+
+
+def on_trial(user) -> bool:
+    """Signed in, billing on, and on the Free plan (paid, comped and admin accounts aren't)."""
+    return (billing_enabled() and getattr(user, "is_authenticated", False)
+            and not is_admin(user) and effective_plan(user) == "free")
+
+
+def trial_days_left(user) -> int | None:
+    """Whole days of trial left (0 = ended); None when the user isn't on the trial."""
+    if not on_trial(user):
+        return None
+    import math
+    seconds = (trial_ends_at(user) - timezone.now()).total_seconds()
+    return max(0, math.ceil(seconds / 86400))
+
+
+def trial_ended(user) -> bool:
+    return trial_days_left(user) == 0
+
+
+def trial_status(user) -> dict | None:
+    """For templates: {"days_left", "ended", "ends_at"} while on the Free plan."""
+    days = trial_days_left(user)
+    if days is None:
+        return None
+    return {"days_left": days, "ended": days == 0, "ends_at": trial_ends_at(user)}
+
+
 # ── Daily recipe limit ────────────────────────────────────────
 
 def daily_limit(user) -> int | None:
@@ -115,6 +151,13 @@ def limit_reached(request) -> dict | None:
     """Error payload when today's recipe allowance is used up, else None."""
     if not billing_enabled() or is_admin(request.user):
         return None
+    if trial_ended(request.user):
+        return {
+            "error": (f"Your {settings.FREE_TRIAL_DAYS}-day free trial has ended. Choose Plus or Pro to keep making "
+                      "new recipes — your saved recipes, lists and pantry are all still here."),
+            "upgrade_url": "/billing/",
+            "trial_ended": True,
+        }
     plan = effective_plan(request.user)
     limit = PLANS[plan]["daily_recipes"]
     if recipes_used_today(request) < limit:
@@ -123,6 +166,7 @@ def limit_reached(request) -> dict | None:
         message = f"You've reached today's fair-use limit of {limit} recipes. It resets tomorrow."
     else:
         nxt = "plus" if plan == "free" else "pro"
-        message = (f"You've used all {limit} recipes on the {PLANS[plan]['name']} plan today. "
+        where = "your free trial" if plan == "free" else f"the {PLANS[plan]['name']} plan"
+        message = (f"You've used all {limit} recipes for today on {where}. "
                    f"Upgrade to {PLANS[nxt]['name']} for more, or come back tomorrow.")
     return {"error": message, "upgrade_url": "/billing/" if plan != "pro" else ""}

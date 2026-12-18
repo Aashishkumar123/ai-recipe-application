@@ -78,7 +78,7 @@ class DailyLimitTests(BillingTestCase):
             self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
         response = self.post("message", {"message": "soup"})
         self.assertEqual(response.status_code, 429)
-        self.assertIn("all 10 recipes on the Free plan", response.json()["error"])
+        self.assertIn("all 10 recipes for today on your free trial", response.json()["error"])
         self.assertEqual(response.json()["upgrade_url"], "/billing/")
 
     @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
@@ -286,3 +286,61 @@ class AdminAccessTests(BillingTestCase):
         from .plans import daily_limit, is_admin
         self.assertFalse(is_admin(self.user))
         self.assertEqual(daily_limit(self.user), 10)
+
+
+@override_settings(**STRIPE, FREE_TRIAL_DAYS=7)
+class FreeTrialTests(BillingTestCase):
+    def age(self, days):
+        from datetime import timedelta
+        User.objects.filter(pk=self.user.pk).update(trial_started_at=timezone.now() - timedelta(days=days))
+        self.user.refresh_from_db()
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_trial_then_upgrade_needed(self, _stream):
+        from .plans import trial_days_left
+        self.assertEqual(trial_days_left(self.user), 7)
+        self.age(6.5)
+        self.assertEqual(trial_days_left(self.user), 1)
+        self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
+        self.age(7)
+        self.assertEqual(trial_days_left(self.user), 0)
+        response = self.post("message", {"message": "soup"})
+        self.assertEqual(response.status_code, 429)
+        self.assertTrue(response.json()["trial_ended"])
+        self.assertIn("7-day free trial has ended", response.json()["error"])
+        self.assertEqual(response.json()["upgrade_url"], "/billing/")
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_paid_comped_and_admin_accounts_are_not_on_trial(self, _stream):
+        from .plans import trial_days_left
+        self.age(30)
+        self.subscribe("plus")
+        self.assertIsNone(trial_days_left(self.user))
+        self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
+        Subscription.objects.filter(user=self.user).update(status="canceled", comp_plan="pro")
+        self.user.refresh_from_db()
+        self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
+        Subscription.objects.filter(user=self.user).delete()
+        self.user.is_staff = True
+        self.user.save()
+        self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_no_trial_when_billing_is_off(self, _stream):
+        self.age(30)
+        with self.settings(STRIPE_SECRET_KEY=""):
+            self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)
+
+    @patch("billing.services.price_display", return_value="$5 / month")
+    def test_trial_shown_on_pages(self, _price):
+        self.age(5.5)
+        self.assertIn("Free trial: 2 days left", self.client.get(reverse("billing")).content.decode())
+        self.assertIn("2 days left in your free trial", self.client.get(reverse("chat")).content.decode())
+        self.age(8)
+        self.assertIn("Your free trial has ended", self.client.get(reverse("chat")).content.decode())
+        self.assertIn("free trial has ended", self.client.get(reverse("settings")).content.decode())
+
+    def test_saved_things_stay_available_after_the_trial(self):
+        self.age(30)
+        self.assertEqual(self.client.get(reverse("cookbook")).status_code, 200)
+        self.assertEqual(self.client.get("/lists/api/pantry/").status_code, 200)
