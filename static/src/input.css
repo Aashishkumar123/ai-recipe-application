@@ -4052,3 +4052,113 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     color: #d4d4d8;
 }
 [data-theme="dark"] .signin-nudge-title { color: #f4f4f5; }
+
+
+/* ── Welcome setup (new accounts) ── */
+.ob-overlay {
+    position: fixed; inset: 0; z-index: 90;
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+    background: rgba(15, 15, 16, 0.55); backdrop-filter: blur(6px);
+    animation: ob-in 0.25s ease;
+}
+.ob-overlay.is-closing { opacity: 0; transition: opacity 0.25s; }
+@keyframes ob-in { from { opacity: 0; } to { opacity: 1; } }
+.ob-card {
+    width: 100%; max-width: 40rem; max-height: calc(100dvh - 2rem);
+    display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 1.25rem; background: #fff; color: #111827;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+    animation: ob-pop 0.3s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes ob-pop { from { transform: translateY(12px) scale(0.98); } to { transform: none; } }
+.ob-head { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.5rem 0.5rem; }
+.ob-progress { display: flex; gap: 0.35rem; }
+.ob-progress span { width: 1.6rem; height: 0.3rem; border-radius: 999px; background: #e5e7eb; transition: background 0.2s; }
+.ob-progress span.is-active { background: var(--color-brand-500); }
+.ob-step-label { font-size: 0.72rem; color: #9ca3af; font-weight: 600; }
+.ob-skip { margin-left: auto; font-size: 0.75rem; color: #9ca3af; font-weight: 600; }
+.ob-skip:hover { color: #4b5563; text-decoration: underline; }
+.ob-body { flex: 1; overflow-y: auto; padding: 0.75rem 1.5rem 1rem; }
+.ob-hero { font-size: 2.5rem; line-height: 1; margin: 0.5rem 0 0.75rem; animation: ob-wave 1.6s ease-in-out 0.3s 2; transform-origin: 70% 70%; display: inline-block; }
+@keyframes ob-wave { 0%,100% { transform: rotate(0); } 20%,60% { transform: rotate(16deg); } 40%,80% { transform: rotate(-8deg); } }
+.ob-title { font-size: 1.4rem; font-weight: 800; line-height: 1.2; }
+.ob-sub { margin-top: 0.35rem; font-size: 0.88rem; color: #6b7280; }
+.ob-label { margin: 1.1rem 0 0.45rem; font-size: 0.8rem; font-weight: 700; }
+.ob-hint { font-size: 0.72rem; color: #9ca3af; margin-top: 0.4rem; }
+.ob-hint.ob-inline { font-weight: 500; margin: 0; }
+.ob-input { width: 100%; margin-top: 1rem; padding: 0.7rem 0.9rem; border-radius: 0.8rem; border: 1px solid #e5e7eb; font-size: 0.95rem; outline: none; }
+.ob-input:focus { border-color: var(--color-brand-400); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-500) 15%, transparent); }
+#ob-avoid { margin-top: 0; font-size: 0.85rem; }
+.ob-row { display: flex; gap: 0.5rem; }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ob-stepper { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; }
+.ob-step-btn { width: 2rem; height: 2rem; border-radius: 0.6rem; border: 1px solid #e5e7eb; font-size: 1.1rem; }
+.ob-step-btn:hover { border-color: var(--color-brand-400); color: var(--color-brand-600); }
+
+.ob-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 1.25rem; }
+.ob-theme { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border-radius: 1rem; border: 2px solid #e5e7eb; text-align: left; transition: border-color 0.15s, transform 0.15s; }
+.ob-theme:hover { transform: translateY(-2px); }
+.ob-theme[aria-pressed="true"] { border-color: var(--color-brand-500); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 15%, transparent); }
+.ob-theme-name { font-size: 0.8rem; font-weight: 700; padding: 0 0.25rem 0.15rem; }
+.ob-theme-mock { display: flex; height: 5.5rem; border-radius: 0.65rem; overflow: hidden; border: 1px solid rgba(0,0,0,0.08); }
+.ob-theme-mock i { width: 28%; }
+.ob-theme-mock b { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem; }
+.ob-theme-mock em { height: 0.35rem; border-radius: 999px; width: 80%; }
+.ob-theme-mock em + em { width: 55%; }
+.ob-theme-mock u { margin-top: auto; height: 1rem; border-radius: 0.35rem; }
+.ob-theme-mock .is-light, .ob-theme-mock .is-dark { flex: 1; display: flex; }
+.is-light i { background: #18181b; } .is-light b { background: #fff; } .is-light em { background: #e5e7eb; } .is-light u { background: var(--color-brand-100); }
+.is-dark i { background: #09090b; } .is-dark b { background: #0f0f10; } .is-dark em { background: #3f3f46; } .is-dark u { background: color-mix(in srgb, var(--color-brand-500) 35%, #18181b); }
+.ob-theme-mock.is-light, .ob-theme-mock.is-dark { display: flex; }
+
+.ob-interval { display: inline-flex; gap: 2px; padding: 3px; margin-top: 1rem; border-radius: 999px; background: #f3f4f6; }
+.ob-interval button { padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; color: #6b7280; }
+.ob-interval button.is-active { background: #fff; color: #111827; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.ob-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 1rem; }
+.ob-plan {
+    display: flex; flex-direction: column; gap: 0.4rem; padding: 0.9rem; text-align: left;
+    border-radius: 1rem; border: 2px solid #e5e7eb; transition: border-color 0.15s, transform 0.15s;
+}
+.ob-plan:hover:not(:disabled) { transform: translateY(-2px); }
+.ob-plan:disabled { opacity: 0.55; cursor: default; }
+.ob-plan.is-featured { border-color: var(--color-brand-200); }
+.ob-plan.is-selected { border-color: var(--color-brand-500); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 15%, transparent); }
+.ob-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.ob-plan-name { font-size: 0.95rem; font-weight: 800; }
+.ob-plan-badge { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15rem 0.45rem; border-radius: 999px; color: var(--color-brand-700); background: var(--color-brand-50); }
+.ob-plan-price { font-size: 1.15rem; font-weight: 800; }
+.ob-plan-features { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.72rem; color: #4b5563; line-height: 1.35; }
+
+.ob-foot { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1.5rem 1.2rem; border-top: 1px solid #f3f4f6; }
+.ob-back { font-size: 0.82rem; font-weight: 600; color: #6b7280; }
+.ob-back:hover { color: #111827; }
+.ob-error { flex: 1; font-size: 0.75rem; color: #dc2626; text-align: right; }
+.ob-next {
+    margin-left: auto; padding: 0.65rem 1.4rem; border-radius: 0.8rem; font-size: 0.88rem; font-weight: 700;
+    color: #fff; background: var(--color-brand-500); transition: background 0.15s, transform 0.1s;
+}
+.ob-next:hover:not(:disabled) { background: var(--color-brand-600); }
+.ob-next:active { transform: scale(0.98); }
+.ob-next:disabled { opacity: 0.7; cursor: progress; }
+
+@media (max-width: 640px) {
+    .ob-overlay { padding: 0; align-items: flex-end; }
+    .ob-card { max-height: 100dvh; height: 100dvh; border-radius: 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .ob-themes, .ob-plans { grid-template-columns: 1fr; }
+    .ob-theme { flex-direction: row; align-items: center; }
+    .ob-theme-mock { width: 7rem; height: 4rem; flex-shrink: 0; }
+}
+
+[data-theme="dark"] .ob-card { background: #18181b; color: #f4f4f5; }
+[data-theme="dark"] .ob-progress span { background: #3f3f46; }
+[data-theme="dark"] .ob-progress span.is-active { background: var(--color-brand-500); }
+[data-theme="dark"] .ob-sub, [data-theme="dark"] .ob-plan-features { color: #a1a1aa; }
+[data-theme="dark"] .ob-input, [data-theme="dark"] .ob-step-btn { border-color: #3f3f46; }
+[data-theme="dark"] .ob-theme, [data-theme="dark"] .ob-plan { border-color: #3f3f46; }
+[data-theme="dark"] .ob-theme[aria-pressed="true"], [data-theme="dark"] .ob-plan.is-selected { border-color: var(--color-brand-500); }
+[data-theme="dark"] .ob-interval { background: #27272a; }
+[data-theme="dark"] .ob-interval button.is-active { background: #3f3f46; color: #f4f4f5; }
+[data-theme="dark"] .ob-plan-badge { background: color-mix(in srgb, var(--color-brand-500) 18%, transparent); color: var(--color-brand-300); }
+[data-theme="dark"] .ob-foot { border-color: #27272a; }
+[data-theme="dark"] .ob-back:hover { color: #f4f4f5; }
+[data-theme="dark"] .ob-skip:hover { color: #d4d4d8; }

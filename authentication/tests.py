@@ -1142,3 +1142,55 @@ class AllergyPreferencesTests(TestCase):
         self.assertEqual(config["profile"]["allergies"], ["eggs"])
         self.assertIn("tree_nuts", config["allergens"])
         self.assertEqual(config["diets"]["vegetarian"]["groups"], ["meat"])
+
+
+# ── Welcome setup for new accounts ────────────────────────────────────────────
+
+class OnboardingTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="newcook@example.com")
+        self.client.force_login(self.user)
+
+    def test_new_accounts_see_the_setup(self):
+        page = self.client.get(reverse("chat")).content.decode()
+        self.assertIn('id="onboarding"', page)
+        self.assertIn('data-val="peanuts"', page)
+        self.assertIn('data-theme-choice="dark"', page)
+
+    def test_setup_saves_everything_once(self):
+        response = self.client.post(reverse("complete_onboarding"), data=json.dumps({
+            "name": "  Aashish  ", "cooking_skill": "beginner", "default_servings": 4,
+            "dietary_restrictions": ["vegetarian", "bogus"], "allergies": ["sesame"],
+            "cuisine_preferences": ["indian"], "avoid_ingredients": ["coriander"], "theme": "dark",
+        }), content_type="application/json")
+        self.assertEqual(response.json()["name"], "Aashish")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.onboarded)
+        self.assertEqual((self.user.cooking_skill, self.user.default_servings), ("beginner", 4))
+        self.assertEqual(self.user.dietary_restrictions, ["vegetarian"])
+        self.assertEqual(self.user.allergies, ["sesame"])
+        self.assertEqual(self.user.avoid_ingredients, ["coriander"])
+        self.assertEqual(self.client.session["theme"], "dark")
+        self.assertNotIn('id="onboarding"', self.client.get(reverse("chat")).content.decode())
+
+    def test_skip_changes_nothing_but_closes_it(self):
+        self.client.post(reverse("complete_onboarding"), data=json.dumps({"skip": True, "name": "Ignored"}),
+                         content_type="application/json")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.onboarded)
+        self.assertEqual(self.user.name, "")
+        self.assertNotIn('id="onboarding"', self.client.get(reverse("chat")).content.decode())
+
+    def test_plan_step_only_when_billing_is_on(self):
+        with self.settings(STRIPE_SECRET_KEY=""):
+            self.assertNotIn('data-step="plan"', self.client.get(reverse("chat")).content.decode())
+        with self.settings(STRIPE_SECRET_KEY="sk_test_x"), patch("billing.services.price_display", return_value="$5 / month"):
+            page = self.client.get(reverse("chat")).content.decode()
+            self.assertIn('data-step="plan"', page)
+            self.assertIn('data-plan="pro"', page)
+
+    def test_new_sign_ups_get_it_existing_users_dont(self):
+        # verify_otp creates the account: it starts not onboarded
+        self.assertFalse(User.objects.create_user(email="fresh@example.com").onboarded)
+        # signed-out visitors never see it
+        self.assertNotIn('id="onboarding"', Client().get(reverse("chat")).content.decode())

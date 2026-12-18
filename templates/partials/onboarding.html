@@ -1,0 +1,274 @@
+<!-- Welcome setup for new accounts: name → preferences → look → plan. Saved in one go at the end. -->
+<div id="onboarding" class="ob-overlay" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+    <div class="ob-card">
+        <div class="ob-head">
+            <div class="ob-progress" aria-hidden="true">
+                <span class="is-active"></span><span></span><span></span>{% if onboarding.plans %}<span></span>{% endif %}
+            </div>
+            <p class="ob-step-label" id="ob-step-label">Step 1 of {% if onboarding.plans %}4{% else %}3{% endif %}</p>
+            <button type="button" class="ob-skip" id="ob-skip">Skip for now</button>
+        </div>
+
+        <div class="ob-body">
+            <!-- 1. Name -->
+            <section class="ob-step" data-step="name">
+                <div class="ob-hero">👋</div>
+                <h2 id="ob-title" class="ob-title">Welcome to Recipe Chef!</h2>
+                <p class="ob-sub">Let's set things up in under a minute. First — what should we call you?</p>
+                <input id="ob-name" class="ob-input settings-input" maxlength="150" autocomplete="given-name"
+                       placeholder="Your name" value="{{ user.name }}" aria-label="Your name">
+                <p class="ob-hint">Shown in your sidebar and greetings. You can change it later in Settings.</p>
+            </section>
+
+            <!-- 2. Kitchen -->
+            <section class="ob-step" data-step="kitchen" hidden>
+                <h2 class="ob-title">Your kitchen</h2>
+                <p class="ob-sub">Every recipe is tailored to this. Pick what fits — all optional.</p>
+
+                <p class="ob-label">Cooking skill</p>
+                <div class="ob-row" id="ob-skill">
+                    {% for val, label in onboarding.skills %}
+                    <button type="button" class="skill-btn flex-1 py-2 text-xs font-medium rounded-xl border transition-colors{% if user.cooking_skill == val %} skill-btn-active{% endif %}" data-skill="{{ val }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
+
+                <p class="ob-label">Usually cooking for</p>
+                <div class="ob-stepper">
+                    <button type="button" class="ob-step-btn" data-serv="-1" aria-label="Fewer people">−</button>
+                    <span id="ob-servings">{{ user.default_servings }}</span><span class="ob-hint ob-inline">people</span>
+                    <button type="button" class="ob-step-btn" data-serv="1" aria-label="More people">+</button>
+                </div>
+
+                <p class="ob-label">Diet</p>
+                <div class="ob-chips" id="ob-diets">
+                    {% for val, label in onboarding.diets %}
+                    <button type="button" class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.dietary_restrictions %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
+
+                <p class="ob-label">Allergies <span class="ob-hint ob-inline">— always kept out, and flagged if one slips in</span></p>
+                <div class="ob-chips" id="ob-allergies">
+                    {% for val, label, emoji in onboarding.allergies %}
+                    <button type="button" class="pref-chip pref-chip-allergy py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.allergies %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ emoji }} {{ label }}</button>
+                    {% endfor %}
+                </div>
+
+                <p class="ob-label">Favourite cuisines</p>
+                <div class="ob-chips" id="ob-cuisines">
+                    {% for val, label in onboarding.cuisines %}
+                    <button type="button" class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.cuisine_preferences %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
+
+                <p class="ob-label">Ingredients you don't like</p>
+                <input id="ob-avoid" class="ob-input settings-input" maxlength="600" placeholder="e.g. coriander, mushrooms"
+                       value="{{ user.avoid_ingredients|join:', ' }}" aria-label="Ingredients you avoid">
+            </section>
+
+            <!-- 3. Look -->
+            <section class="ob-step" data-step="look" hidden>
+                <h2 class="ob-title">Pick your look</h2>
+                <p class="ob-sub">Tap one — the whole app changes behind this window so you can see it for real.</p>
+                <div class="ob-themes" id="ob-themes">
+                    <button type="button" class="ob-theme" data-theme-choice="light" aria-pressed="false">
+                        <span class="ob-theme-mock is-light"><i></i><b><em></em><em></em><u></u></b></span>
+                        <span class="ob-theme-name">☀️ Light</span>
+                    </button>
+                    <button type="button" class="ob-theme" data-theme-choice="dark" aria-pressed="false">
+                        <span class="ob-theme-mock is-dark"><i></i><b><em></em><em></em><u></u></b></span>
+                        <span class="ob-theme-name">🌙 Dark</span>
+                    </button>
+                    <button type="button" class="ob-theme" data-theme-choice="system" aria-pressed="false">
+                        <span class="ob-theme-mock is-system"><span class="is-light"><i></i><b><em></em><u></u></b></span><span class="is-dark"><i></i><b><em></em><u></u></b></span></span>
+                        <span class="ob-theme-name">💻 Match my device</span>
+                    </button>
+                </div>
+            </section>
+
+            {% if onboarding.plans %}
+            <!-- 4. Plan -->
+            <section class="ob-step" data-step="plan" hidden>
+                <h2 class="ob-title">Choose your plan</h2>
+                <p class="ob-sub">Start free — upgrade or cancel any time.</p>
+                <div class="ob-interval" role="group" aria-label="Billing period">
+                    <button type="button" class="is-active" data-interval="monthly">Monthly</button>
+                    <button type="button" data-interval="yearly">Yearly</button>
+                </div>
+                <div class="ob-plans" id="ob-plans">
+                    {% for plan in onboarding.plans %}
+                    <button type="button" class="ob-plan{% if plan.key == 'free' %} is-selected{% endif %}{% if plan.key == 'pro' %} is-featured{% endif %}"
+                            data-plan="{{ plan.key }}" data-purchasable="{{ plan.purchasable|yesno:'1,0' }}"
+                            aria-pressed="{% if plan.key == 'free' %}true{% else %}false{% endif %}"{% if plan.key != 'free' and not plan.purchasable %} disabled{% endif %}>
+                        <span class="ob-plan-top">
+                            <span class="ob-plan-name">{{ plan.name }}</span>
+                            {% if plan.key == 'pro' %}<span class="ob-plan-badge">Best value</span>{% endif %}
+                        </span>
+                        <span class="ob-plan-price" data-monthly="{% if plan.key == 'free' %}Free{% else %}{{ plan.prices.monthly|default:'—' }}{% endif %}"
+                              data-yearly="{% if plan.key == 'free' %}Free{% else %}{{ plan.prices.yearly|default:'—' }}{% endif %}">
+                            {% if plan.key == 'free' %}Free{% else %}{{ plan.prices.monthly|default:'—' }}{% endif %}
+                        </span>
+                        <span class="ob-plan-features">
+                            {% for f in plan.features %}<span>✓ {{ f }}</span>{% endfor %}
+                        </span>
+                        {% if plan.key != 'free' and not plan.purchasable %}<span class="ob-hint">Not available yet</span>{% endif %}
+                    </button>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+
+        <div class="ob-foot">
+            <button type="button" class="ob-back" id="ob-back" hidden>← Back</button>
+            <p class="ob-error" id="ob-error" role="alert"></p>
+            <button type="button" class="ob-next" id="ob-next">Continue</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const root = document.getElementById("onboarding");
+    if (!root) return;
+    const html = document.documentElement;
+    const steps = [...root.querySelectorAll(".ob-step")];
+    const dots = [...root.querySelectorAll(".ob-progress span")];
+    const nextBtn = document.getElementById("ob-next");
+    const backBtn = document.getElementById("ob-back");
+    const errorEl = document.getElementById("ob-error");
+    const originalTheme = "{{ theme|escapejs }}";
+    const state = { step: 0, theme: originalTheme, servings: {{ user.default_servings|default:2 }}, interval: "monthly", plan: "free", busy: false };
+    const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    document.body.style.overflow = "hidden";
+
+    // ── Theme: applied to the whole page as soon as it's picked ──
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme(choice) {
+        state.theme = choice;
+        html.setAttribute("data-theme", choice === "system" ? (media.matches ? "dark" : "light") : choice);
+        root.querySelectorAll(".ob-theme").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === choice)));
+    }
+    applyTheme(originalTheme);
+    root.querySelector("#ob-themes").addEventListener("click", (e) => {
+        const btn = e.target.closest(".ob-theme");
+        if (btn) applyTheme(btn.dataset.themeChoice);
+    });
+
+    // ── Preferences ──
+    root.querySelector("#ob-skill").addEventListener("click", (e) => {
+        const btn = e.target.closest(".skill-btn");
+        if (!btn) return;
+        root.querySelectorAll("#ob-skill .skill-btn").forEach((b) => b.classList.toggle("skill-btn-active", b === btn));
+    });
+    root.querySelectorAll(".ob-chips").forEach((group) => group.addEventListener("click", (e) => {
+        e.target.closest(".pref-chip")?.classList.toggle("pref-chip-active");
+    }));
+    root.querySelector(".ob-stepper").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-serv]");
+        if (!btn) return;
+        state.servings = Math.max(1, Math.min(20, state.servings + Number(btn.dataset.serv)));
+        document.getElementById("ob-servings").textContent = state.servings;
+    });
+
+    // ── Plan ──
+    root.querySelector(".ob-interval")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-interval]");
+        if (!btn) return;
+        state.interval = btn.dataset.interval;
+        root.querySelectorAll(".ob-interval button").forEach((b) => b.classList.toggle("is-active", b === btn));
+        root.querySelectorAll(".ob-plan-price").forEach((p) => { p.textContent = p.dataset[state.interval]; });
+    });
+    root.querySelector("#ob-plans")?.addEventListener("click", (e) => {
+        const card = e.target.closest(".ob-plan");
+        if (!card || card.disabled) return;
+        state.plan = card.dataset.plan;
+        root.querySelectorAll(".ob-plan").forEach((c) => {
+            c.classList.toggle("is-selected", c === card);
+            c.setAttribute("aria-pressed", String(c === card));
+        });
+        renderStep();
+    });
+
+    // ── Steps ──
+    function renderStep() {
+        steps.forEach((s, i) => { s.hidden = i !== state.step; });
+        dots.forEach((d, i) => d.classList.toggle("is-active", i <= state.step));
+        document.getElementById("ob-step-label").textContent = `Step ${state.step + 1} of ${steps.length}`;
+        backBtn.hidden = state.step === 0;
+        const last = state.step === steps.length - 1;
+        const onPlan = steps[state.step].dataset.step === "plan";
+        nextBtn.textContent = !last ? "Continue"
+            : onPlan && state.plan !== "free" ? `Continue to checkout →` : "Start cooking 🍳";
+        errorEl.textContent = "";
+        root.querySelector(".ob-body").scrollTop = 0;
+        if (steps[state.step].dataset.step === "name") setTimeout(() => document.getElementById("ob-name").focus(), 50);
+    }
+
+    const picked = (sel) => [...root.querySelectorAll(`${sel} .pref-chip-active`)].map((c) => c.dataset.val);
+    function payload() {
+        return {
+            name: document.getElementById("ob-name").value.trim(),
+            cooking_skill: root.querySelector("#ob-skill .skill-btn-active")?.dataset.skill || "intermediate",
+            default_servings: state.servings,
+            dietary_restrictions: picked("#ob-diets"),
+            allergies: picked("#ob-allergies"),
+            cuisine_preferences: picked("#ob-cuisines"),
+            avoid_ingredients: document.getElementById("ob-avoid").value.split(",").map((s) => s.trim()).filter(Boolean),
+            theme: state.theme,
+        };
+    }
+
+    async function post(url, body) {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Something went wrong — please try again.");
+        return data;
+    }
+
+    function close() {
+        root.classList.add("is-closing");
+        document.body.style.overflow = "";
+        setTimeout(() => root.remove(), 250);
+    }
+
+    async function finish() {
+        if (state.busy) return;
+        state.busy = true;
+        nextBtn.disabled = true;
+        nextBtn.textContent = "Saving…";
+        try {
+            const data = await post("{% url 'complete_onboarding' %}", payload());
+            if (state.plan !== "free") {
+                const { url } = await post("{% url 'billing_checkout' %}", { plan: state.plan, interval: state.interval });
+                window.location.href = url;
+                return;
+            }
+            close();
+            window.showSidebarToast?.(data.name ? `You're all set, ${data.name}! 🍳` : "You're all set! 🍳");
+        } catch (err) {
+            errorEl.textContent = err.message;
+            state.busy = false;
+            nextBtn.disabled = false;
+            renderStep();
+        }
+    }
+
+    nextBtn.addEventListener("click", () => {
+        if (state.step < steps.length - 1) { state.step++; renderStep(); }
+        else finish();
+    });
+    backBtn.addEventListener("click", () => { state.step = Math.max(0, state.step - 1); renderStep(); });
+    document.getElementById("ob-name").addEventListener("keydown", (e) => { if (e.key === "Enter") nextBtn.click(); });
+    document.getElementById("ob-skip").addEventListener("click", async () => {
+        applyTheme(originalTheme);   // undo a theme they were only trying out
+        try { await post("{% url 'complete_onboarding' %}", { skip: true }); } catch { /* shows again next time */ }
+        close();
+    });
+
+    renderStep();
+})();
+</script>

@@ -117,6 +117,8 @@ Auth API endpoints live under `/auth/`:
 
 ### Authentication
 
+New accounts see a welcome setup (`templates/partials/onboarding.html`, included from `base.html` while `User.onboarded` is false): name → recipe preferences → theme (applied live) → plan (only when billing is on). It saves once via `POST /auth/api/onboarding/` (`{skip: true}` just closes it); `apply_preferences()` in `authentication/views.py` is shared with Settings. Existing users were marked onboarded by migration 0012.
+
 Custom `authentication.User` model uses email as the unique identifier (no username). Login is passwordless — a 6-digit OTP is emailed and verified via `EmailOTPBackend`. OTP records live in `authentication.EmailOTP` (5-minute TTL). Email sending is wrapped in a Django background task (`@task` decorator using `ImmediateBackend` in dev).
 
 ### Recipe streaming flow

@@ -13,10 +13,8 @@ from . import services
 from .plans import PLANS, billing_enabled, daily_limit, effective_plan, recipes_used_today
 
 
-@require_GET
-def pricing(request):
-    plan = effective_plan(request.user)
-    sub = getattr(request.user, "subscription", None) if request.user.is_authenticated else None
+def plan_cards() -> list[dict]:
+    """Each plan with its prices from Stripe and whether it can be bought (pricing page, welcome setup)."""
     plans = []
     for key, info in PLANS.items():
         plans.append({
@@ -25,8 +23,15 @@ def pricing(request):
                        for interval in ("monthly", "yearly")},
             "purchasable": key != "free" and all(services.price_id(key, i).startswith("price_") for i in ("monthly", "yearly")),
         })
+    return plans
+
+
+@require_GET
+def pricing(request):
+    plan = effective_plan(request.user)
+    sub = getattr(request.user, "subscription", None) if request.user.is_authenticated else None
     return render(request, "billing.html", {
-        "plans": plans,
+        "plans": plan_cards(),
         "current_plan": plan,
         "subscription": sub,
         "billing_enabled": billing_enabled(),

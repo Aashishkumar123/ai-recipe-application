@@ -360,13 +360,20 @@ def save_preferences(request):
         data = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"error": "Invalid JSON"}, status=400)
+    apply_preferences(request.user, data)
+    return JsonResponse({"ok": True})
 
-    user     = request.user
+
+def apply_preferences(user, data: dict) -> None:
+    """Validate and save recipe preferences (Settings and the welcome setup)."""
     dietary  = [d for d in data.get("dietary_restrictions", []) if d in VALID_DIETARY]
     allergies = [a for a in data.get("allergies", []) if a in ALLERGENS]
     cuisines = [c for c in data.get("cuisine_preferences",  []) if c in VALID_CUISINES]
     skill    = data.get("cooking_skill", "intermediate")
-    servings = int(data.get("default_servings", 2))
+    try:
+        servings = int(data.get("default_servings", 2))
+    except (TypeError, ValueError):
+        servings = 2
 
     if skill not in VALID_SKILLS:
         skill = "intermediate"
@@ -381,7 +388,26 @@ def save_preferences(request):
     user.default_servings     = servings
     user.save(update_fields=["dietary_restrictions", "allergies", "avoid_ingredients", "cuisine_preferences", "cooking_skill", "default_servings"])
 
-    return JsonResponse({"ok": True})
+
+@csrf_protect
+@require_http_methods(["POST"])
+@login_required
+def complete_onboarding(request):
+    """Save the welcome setup (name, preferences, theme) in one go. {"skip": true} just closes it."""
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+    user = request.user
+    if not data.get("skip"):
+        if "name" in data:
+            user.name = " ".join(str(data["name"] or "").split())[:150]
+        apply_preferences(user, data)
+        if data.get("theme") in ("light", "dark", "system"):
+            request.session["theme"] = data["theme"]
+    user.onboarded = True
+    user.save(update_fields=["name", "onboarded"])
+    return JsonResponse({"ok": True, "name": user.name})
 
 
 @login_required

@@ -21,6 +21,8 @@ def context_processors(request):
     ctx["user_plan"] = effective_plan(request.user)
     ctx["user_is_admin"] = is_admin(request.user)
     ctx["user_plan_name"] = "Admin" if ctx["user_is_admin"] else PLANS[ctx["user_plan"]]["name"]
+    if request.user.is_authenticated and not request.user.onboarded:
+        ctx["onboarding"] = onboarding_context()
     if request.user.is_authenticated:
         now = timezone.now()
         today_start     = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -45,3 +47,20 @@ def context_processors(request):
             user=request.user, is_read=False
         ).count()
     return ctx
+
+
+def onboarding_context() -> dict:
+    """Options for the welcome setup shown to new accounts (templates/partials/onboarding.html)."""
+    from authentication.diet import ALLERGY_OPTIONS, DIETARY_OPTIONS
+    from authentication.models import User
+    from authentication.views import CUISINE_OPTIONS
+    from billing.plans import billing_enabled
+    from billing.views import plan_cards
+
+    return {
+        "skills": User.SKILL_CHOICES,
+        "diets": DIETARY_OPTIONS,
+        "allergies": ALLERGY_OPTIONS,
+        "cuisines": CUISINE_OPTIONS,
+        "plans": plan_cards() if billing_enabled() else [],
+    }

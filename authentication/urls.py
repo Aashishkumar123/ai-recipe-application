@@ -15,6 +15,7 @@ urlpatterns = [
     path("apple/login/",     views.apple_login,     name="apple_login"),
     path("apple/callback/",  views.apple_callback,  name="apple_callback"),
     path("api/save-preferences/", views.save_preferences, name="save_preferences"),
+    path("api/onboarding/", views.complete_onboarding, name="complete_onboarding"),
     path("api/notifications/", views.list_notifications, name="list_notifications"),
     path("api/notifications/mark-read/", views.mark_notification_read, name="mark_notification_read"),
     path("api/notifications/mark-all-read/", views.mark_all_notifications_read, name="mark_all_notifications_read"),
