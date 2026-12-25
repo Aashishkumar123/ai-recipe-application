@@ -1604,6 +1604,27 @@ body {
 .settings-input::placeholder { @apply text-gray-400; }
 [data-theme="dark"] .settings-input::placeholder { color: #71717a; }
 
+/* Selects: replace the browser's cramped native arrow with our own chevron and room for it */
+select.settings-input {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    min-width: 9.5rem;
+    padding-right: 2.5rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 14px 14px;
+}
+select.settings-input:hover { border-color: var(--color-brand-300); }
+select.settings-input::-ms-expand { display: none; }
+[data-theme="dark"] select.settings-input {
+    color-scheme: dark;   /* the open option list follows the theme too */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+[data-theme="dark"] select.settings-input:hover { border-color: color-mix(in srgb, var(--color-brand-500) 50%, transparent); }
+
 /* ── Settings nav buttons ── */
 .settings-nav-btn {
     @apply w-full flex items-center gap-2.5 px-3 py-2 text-sm text-gray-600 rounded-lg
