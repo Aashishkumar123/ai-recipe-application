@@ -244,7 +244,7 @@
         <!-- Profile button -->
         <button id="profile-btn" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group">
             {% if user.profile_picture %}
-            <img src="{{ user.profile_picture.url }}" class="w-8 h-8 rounded-full object-cover shrink-0" alt="Avatar">
+            <img src="{{ user.profile_picture.url }}" class="w-8 h-8 max-w-none rounded-full object-cover shrink-0" alt="Avatar">
             {% else %}
             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-violet-600 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0">{{ user.get_short_name|first|upper }}</div>
             {% endif %}

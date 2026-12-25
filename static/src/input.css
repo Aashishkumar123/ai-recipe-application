@@ -1773,6 +1773,13 @@ select.settings-input::-ms-expand { display: none; }
 #sidebar.is-collapsed .sc-show {
     display: flex !important;
 }
+/* The 40px rail minus px-3 leaves 16px; centre the avatar instead so it stays a 32px circle. */
+#sidebar.is-collapsed #profile-btn,
+#sidebar.is-collapsed #signin-btn {
+    padding-left: 0;
+    padding-right: 0;
+    justify-content: center;
+}
 
 /* ── Sidebar Chats / Lists tabs ── */
 .sidebar-tabs {
