@@ -636,6 +636,30 @@ body {
     color: #2dd4bf;
 }
 
+/* Composer layout: an optional mode row above, then [+ | message … model mic send].
+   Buttons hug the bottom edge so they stay put while the message grows to several lines. */
+.composer-modes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed #e5e7eb;
+}
+[data-theme="dark"] .composer-modes { border-bottom-color: #3f3f46; }
+/* No mode on → the row disappears (every child is .hidden) */
+.composer-modes:not(:has(> :not(.hidden))) { display: none; }
+.composer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    min-width: 0;
+}
+.composer-row > .shrink-0 { align-self: flex-end; }
+.composer-row textarea { min-height: 2rem; }
+.composer-row .input-divider { align-self: flex-end; margin-bottom: 7px; }
+@media (min-width: 768px) { .composer-row { gap: 0.75rem; } }
+
 /* Thin vertical divider between + button and textarea */
 .input-divider {
     width: 1px;

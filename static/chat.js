@@ -2756,7 +2756,7 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
         btn.classList.add("is-active");
         wrap?.classList.remove("hidden");
         wrap?.classList.add("flex");
-        input.placeholder = "Add a photo above — recipe will be generated from your image";
+        input.placeholder = "Add a photo above to get its recipe";
         input.value = "";
         input.dispatchEvent(new Event("input"));
         input.disabled = true;
