@@ -1,0 +1,74 @@
+# Recipe Chef: app + PostgreSQL + nginx + daily jobs.
+#   docker compose up -d --build        → http://localhost:8080
+# Settings come from .env (API keys, email, Stripe…). The values below override it for the containers.
+
+x-app: &app
+  build: .
+  image: recipe-chef
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgres://recipechef:${POSTGRES_PASSWORD:-recipechef}@db:5432/recipechef
+    SECRET_KEY: ${DOCKER_SECRET_KEY:?add DOCKER_SECRET_KEY to .env}
+    DEBUG: ${DOCKER_DEBUG:-False}        # not .env's DEBUG, which is on for local development
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    SITE_URL: ${SITE_URL:-http://localhost:8080}
+  volumes:
+    - media:/app/media
+    - logs:/app/logs
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: recipechef
+      POSTGRES_USER: recipechef
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-recipechef}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recipechef -d recipechef"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    <<: *app
+    command: ["web"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 5
+
+  # Daily notifications + chat auto-delete (waits for web, which applies migrations)
+  jobs:
+    <<: *app
+    command: ["jobs"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/srv/media:ro
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:
+  logs:

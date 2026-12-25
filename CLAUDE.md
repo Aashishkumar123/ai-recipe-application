@@ -81,6 +81,16 @@ DEFAULT_FROM_EMAIL=...
 
 `deploy/` holds everything for a single Ubuntu 24.04 server: `setup.sh` (one-time: nginx, PostgreSQL, uv, systemd, nightly backups), `update.sh` (pull + migrate + restart), gunicorn/nginx/systemd configs, and `README.md` with the AWS Console steps. Production runs gunicorn (`gthread` workers — recipes stream over SSE) on 127.0.0.1:8000 behind nginx, app in `/srv/recipe-chef/app` as user `recipechef`, settings in its `.env`. `DEBUG=False` refuses to start with the development `SECRET_KEY`; `HTTPS=true` + `CSRF_TRUSTED_ORIGINS` once a domain is added.
 
+## Docker
+
+```bash
+docker compose up -d --build                                    # → http://localhost:8080
+docker compose run --rm web python manage.py createsuperuser    # any manage.py command
+docker compose logs -f web
+```
+
+`docker-compose.yml` runs four services: `db` (PostgreSQL 17), `web` (gunicorn; applies migrations on start), `jobs` (runs `send_notifications` + `purge_expired_chats` once a day) and `nginx` (port `HTTP_PORT`, default 8080; serves `/media/` from the shared volume and proxies the rest). Static files are collected into the image at build time and served by whitenoise. Settings come from `.env` (API keys, email, Stripe; Azure OpenAI keys are required or the app won't boot). Compose overrides `DATABASE_URL` and uses `DOCKER_DEBUG` (default `False`) instead of `.env`'s `DEBUG`, and takes `SECRET_KEY` from `DOCKER_SECRET_KEY` in `.env` (required; the dev key is refused with DEBUG off). Also overridable: `POSTGRES_PASSWORD`, `ALLOWED_HOSTS`, `SITE_URL`. Data lives in the `pgdata`, `media` and `logs` volumes. `docker/entrypoint.sh` takes `web`, `jobs` or any command. The EC2 setup in `deploy/` doesn't use Docker; `deploy/gunicorn.conf.py` is shared and reads `GUNICORN_BIND` / `FORWARDED_ALLOW_IPS` (the image sets them).
+
 ## Architecture
 
 ### Django apps
