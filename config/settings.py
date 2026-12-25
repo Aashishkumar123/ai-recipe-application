@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     'cookbook.apps.CookbookConfig',
     'pwa.apps.PwaConfig',
     'billing.apps.BillingConfig',
+    'dashboard.apps.DashboardConfig',
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,26 @@
+{# Ranked dishes as horizontal bars: bar length is relative to the top dish; the count sits at the bar's tip. #}
+<div class="dash-card">
+    <div class="dash-card-head">
+        <h2 class="dash-card-title">{{ title }}</h2>
+        <p class="dash-card-sub">{{ subtitle }}</p>
+    </div>
+    {% if rows %}
+    <ol class="dash-rank">
+        {% for row in rows %}
+        <li class="dash-rank-row" tabindex="0" aria-label="{{ forloop.counter }}. {{ row.name }}: {{ verb }} {{ row.count }} time{{ row.count|pluralize }} by {{ row.people }} {{ row.people|pluralize:'person,people' }}">
+            <span class="dash-rank-pos" aria-hidden="true">{{ forloop.counter }}</span>
+            <div class="dash-rank-main" aria-hidden="true">
+                <div class="dash-rank-name">{{ row.name }}</div>
+                <div class="dash-rank-barline">
+                    <span class="dash-rank-bar" style="width: {{ row.pct }}%"></span>
+                    <span class="dash-rank-count">{{ row.count }}</span>
+                </div>
+            </div>
+            <span class="dash-rank-people" aria-hidden="true">{{ row.people }} {{ row.people|pluralize:"person,people" }}</span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="dash-empty">{{ empty }}</p>
+    {% endif %}
+</div>

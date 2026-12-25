@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard — Recipe Chef{% endblock %}
+
+{% block content %}
+<div class="flex flex-col flex-1 overflow-hidden">
+    <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 class="text-sm font-semibold">Dashboard</h1>
+        <span class="dash-staff-chip">Staff only</span>
+        {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
+    </header>
+
+    <div class="settings-body flex-1 overflow-y-auto">
+        <div class="max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-8">
+
+            <!-- Period filter -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <p class="page-text-muted text-xs">{{ stats.start|date:"j M Y" }} – {{ stats.today|date:"j M Y" }} · staff accounts excluded</p>
+                <nav class="dash-periods" aria-label="Time range">
+                    {% for p in stats.periods %}
+                    <a href="?days={{ p }}" class="dash-period{% if p == stats.days %} is-active{% endif %}"{% if p == stats.days %} aria-current="page"{% endif %}>{{ p }} days</a>
+                    {% endfor %}
+                </nav>
+            </div>
+
+            <!-- Headline numbers -->
+            <section class="dash-tiles" aria-label="Summary">
+                {% include "partials/dash_tile.html" with label="Signups" value=stats.signups.total change=stats.signups.change note="new accounts" %}
+                {% include "partials/dash_tile.html" with label="Recipes generated" value=stats.recipes.total change=stats.recipes.change note="by signed-in users" %}
+                {% include "partials/dash_tile.html" with label="Active cooks" value=stats.active_cooks.value change=stats.active_cooks.change note=stats.active_cooks.note %}
+                <div class="dash-card dash-tile">
+                    <p class="dash-tile-label">Conversion to paid</p>
+                    <p class="dash-tile-value">{{ stats.conversion.rate }}%</p>
+                    <p class="dash-tile-note">{{ stats.conversion.paid }} of {{ stats.conversion.customers }} customer{{ stats.conversion.customers|pluralize }} pay{{ stats.conversion.paid|pluralize:"s," }} now</p>
+                </div>
+            </section>
+
+            <!-- Daily charts -->
+            <section class="grid lg:grid-cols-2 gap-4 mt-4">
+                {% include "partials/dash_daily_chart.html" with title="Signups per day" series=stats.signups unit="signup" empty="No signups in this period." %}
+                {% include "partials/dash_daily_chart.html" with title="Recipes generated per day" series=stats.recipes unit="recipe" empty="No recipes generated in this period." subtitle="Signed-in users; signed-out visitors aren't counted" %}
+            </section>
+
+            <!-- Conversion -->
+            <section class="dash-card mt-4" aria-labelledby="dash-conv-title">
+                <div class="dash-card-head">
+                    <h2 id="dash-conv-title" class="dash-card-title">Conversion to paid</h2>
+                    <p class="dash-card-sub">All customers, right now · comped plans don't count as paid</p>
+                </div>
+                {% if not stats.conversion.billing_enabled %}
+                <p class="billing-banner mb-4">Billing is off (no <code>STRIPE_SECRET_KEY</code>), so everyone gets every feature and nobody has paid yet.</p>
+                {% endif %}
+                <div class="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6">
+                    <div>
+                        <dl class="dash-funnel">
+                            <div><dt>Customers</dt><dd>{{ stats.conversion.customers }}</dd></div>
+                            <div><dt>On the {{ stats.conversion.trial_days }}-day trial</dt><dd>{{ stats.conversion.on_trial }}</dd></div>
+                            <div><dt>Trial over, not paying</dt><dd>{{ stats.conversion.trial_ended }}</dd></div>
+                            <div class="is-strong"><dt>Paying</dt><dd>{{ stats.conversion.paid }}</dd></div>
+                            {% for row in stats.conversion.breakdown %}
+                            <div class="is-sub"><dt>{{ row.label }}</dt><dd>{{ row.count }}</dd></div>
+                            {% endfor %}
+                            <div><dt>Comped (free plan from an admin)</dt><dd>{{ stats.conversion.comped }}</dd></div>
+                        </dl>
+                    </div>
+                    <div>
+                        <h3 class="dash-mini-title">By signup week: share paying now</h3>
+                        <table class="dash-table">
+                            <thead><tr><th scope="col">Week of</th><th scope="col" class="num">Signups</th><th scope="col" class="num">Paying</th><th scope="col" class="w-2/5">Rate</th></tr></thead>
+                            <tbody>
+                            {% for c in stats.conversion.cohorts %}
+                            <tr>
+                                <td>{{ c.week|date:"j M" }}</td>
+                                <td class="num">{{ c.signups }}</td>
+                                <td class="num">{{ c.paid }}</td>
+                                <td>
+                                    {% if c.rate is None %}<span class="page-text-muted">—</span>{% else %}
+                                    <div class="dash-rate"><span class="dash-rate-track"><span class="dash-rate-fill" style="width: {{ c.rate }}%"></span></span><span class="dash-rate-num">{{ c.rate }}%</span></div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dishes -->
+            <section class="grid lg:grid-cols-2 gap-4 mt-4">
+                {% include "partials/dash_ranking.html" with title="Most-cooked dishes" rows=stats.most_cooked verb="cooked" subtitle="From “✅ Cooked it” and finishing cook mode · repeats within 6 hours count once" empty="Nothing cooked yet in this period. Cooks are counted when someone taps “✅ Cooked it” or finishes cook mode." %}
+                {% include "partials/dash_ranking.html" with title="Most-saved recipes" rows=stats.most_saved verb="saved" subtitle="Saved to My Recipes in this period" empty="No recipes saved in this period." %}
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

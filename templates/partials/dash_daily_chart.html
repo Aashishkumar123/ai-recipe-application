@@ -1,0 +1,38 @@
+{# One series, one bar per day. Hover/focus a bar for its date and value; the table repeats every number. #}
+<div class="dash-card">
+    <div class="dash-card-head">
+        <h2 class="dash-card-title">{{ title }}</h2>
+        <p class="dash-card-sub">{{ series.total|floatformat:"0g" }} total · peak {{ series.peak|floatformat:"0g" }} in a day{% if subtitle %} · {{ subtitle }}{% endif %}</p>
+    </div>
+    {% if series.peak %}
+    <div class="dash-chart" role="img" aria-label="{{ title }}: {{ series.total }} in total, at most {{ series.peak }} in one day. A table with every day follows.">
+        <div class="dash-yaxis" aria-hidden="true">{% for tick in series.axis %}<span>{{ tick|floatformat:"-1g" }}</span>{% endfor %}</div>
+        <div class="dash-plot">
+            <div class="dash-grid" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="dash-bars{% if series.points|length > 45 %} is-dense{% endif %}">
+                {% for p in series.points %}
+                <div class="dash-bar-slot" tabindex="0" aria-label="{{ p.date|date:'D j M' }}: {{ p.value }} {{ unit }}{{ p.value|pluralize }}">
+                    <span class="dash-bar{% if not p.value %} is-zero{% endif %}" style="height: {{ p.pct }}%"></span>
+                    <span class="dash-tip" role="tooltip"><strong>{{ p.value }}</strong> {{ unit }}{{ p.value|pluralize }}<br><span>{{ p.date|date:"D j M" }}</span></span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="dash-xaxis" aria-hidden="true">
+        <span>{{ series.points.0.date|date:"j M" }}</span>
+        <span>Today</span>
+    </div>
+    {% else %}
+    <p class="dash-empty">{{ empty }}</p>
+    {% endif %}
+    <details class="dash-details">
+        <summary>Show as table</summary>
+        <table class="dash-table">
+            <thead><tr><th scope="col">Day</th><th scope="col" class="num">{{ unit|capfirst }}s</th></tr></thead>
+            <tbody>
+            {% for p in series.points reversed %}<tr><td>{{ p.date|date:"D j M" }}</td><td class="num">{{ p.value }}</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </details>
+</div>

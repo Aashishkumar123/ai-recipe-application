@@ -32,6 +32,7 @@ urlpatterns = [
     path('lists/', include("shopping.urls")),
     path('cookbook/', include("cookbook.urls")),
     path('billing/', include("billing.urls")),
+    path('dashboard/', include("dashboard.urls")),
     path('', include("pwa.urls")),
     path('', include("cookbook.public_urls")),   # /r/<code>/ and /c/<code>/ share links
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

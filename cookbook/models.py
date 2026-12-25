@@ -159,3 +159,26 @@ def parse_minutes(text: str) -> int | None:
     if not hours and not mins:
         return None
     return round(float(hours.group(1)) * 60 if hours else 0) + (int(mins.group(1)) if mins else 0)
+
+
+def dish_key(title: str) -> str:
+    """Grouping key for a dish name: "Chicken Tikka Masala!" and "chicken tikka masala" count as one."""
+    return " ".join(re.sub(r"[^\w]+", " ", title.lower()).split())[:200]
+
+
+class CookEvent(models.Model):
+    """Someone cooked a recipe ("✅ Cooked it", or finishing cook mode). Drives "most-cooked dishes"."""
+
+    SOURCE_CHOICES = [("button", "Cooked it button"), ("cook_mode", "Finished cook mode")]
+
+    user       = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cook_events")
+    title      = models.CharField(max_length=200)
+    dish_key   = models.CharField(max_length=200, db_index=True)
+    source     = models.CharField(max_length=10, choices=SOURCE_CHOICES, default="button")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.email} cooked {self.title}"

@@ -341,3 +341,26 @@ def public_collection_recipe_preview(request, token, recipe_id):
     if not recipe:
         raise Http404
     return _png(_recipe_preview(recipe))
+
+
+# Cooking the same dish again within this window (e.g. finishing cook mode, then "Cooked it") counts once
+COOK_DEDUPE_HOURS = 6
+
+
+@json_post
+def record_cooked(request, data):
+    """POST {title, source}: count a cooked dish for the admin dashboard's "most-cooked dishes"."""
+    from datetime import timedelta
+
+    from .models import CookEvent, dish_key
+
+    title = _text(data.get("title"), 200)
+    key = dish_key(title)
+    if not key:
+        return JsonResponse({"error": "A dish name is required."}, status=400)
+    source = data.get("source") if data.get("source") in dict(CookEvent.SOURCE_CHOICES) else "button"
+    since = timezone.now() - timedelta(hours=COOK_DEDUPE_HOURS)
+    if CookEvent.objects.filter(user=request.user, dish_key=key, created_at__gte=since).exists():
+        return JsonResponse({"recorded": False})
+    CookEvent.objects.create(user=request.user, title=title, dish_key=key, source=source)
+    return JsonResponse({"recorded": True})

@@ -1930,11 +1930,23 @@ messageList?.addEventListener("click", (e) => {
     }
 });
 
+// Counts the dish for "most-cooked dishes" on the admin dashboard (the server ignores repeats within a few hours)
+function recordCooked(title, source) {
+    if (!title) return;
+    fetch("/cookbook/api/cooked/", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+        body: JSON.stringify({ title, source }),
+    }).catch(() => {});
+}
+
 // ── "Cooked it": take what a recipe used out of the pantry ──
 // The server matches ingredients to pantry items and works out what's left (shopping/usage.py);
 // nothing changes until the user confirms here. Uses the amounts as shown, so a scaled recipe counts.
 async function openPantryUse(block, btn = null) {
     if (!block || !window.USER_AUTHENTICATED) return;
+    recordCooked(recipeTitleOf(block), btn ? "button" : "cook_mode");
     const ingredients = [...block.querySelectorAll("tr.ing-row")].map((tr) => ({
         qty:  tr.querySelector(".ing-qty")?.textContent.trim() || "",
         name: tr.querySelector(".ing-name")?.textContent.trim() || "",

@@ -1,0 +1,7 @@
+<div class="dash-card dash-tile">
+    <p class="dash-tile-label">{{ label }}</p>
+    <p class="dash-tile-value">{{ value|floatformat:"0g" }}</p>
+    <p class="dash-tile-note">
+        {% if change %}<span class="dash-delta{% if change.flat %} is-flat{% elif change.up %} is-up{% else %} is-down{% endif %}">{% if change.flat %}±0%{% elif change.up %}▲ {{ change.pct }}%{% else %}▼ {{ change.pct }}%{% endif %}</span> vs previous period · {% endif %}{{ note }}
+    </p>
+</div>
