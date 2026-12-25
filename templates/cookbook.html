@@ -15,6 +15,7 @@
         </button>
         <h1 class="text-sm font-semibold">My Recipes</h1>
         <span class="page-text-muted text-xs">{{ recipes|length }} saved</span>
+        {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
     </header>
 
     <div class="settings-body flex-1 overflow-y-auto">

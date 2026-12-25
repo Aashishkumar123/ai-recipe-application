@@ -2415,6 +2415,23 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
 .notif-item-time  { font-size: 10px; color: #71717a; margin-top: 3px; }
 .notif-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-brand-500); flex-shrink: 0; margin-top: 4px; }
 
+/* Bell in the page header (was in the always-dark sidebar): the dropdown follows the page theme */
+.notif-bell:hover { background: #f3f4f6; }
+[data-theme="dark"] .notif-bell { --notif-ring: #17171a; }
+[data-theme="dark"] .notif-bell:hover { background: #27272a; }
+html:not([data-theme="dark"]) #notif-dropdown { background: #fff; border-color: #e5e7eb; box-shadow: 0 14px 36px rgba(0,0,0,0.14); }
+html:not([data-theme="dark"]) #notif-dropdown > div:first-child { border-color: #f3f4f6; }
+html:not([data-theme="dark"]) #notif-dropdown > div:first-child > span { color: #111827; }
+html:not([data-theme="dark"]) #notif-mark-all { color: var(--color-brand-600); }
+html:not([data-theme="dark"]) #notif-empty > div { background: #f3f4f6; }
+html:not([data-theme="dark"]) #notif-empty > p { color: #9ca3af; }
+html:not([data-theme="dark"]) .notif-item { border-bottom-color: #f3f4f6; }
+html:not([data-theme="dark"]) .notif-item:hover { background: #f9fafb; }
+html:not([data-theme="dark"]) .notif-item.unread { background: var(--color-brand-50); }
+html:not([data-theme="dark"]) .notif-item-title { color: #111827; }
+html:not([data-theme="dark"]) .notif-item-body { color: #6b7280; }
+html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
+
 /* ── Meal plan bubble — unified purple theme ── */
 .bot-bubble.meal-plan-bubble h1 {
     background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
