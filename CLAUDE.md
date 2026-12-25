@@ -56,6 +56,8 @@ MISTRAL_MODEL=mistral-large-latest
 
 **Signed-out visitors** get `ANON_FREE_MESSAGES` (default 1) chat messages per browser session, then `/chat/api/message/` and the image endpoint return 401 `{signin: true}` and the page asks them to sign in (the typed message is kept in sessionStorage and restored after sign-in).
 
+**Image to Recipe** (photo → recipe, chat + menu) shows as "Coming soon" and `/chat/api/image-recipe/` returns 403 until `IMAGE_TO_RECIPE_ENABLED=true` is set in `.env`.
+
 Links in notification emails use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production.
 
 ### Scheduled jobs (cron, daily)

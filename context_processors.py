@@ -22,6 +22,8 @@ def context_processors(request):
     ctx["user_is_admin"] = is_admin(request.user)
     ctx["user_plan_name"] = "Admin" if ctx["user_is_admin"] else PLANS[ctx["user_plan"]]["name"]
     ctx["trial"] = trial_status(request.user)   # None unless on the Free trial with billing on
+    from django.conf import settings
+    ctx["image_to_recipe_enabled"] = settings.IMAGE_TO_RECIPE_ENABLED   # off → "Coming soon" in the + menu
     # Signed-out visitor who opened someone's invite link: "Sign in to get a free month of Plus"
     if not request.user.is_authenticated and request.session.get("referral_code"):
         from billing.referrals import display_name, referrer_for_code

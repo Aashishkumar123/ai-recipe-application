@@ -1216,6 +1216,7 @@ class AnonymousTasteTests(TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("anon_left", b"".join(response.streaming_content).decode())
 
+    @override_settings(IMAGE_TO_RECIPE_ENABLED=True)
     @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
     def test_photo_recipes_count_too(self, _stream):
         from django.core.files.uploadedfile import SimpleUploadedFile
@@ -1241,3 +1242,24 @@ class AnonymousTasteTests(TestCase):
         for _ in range(3):
             self.assertEqual(self.send(client).status_code, 200)
         self.assertEqual(self.send(client).status_code, 401)
+
+
+class ImageToRecipeComingSoonTests(TestCase):
+    def test_menu_shows_coming_soon_and_the_endpoint_is_closed(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        client = Client()
+        client.force_login(User.objects.create_user(email="cook@example.com"))
+        page = client.get(reverse("chat")).content.decode()
+        self.assertIn('id="image-recipe-soon"', page)
+        self.assertIn("Coming soon", page)
+        self.assertNotIn('id="image-recipe-btn"', page)
+        photo = SimpleUploadedFile("dish.jpg", b"fake", content_type="image/jpeg")
+        response = client.post(reverse("image_recipe"), {"image": photo})
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(response.json()["coming_soon"])
+
+    @override_settings(IMAGE_TO_RECIPE_ENABLED=True)
+    def test_turning_it_on_brings_the_mode_back(self):
+        page = Client().get(reverse("chat")).content.decode()
+        self.assertIn('id="image-recipe-btn"', page)
+        self.assertNotIn('id="image-recipe-soon"', page)

@@ -235,6 +235,9 @@ AUTHENTICATION_BACKENDS = [
 
 TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
 
+# Image to Recipe (photo → recipe in the chat's + menu) shows as "Coming soon" until this is true
+IMAGE_TO_RECIPE_ENABLED = os.environ.get("IMAGE_TO_RECIPE_ENABLED", "false").lower() == "true"
+
 # Messages a signed-out visitor can send (per browser session) before being asked to sign in
 ANON_FREE_MESSAGES = int(os.environ.get("ANON_FREE_MESSAGES", "1"))
 # The Free plan is a trial: this many days of FREE daily recipes, then Plus or Pro is needed

@@ -225,6 +225,8 @@ def chat_message(request):
 @require_http_methods(["POST"])
 def image_recipe(request):
     """Two-step flow: identify dish from uploaded image, then stream the recipe."""
+    if not settings.IMAGE_TO_RECIPE_ENABLED:
+        return JsonResponse({"error": "Image to Recipe is coming soon.", "coming_soon": True}, status=403)
     image_file = request.FILES.get("image")
     if not image_file:
         return JsonResponse({"error": "No image uploaded"}, status=400)

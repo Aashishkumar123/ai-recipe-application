@@ -2739,6 +2739,12 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
     input.focus();
 });
 
+// --- Image to Recipe: "Coming soon" (IMAGE_TO_RECIPE_ENABLED off) — say so instead of opening the mode ---
+document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
+    e.stopPropagation();   // keep the + menu open
+    window.showSidebarToast?.("📸 Image to Recipe is coming soon");
+});
+
 // --- Image to Recipe mode ---
 (function initImageRecipeMode() {
     const btn       = document.getElementById("image-recipe-btn");

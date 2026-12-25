@@ -180,6 +180,17 @@ button, a, [role="button"], label[for] {
     transition: background 0.12s, color 0.12s;
 }
 [data-theme="dark"] .plus-menu-item { color: #d4d4d8; }
+/* A mode that isn't available yet: greyed out, with a "Coming soon" chip */
+.plus-menu-item.is-soon { color: #9ca3af; cursor: default; white-space: nowrap; }
+.plus-menu-item.is-soon:hover { background: #f9fafb; color: #9ca3af; }
+[data-theme="dark"] .plus-menu-item.is-soon,
+[data-theme="dark"] .plus-menu-item.is-soon:hover { color: #71717a; background: transparent; }
+.plus-menu-soon {
+    margin-left: auto; padding: 1px 7px; border-radius: 999px; flex-shrink: 0;
+    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.01em;
+    background: var(--color-brand-50); color: var(--color-brand-600);
+}
+[data-theme="dark"] .plus-menu-soon { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-300); }
 
 /* Pantry — green */
 #pantry-btn.plus-menu-item:hover  { background: #f0fdf4; color: #16a34a; }
