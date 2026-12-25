@@ -1,5 +1,7 @@
 .env
 .venv/
+.venv
+.venv.nosync/
 __pycache__/
 *.pyc
 db.sqlite3

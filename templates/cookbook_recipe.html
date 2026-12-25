@@ -24,8 +24,14 @@
             <button id="cb-coll-btn" type="button" class="account-btn" aria-haspopup="true" aria-expanded="false">📁<span class="hidden sm:inline"> Collections</span></button>
             <div id="cb-coll-menu" class="cb-coll-menu" hidden></div>
         </div>
-        <button id="cb-share-btn" type="button" class="account-btn shrink-0" aria-haspopup="dialog" aria-expanded="false">Share</button>
-        <button id="cb-remove-btn" type="button" class="danger-btn shrink-0">Remove</button>
+        <button id="cb-share-btn" type="button" class="account-btn cb-head-btn shrink-0 inline-flex items-center gap-1.5" aria-haspopup="dialog" aria-expanded="false" aria-label="Share" title="Share">
+            <svg class="sm:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span class="cb-head-btn-label">Share</span>
+        </button>
+        <button id="cb-remove-btn" type="button" class="danger-btn cb-head-btn shrink-0 inline-flex items-center gap-1.5" aria-label="Remove from My Recipes" title="Remove from My Recipes">
+            <svg class="sm:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            <span class="cb-head-btn-label">Remove</span>
+        </button>
         {% include "partials/notif_bell.html" %}
     </header>
 
@@ -189,8 +195,14 @@ window.COOKBOOK_PAGE      = true;
     removeBtn.addEventListener("click", async () => {
         if (!removeBtn.dataset.confirm) {
             removeBtn.dataset.confirm = "1";
-            removeBtn.textContent = "Click to confirm";
-            setTimeout(() => { delete removeBtn.dataset.confirm; removeBtn.textContent = "Remove"; }, 3000);
+            const label = removeBtn.querySelector(".cb-head-btn-label");
+            label.textContent = "Confirm remove";
+            removeBtn.classList.add("is-confirming");   // shows the label on phones too
+            setTimeout(() => {
+                delete removeBtn.dataset.confirm;
+                label.textContent = "Remove";
+                removeBtn.classList.remove("is-confirming");
+            }, 3000);
             return;
         }
         removeBtn.disabled = true;
