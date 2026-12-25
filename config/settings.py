@@ -166,9 +166,12 @@ WHITENOISE_USE_FINDERS = True
 MISTRAL_API_KEY = os.environ.get("MISTRAL_API_KEY", "")
 MISTRAL_MODEL   = os.environ.get("MISTRAL_MODEL", "mistral-large-latest")
 
+# Public base URL: links in emails (notification digests, unsubscribe links) and OAuth callbacks
+SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
+
 GOOGLE_CLIENT_ID     = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
-GOOGLE_REDIRECT_URI  = os.environ.get("GOOGLE_REDIRECT_URI", "http://localhost:8000/auth/google/callback/")
+GOOGLE_REDIRECT_URI  = f"{SITE_URL}/auth/google/callback/"   # register this exact URL in Google Cloud Console
 
 APPLE_CLIENT_ID    = os.environ.get("APPLE_CLIENT_ID", "")
 APPLE_TEAM_ID      = os.environ.get("APPLE_TEAM_ID", "")
@@ -212,8 +215,6 @@ UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY", "")
 # during development. Set EMAIL_BACKEND and SMTP_* vars in .env for production.
 EMAIL_BACKEND   = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@recipechef.app")
-# Public base URL for links in emails (notification digests, unsubscribe links)
-SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
 EMAIL_HOST      = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT      = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS   = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"

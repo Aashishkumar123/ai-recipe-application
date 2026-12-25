@@ -58,7 +58,7 @@ MISTRAL_MODEL=mistral-large-latest
 
 **Image to Recipe** (photo → recipe, chat + menu) shows as "Coming soon" and `/chat/api/image-recipe/` returns 403 until `IMAGE_TO_RECIPE_ENABLED=true` is set in `.env`.
 
-Links in notification emails use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production.
+Links in notification emails and the Google sign-in callback use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production. `GOOGLE_REDIRECT_URI` is built in `config/settings.py` as `SITE_URL + /auth/google/callback/` (not read from `.env`); register that exact URL in Google Cloud Console.
 
 ### Scheduled jobs (cron, daily)
 
