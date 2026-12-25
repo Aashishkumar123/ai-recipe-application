@@ -8,4 +8,5 @@ urlpatterns = [
     path("portal/",   views.portal,   name="billing_portal"),
     path("success/",  views.success,  name="billing_success"),
     path("webhook/",  views.webhook,  name="billing_webhook"),
+    path("invite/",   views.invite,   name="billing_invite"),
 ]

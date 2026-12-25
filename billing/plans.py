@@ -50,7 +50,11 @@ def effective_plan(user) -> str:
         return "free"
     if sub.comp_plan:
         return sub.comp_plan
-    return sub.plan if sub.status in PAID_STATUSES else "free"
+    plan = sub.plan if sub.status in PAID_STATUSES else "free"
+    # A referral month gives Plus; it never lowers a higher paid plan
+    if sub.reward_until and sub.reward_until > timezone.now() and PLANS[plan]["rank"] < PLANS["plus"]["rank"]:
+        return "plus"
+    return plan
 
 
 def plan_at_least(plan: str, required: str) -> bool:
@@ -143,6 +147,8 @@ def record_recipe(request) -> None:
     if request.user.is_authenticated:
         usage, _ = DailyUsage.objects.get_or_create(user=request.user, date=today)
         DailyUsage.objects.filter(pk=usage.pk).update(recipes=F("recipes") + 1)
+        from .referrals import qualify
+        qualify(request.user)   # a referred friend's first recipe earns their referrer a month
     else:
         request.session["recipe_usage"] = {"date": today.isoformat(), "count": recipes_used_today(request) + 1}
 

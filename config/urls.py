@@ -20,6 +20,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.shortcuts import render
 
+from billing.views import invite_landing
+
 def home(request):
     return render(request, "home.html")
 
@@ -32,6 +34,7 @@ urlpatterns = [
     path('lists/', include("shopping.urls")),
     path('cookbook/', include("cookbook.urls")),
     path('billing/', include("billing.urls")),
+    path('invite/<str:code>/', invite_landing, name="invite_landing"),
     path('dashboard/', include("dashboard.urls")),
     path('', include("pwa.urls")),
     path('', include("cookbook.public_urls")),   # /r/<code>/ and /c/<code>/ share links

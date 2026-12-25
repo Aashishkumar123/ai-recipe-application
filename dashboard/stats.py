@@ -87,6 +87,10 @@ def conversion(today) -> dict:
     paying_ids = paying.values("user_id")
     comped = Subscription.objects.exclude(comp_plan="").filter(user__is_staff=False, user__is_superuser=False)
     unpaid = customers().exclude(id__in=paying_ids).exclude(id__in=comped.values("user_id"))
+    # Free Plus from referrals (billing/referrals.py), not paying yet
+    rewarded_ids = Subscription.objects.filter(reward_until__gt=timezone.now()).values("user_id")
+    on_reward = unpaid.filter(id__in=rewarded_ids)
+    unpaid = unpaid.exclude(id__in=rewarded_ids)
 
     plans = Counter((s["plan"], s["interval"] or "month") for s in paying.values("plan", "interval"))
     breakdown = [{"label": f"{plan.title()} · {'yearly' if interval == 'year' else 'monthly'}", "count": n}
@@ -116,6 +120,7 @@ def conversion(today) -> dict:
         "rate": round(paid / total * 100, 1) if total else 0,
         "breakdown": breakdown,
         "comped": comped.count(),
+        "on_reward": on_reward.count(),
         "on_trial": unpaid.filter(trial_started_at__gt=trial_cutoff).count(),
         "trial_ended": unpaid.filter(trial_started_at__lte=trial_cutoff).count(),
         "cohorts": list(reversed(cohorts)),   # newest first

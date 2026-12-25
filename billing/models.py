@@ -18,6 +18,9 @@ class Subscription(models.Model):
     # Granted by an admin without payment (friends, testing); wins over the Stripe plan
     comp_plan  = models.CharField(max_length=10, choices=PLAN_CHOICES, blank=True,
                                   help_text="Give this plan for free (overrides Stripe).")
+    # Free Plus from referrals (billing/referrals.py): Plus until this moment, unless the plan is already higher
+    reward_until = models.DateTimeField(null=True, blank=True,
+                                        help_text="Free Plus until this date (referral rewards).")
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -33,3 +36,38 @@ class DailyUsage(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "date"], name="unique_usage_per_day")]
+
+
+class ReferralCode(models.Model):
+    """A user's personal invite code: /invite/<code>/."""
+
+    user       = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referral_code")
+    code       = models.CharField(max_length=16, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.code} ({self.user.email})"
+
+
+class Referral(models.Model):
+    """A friend who joined through someone's invite link. The friend's free month is given at sign-up;
+    the referrer's once the friend makes their first recipe (`qualified_at`)."""
+
+    REWARD_CHOICES = [
+        ("", "Waiting for the friend's first recipe"),
+        ("plus_month", "Free month of Plus"),
+        ("stripe_credit", "Credit on their Stripe subscription"),
+        ("capped", "None: referral limit reached"),
+    ]
+
+    referrer        = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referrals_made")
+    friend          = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="referred_by")
+    created_at      = models.DateTimeField(auto_now_add=True)
+    qualified_at    = models.DateTimeField(null=True, blank=True)
+    referrer_reward = models.CharField(max_length=15, choices=REWARD_CHOICES, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.referrer.email} → {self.friend.email}"

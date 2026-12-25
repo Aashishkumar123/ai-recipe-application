@@ -22,6 +22,12 @@ def context_processors(request):
     ctx["user_is_admin"] = is_admin(request.user)
     ctx["user_plan_name"] = "Admin" if ctx["user_is_admin"] else PLANS[ctx["user_plan"]]["name"]
     ctx["trial"] = trial_status(request.user)   # None unless on the Free trial with billing on
+    # Signed-out visitor who opened someone's invite link: "Sign in to get a free month of Plus"
+    if not request.user.is_authenticated and request.session.get("referral_code"):
+        from billing.referrals import display_name, referrer_for_code
+        referrer = referrer_for_code(request.session["referral_code"])
+        if referrer:
+            ctx["referral_invite"] = {"name": display_name(referrer)}
     if request.user.is_authenticated and not request.user.onboarded:
         ctx["onboarding"] = onboarding_context()
     if request.user.is_authenticated:

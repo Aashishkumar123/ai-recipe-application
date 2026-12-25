@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods
 from loguru import logger
@@ -30,6 +31,10 @@ def plan_cards() -> list[dict]:
 def pricing(request):
     plan = effective_plan(request.user)
     sub = getattr(request.user, "subscription", None) if request.user.is_authenticated else None
+    # On Plus only because of a referral month: show the end date and let them subscribe to keep it
+    reward_until = sub.reward_until if sub and sub.reward_until and sub.reward_until > timezone.now() else None
+    reward_only = bool(reward_until and plan == "plus" and not sub.comp_plan
+                       and not services.has_paid_subscription(request.user))
     return render(request, "billing.html", {
         "plans": plan_cards(),
         "current_plan": plan,
@@ -38,6 +43,8 @@ def pricing(request):
         "used_today": recipes_used_today(request),
         "daily_limit": daily_limit(request.user),
         "upgraded": request.GET.get("upgraded") == "1",
+        "reward_until": reward_until,
+        "reward_only": reward_only,
         # Setup problems, shown to staff only
         "setup_issues": _setup_issues() if billing_enabled() and request.user.is_staff else [],
     })
@@ -126,3 +133,31 @@ def webhook(request):
         logger.exception("stripe webhook handling failed | event={}", event.id)
         return HttpResponse(status=500)   # Stripe retries
     return HttpResponse(status=200)
+
+
+# ── Referrals ─────────────────────────────────────────────────
+
+@require_GET
+def invite_landing(request, code):
+    """/invite/<code>/: remember who invited this visitor, then send them to the app to sign in."""
+    from .referrals import SESSION_KEY, referrer_for_code
+
+    referrer = referrer_for_code(code)
+    if referrer and not request.user.is_authenticated:
+        request.session[SESSION_KEY] = code.lower()
+    return redirect("/chat/")
+
+
+@login_required
+@require_GET
+def invite(request):
+    """The signed-in user's invite link and how their referrals are going."""
+    from .referrals import MAX_EARNED, REWARD_DAYS, invite_url, summary
+
+    return render(request, "invite.html", {
+        "invite_link": invite_url(request, request.user),
+        "referrals": summary(request.user),
+        "reward_days": REWARD_DAYS,
+        "max_earned": MAX_EARNED,
+        "paid_via_stripe": services.has_paid_subscription(request.user),
+    })

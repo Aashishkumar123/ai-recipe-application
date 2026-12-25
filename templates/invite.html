@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Invite friends — Recipe Chef{% endblock %}
+
+{% block content %}
+<div class="flex flex-col flex-1 overflow-hidden">
+    <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 class="text-sm font-semibold">Invite friends</h1>
+        {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
+    </header>
+
+    <div class="settings-body flex-1 overflow-y-auto">
+        <div class="max-w-2xl mx-auto px-4 md:px-8 py-8">
+
+            {% if not billing_enabled %}
+            <div class="billing-banner mb-6">Billing isn't switched on yet, so everyone already has every feature. Invites still count, and the free months apply once plans go on sale.</div>
+            {% endif %}
+
+            <div class="invite-hero">
+                <div class="invite-hero-icon" aria-hidden="true">🎁</div>
+                <h2 class="text-2xl font-bold tracking-tight">Give a month of Plus, get a month of Plus</h2>
+                <p class="page-text-muted text-sm mt-2 max-w-md mx-auto">Share your link. Your friend gets a free month of Plus when they sign up, and you get one as soon as they make their first recipe.</p>
+            </div>
+
+            <div class="settings-card rounded-2xl border p-5 mt-6">
+                <label for="invite-link" class="text-xs font-semibold page-text-muted">Your invite link</label>
+                <div class="invite-link-row mt-2">
+                    <input id="invite-link" class="settings-input invite-link-input" type="text" value="{{ invite_link }}" readonly>
+                    <button type="button" id="invite-copy" class="billing-btn is-primary invite-btn">Copy link</button>
+                    <button type="button" id="invite-share" class="billing-btn invite-btn hidden">Share…</button>
+                </div>
+                <p class="page-text-muted text-xs mt-3">
+                    {% if paid_via_stripe %}You're on a paid plan, so each month you earn comes off your next bill as credit.
+                    {% else %}Each month you earn adds {{ reward_days }} days of Plus, and they stack.{% endif %}
+                    Up to {{ max_earned }} free months.
+                </p>
+            </div>
+
+            <div class="invite-stats mt-4">
+                <div class="settings-card rounded-2xl border invite-stat">
+                    <p class="invite-stat-value">{{ referrals.joined }}</p>
+                    <p class="invite-stat-label">friend{{ referrals.joined|pluralize }} joined</p>
+                </div>
+                <div class="settings-card rounded-2xl border invite-stat">
+                    <p class="invite-stat-value">{{ referrals.earned }}<span class="invite-stat-of"> / {{ referrals.max }}</span></p>
+                    <p class="invite-stat-label">free month{{ referrals.earned|pluralize }} earned</p>
+                </div>
+                <div class="settings-card rounded-2xl border invite-stat">
+                    <p class="invite-stat-value">{{ referrals.waiting }}</p>
+                    <p class="invite-stat-label">waiting for a first recipe</p>
+                </div>
+            </div>
+
+            {% if referrals.reward_until %}
+            <p class="billing-banner is-success mt-4">✨ You have Plus free until <strong>{{ referrals.reward_until|date:"M j, Y" }}</strong>.</p>
+            {% endif %}
+            {% if referrals.capped %}
+            <p class="billing-banner mt-4">You've earned the maximum of {{ referrals.max }} free months. Thank you! Friends you invite still get their free month.</p>
+            {% endif %}
+
+            <ol class="invite-steps settings-card rounded-2xl border mt-6">
+                <li><span class="invite-step-num">1</span><div><p class="font-medium text-sm">Share your link</p><p class="page-text-muted text-xs">Send it to friends who love to cook.</p></div></li>
+                <li><span class="invite-step-num">2</span><div><p class="font-medium text-sm">They get a month of Plus</p><p class="page-text-muted text-xs">As soon as they sign up with a new account, no card needed.</p></div></li>
+                <li><span class="invite-step-num">3</span><div><p class="font-medium text-sm">You get a month too</p><p class="page-text-muted text-xs">When they make their first recipe. We'll let you know.</p></div></li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const input = document.getElementById("invite-link");
+    const copyBtn = document.getElementById("invite-copy");
+    const shareBtn = document.getElementById("invite-share");
+    if (!input || !copyBtn) return;
+
+    copyBtn.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(input.value);
+        } catch {
+            input.select();   // no clipboard (e.g. plain http): select it so it's easy to copy by hand
+            document.execCommand?.("copy");
+        }
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => { copyBtn.textContent = "Copy link"; }, 2000);
+    });
+
+    if (navigator.share) {
+        shareBtn.classList.remove("hidden");
+        shareBtn.addEventListener("click", () => {
+            navigator.share({
+                title: "Recipe Chef",
+                text: "I've been cooking with Recipe Chef. Here's a free month of Plus:",
+                url: input.value,
+            }).catch(() => {});
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -158,3 +158,19 @@ def handle_event(event) -> None:
                 user=sub.user, type="system", title="Your payment didn't go through",
                 body="Update your card to keep your plan — Stripe will retry automatically.", link="/billing/",
             )
+
+
+def credit_plus_month(user, description: str) -> int:
+    """Put one month of Plus (the monthly price) on the customer's Stripe balance; Stripe takes it off
+    their next invoice. Returns the amount in the smallest currency unit. Raises stripe.StripeError."""
+    sub = _subscription_for(user)
+    price = client().v1.prices.retrieve(price_id("plus", "monthly"))
+    amount = int(price.unit_amount or 0)
+    if amount <= 0:
+        raise ValueError("The Plus monthly price has no amount")
+    client().v1.customers.balance_transactions.create(sub.stripe_customer_id, params={
+        "amount": -amount, "currency": price.currency, "description": description,
+        "metadata": {"user_id": str(user.pk), "reason": "referral"},
+    })
+    logger.info("referral credit | user={} amount={} {}", user.pk, amount, price.currency)
+    return amount
