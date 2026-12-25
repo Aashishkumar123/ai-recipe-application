@@ -1194,3 +1194,18 @@ class OnboardingTests(TestCase):
         self.assertFalse(User.objects.create_user(email="fresh@example.com").onboarded)
         # signed-out visitors never see it
         self.assertNotIn('id="onboarding"', Client().get(reverse("chat")).content.decode())
+
+
+class SettingsLinkVisibilityTests(TestCase):
+    """The sidebar's Settings icon (collapsed rail) is only for signed-in users."""
+
+    def test_signed_out_visitors_see_no_settings_link(self):
+        from django.urls import reverse
+        page = self.client.get(reverse("chat")).content.decode()
+        self.assertNotIn(f'href="{reverse("settings")}"', page)
+
+    def test_signed_in_users_do(self):
+        from django.urls import reverse
+        self.client.force_login(User.objects.create_user(email="cook@example.com", onboarded=True))
+        page = self.client.get(reverse("chat")).content.decode()
+        self.assertIn(f'href="{reverse("settings")}"', page)
