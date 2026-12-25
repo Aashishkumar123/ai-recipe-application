@@ -3799,11 +3799,10 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     .sl-item .sl-item-delete { opacity: 1 !important; }
 }
 
-/* iOS Safari zooms into any focused field under 16px */
+/* The chat message box reads better a bit larger on phones. (iOS focus-zoom on small fields is
+   handled by the viewport tweak in partials/pwa_head.html, so other inputs keep their own sizes.) */
 @media (max-width: 767px) {
-    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-    textarea,
-    select { font-size: 16px !important; }
+    #message-input { font-size: 16px; }
 }
 
 @media (max-width: 639px) {
