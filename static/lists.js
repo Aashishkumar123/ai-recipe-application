@@ -233,6 +233,14 @@
         if (typeof window.setSidebarCollapsed === "function") window.setSidebarCollapsed(false);
         showTab("lists");
     });
+    document.getElementById("chats-btn-icon")?.addEventListener("click", () => {
+        if (typeof window.setSidebarCollapsed === "function") window.setSidebarCollapsed(false);
+        showTab("chats");
+    });
+    document.getElementById("pantry-btn-icon")?.addEventListener("click", () => {
+        if (typeof window.setSidebarCollapsed === "function") window.setSidebarCollapsed(false);
+        showTab("pantry");
+    });
 
     function openListsTab(listId) {
         if (typeof window.setSidebarCollapsed === "function" && window.innerWidth >= 768) window.setSidebarCollapsed(false);

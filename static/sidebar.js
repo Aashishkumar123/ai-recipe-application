@@ -103,6 +103,13 @@ function setSidebarCollapsed(collapsed) {
             ? '<path d="m9 18 6-6-6-6"/>'
             : '<path d="m15 18-6-6 6-6"/>';
     }
+    if (sidebarCollapseBtn) {
+        const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+        sidebarCollapseBtn.setAttribute("aria-label", label);
+        if (sidebarCollapseBtn.hasAttribute("data-tip")) sidebarCollapseBtn.dataset.tip = label;
+        else sidebarCollapseBtn.title = label;
+    }
+    if (!collapsed) window.hideRailTip?.();
     localStorage.setItem("sidebarCollapsed", collapsed);
 }
 
@@ -114,6 +121,42 @@ if (window.innerWidth >= 768) {
 sidebarCollapseBtn?.addEventListener("click", () => {
     setSidebarCollapsed(!sidebar.classList.contains("is-collapsed"));
 });
+
+// Tooltips for the collapsed rail: shown instantly to the right of the icon.
+// Appended to <body> because #sidebar clips horizontal overflow.
+(function () {
+    if (!sidebar) return;
+    let tip = null, current = null;
+    const hide = () => { tip?.classList.remove("visible"); current = null; };
+    window.hideRailTip = hide;
+    function show(el) {
+        // Move title → data-tip so the native tooltip doesn't double up.
+        if (el.title) { el.dataset.tip = el.title; el.removeAttribute("title"); }
+        const text = el.dataset.tip;
+        if (!text) return;
+        if (!tip) {
+            tip = document.createElement("div");
+            tip.className = "rail-tip";
+            tip.setAttribute("role", "tooltip");
+            document.body.appendChild(tip);
+        }
+        current = el;
+        tip.textContent = text;
+        const r = el.getBoundingClientRect();
+        const left = Math.max(r.right, sidebar.getBoundingClientRect().right) + 8;
+        tip.style.left = left + "px";
+        tip.style.top = (r.top + r.height / 2) + "px";
+        tip.classList.add("visible");
+    }
+    const target = (e) => sidebar.classList.contains("is-collapsed")
+        ? e.target.closest?.("#sidebar [title], #sidebar [data-tip]") : null;
+    sidebar.addEventListener("mouseover", (e) => { const el = target(e); if (el && el !== current) show(el); else if (!el) hide(); });
+    sidebar.addEventListener("mouseleave", hide);
+    sidebar.addEventListener("focusin", (e) => { const el = target(e); if (el && el.matches(":focus-visible")) show(el); });
+    sidebar.addEventListener("focusout", hide);
+    sidebar.addEventListener("click", hide);
+    window.addEventListener("scroll", hide, true);
+})();
 
 // Wire collapsed new-chat icon to the real new-chat button
 document.getElementById("new-chat-btn-icon")?.addEventListener("click", () => {

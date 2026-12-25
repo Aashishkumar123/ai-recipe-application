@@ -209,8 +209,14 @@
         <a href="{% url 'cookbook' %}" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="My Recipes" aria-label="My Recipes">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
         </a>
+        <button id="chats-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Chats" aria-label="Chats">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
         <button id="lists-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Shopping lists">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3 6 1 1 2-2"/><path d="m3 12 1 1 2-2"/><path d="m3 18 1 1 2-2"/></svg>
+        </button>
+        <button id="pantry-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Pantry" aria-label="Pantry">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8"/><path d="M9 2v2.8a2 2 0 0 1-.6 1.4L7.6 7A4 4 0 0 0 6 10.2V20a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9.8A4 4 0 0 0 16.4 7l-.8-.8A2 2 0 0 1 15 4.8V2"/><path d="M6 13h12"/></svg>
         </button>
         <a href="{% url 'settings' %}" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Settings">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -225,6 +231,7 @@
     {% if not user.is_authenticated %}
         <button
             id="signin-btn"
+            data-tip="Sign in"
             class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group"
         >
             <div class="w-8 h-8 bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center shrink-0">
@@ -242,7 +249,7 @@
         </button>
     {% else %}
         <!-- Profile button -->
-        <button id="profile-btn" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group">
+        <button id="profile-btn" data-tip="{{ user.get_full_name|default:user.email }}" aria-label="Account menu" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group">
             {% if user.profile_picture %}
             <img src="{{ user.profile_picture.url }}" class="w-8 h-8 max-w-none rounded-full object-cover shrink-0" alt="Avatar">
             {% else %}
