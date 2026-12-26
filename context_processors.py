@@ -30,6 +30,10 @@ def context_processors(request):
         referrer = referrer_for_code(request.session["referral_code"])
         if referrer:
             ctx["referral_invite"] = {"name": display_name(referrer)}
+    # Opened a household join link before signing in: "Alex invited you to their household"
+    if request.user.is_authenticated and request.session.get("household_invite"):
+        from shopping.household_views import pending_invite
+        ctx["household_invite"] = pending_invite(request)
     if request.user.is_authenticated and not request.user.onboarded:
         ctx["onboarding"] = onboarding_context()
     if request.user.is_authenticated:

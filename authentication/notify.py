@@ -120,14 +120,15 @@ def _profile_lines(user) -> str:
 def send_weekly_digest(user) -> Notification | None:
     """Sunday summary of the cookbook, shopping lists and pantry. Skipped when there's nothing to report."""
     from cookbook.models import SavedRecipe
-    from shopping.models import PantryItem, ShoppingItem
+    from shopping.models import ShoppingItem
 
     since = timezone.now() - WEEK
     new_recipes = list(SavedRecipe.objects.filter(user=user, created_at__gte=since).order_by("-created_at")[:5])
     total_saved = SavedRecipe.objects.filter(user=user).count()
-    open_items = ShoppingItem.objects.filter(shopping_list__user=user, checked=False).count()
-    pantry_count = PantryItem.objects.filter(user=user).count()
-    expiring_week = PantryItem.objects.filter(user=user, expires_on__lte=timezone.localdate() + WEEK).count()
+    from shopping.household import lists_for, pantry_for
+    open_items = ShoppingItem.objects.filter(shopping_list__in=lists_for(user), checked=False).count()
+    pantry_count = pantry_for(user).count()
+    expiring_week = pantry_for(user).filter(expires_on__lte=timezone.localdate() + WEEK).count()
     chats_this_week = user.chats.filter(created_at__gte=since).count()
     if not (new_recipes or chats_this_week or open_items):
         return None
@@ -215,18 +216,34 @@ def send_announcement(announcement, users) -> int:
 def send_expiry_reminders(user) -> Notification | None:
     """Pantry items going off today or tomorrow (or just gone), each reminded about once per date."""
     from shopping.expiry import when_text
+    from shopping.household import active_household, pantry_for
     from shopping.models import PantryItem
 
     today = timezone.localdate()
-    items = list(PantryItem.objects.filter(
-        user=user, expires_on__gte=today - timedelta(days=1), expires_on__lte=today + timedelta(days=1),
+    items = list(pantry_for(user).filter(
+        expires_on__gte=today - timedelta(days=1), expires_on__lte=today + timedelta(days=1),
         expiry_notified_on__isnull=True,
     ).order_by("expires_on", "name"))
     if not items:
         return None
+    # A shared pantry: everyone in the household who wants these reminders gets this one now
+    # (the items are then marked, so the others aren't reminded again when the loop reaches them)
+    household = active_household(user)
+    others = [] if household is None else [
+        m.user for m in household.members.select_related("user")
+        if m.user_id != user.pk and m.user.is_active and m.user.notif_expiry_reminders]
     names = [i.name for i in items]
     shown = ", ".join(names[:3]) + (f" +{len(names) - 3} more" if len(names) > 3 else "")
-    notification = deliver(
+    for recipient in [user, *others]:
+        sent = _deliver_expiry(recipient, items, shown, today, when_text)
+        if recipient is user:
+            notification = sent
+    PantryItem.objects.filter(pk__in=[i.pk for i in items]).update(expiry_notified_on=today)
+    return notification
+
+
+def _deliver_expiry(user, items, shown, today, when_text) -> Notification:
+    return deliver(
         user, "expiring",
         title=f"Use up soon: {shown}",
         body=" · ".join(f"{i.name} ({when_text(i.expires_on, today)})" for i in items[:6]),
@@ -235,8 +252,6 @@ def send_expiry_reminders(user) -> Notification | None:
                for i in items[:10]],
         link="/chat/?pantry=expiring", cta="Cook with them",
     )
-    PantryItem.objects.filter(pk__in=[i.pk for i in items]).update(expiry_notified_on=today)
-    return notification
 
 
 def due(user, field: str, now=None) -> bool:

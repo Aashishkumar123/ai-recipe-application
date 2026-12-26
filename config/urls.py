@@ -32,6 +32,7 @@ urlpatterns = [
     path('chat/', include("ai_recipe_app.urls")),
     path('integrations/', include("integrations.urls")),
     path('lists/', include("shopping.urls")),
+    path('household/', include("shopping.household_urls")),
     path('cookbook/', include("cookbook.urls")),
     path('billing/', include("billing.urls")),
     path('invite/<str:code>/', invite_landing, name="invite_landing"),

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Household — Recipe Chef{% endblock %}
+
+{% block content %}
+<div class="flex flex-col flex-1 overflow-hidden">
+    <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 class="text-sm font-semibold">Household</h1>
+        {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
+    </header>
+
+    <div class="settings-body flex-1 overflow-y-auto">
+        <div class="max-w-2xl mx-auto px-4 md:px-8 py-8" id="household-root">
+            <p id="hh-error" class="billing-banner hh-error mb-4 hidden" role="alert"></p>
+
+            {% if not household %}
+            <div class="invite-hero">
+                <div class="invite-hero-icon" aria-hidden="true">🏠</div>
+                <h2 class="text-2xl font-bold tracking-tight">Shop and cook together</h2>
+                <p class="page-text-muted text-sm mt-2 max-w-md mx-auto">Share shopping lists and one pantry with a partner or flatmates. When someone ticks off the milk, everyone sees it straight away.</p>
+            </div>
+
+            {% if can_create %}
+            <form id="hh-create-form" class="settings-card rounded-2xl border p-5 mt-6">
+                <label for="hh-name" class="text-xs font-semibold page-text-muted">Household name</label>
+                <div class="invite-link-row mt-2">
+                    <input id="hh-name" class="settings-input" type="text" maxlength="60" value="{{ default_name }}" autocomplete="off">
+                    <button type="submit" class="billing-btn is-primary invite-btn">Start household</button>
+                </div>
+                <p class="page-text-muted text-xs mt-3">You'll get a link to invite up to {{ max_members|add:"-1" }} people. They don't need Pro to join.</p>
+            </form>
+            {% else %}
+            <div class="settings-card rounded-2xl border p-5 mt-6 hh-upsell">
+                <p class="font-medium text-sm">Household sharing is part of Pro</p>
+                <p class="page-text-muted text-xs mt-1">One Pro plan covers the whole household: up to {{ max_members }} people, and only you need to pay.</p>
+                <a href="{% url 'billing' %}" class="billing-btn is-primary invite-btn mt-4 inline-flex">See Pro →</a>
+                <p class="page-text-muted text-xs mt-3">Got an invite link from someone on Pro? Open it to join their household — no upgrade needed.</p>
+            </div>
+            {% endif %}
+
+            <ol class="invite-steps settings-card rounded-2xl border mt-6">
+                <li><span class="invite-step-num">1</span><div><p class="font-medium text-sm">Start a household</p><p class="page-text-muted text-xs">Your pantry becomes the household's pantry.</p></div></li>
+                <li><span class="invite-step-num">2</span><div><p class="font-medium text-sm">Send the link</p><p class="page-text-muted text-xs">Whoever joins brings their pantry with them; matching items are added together.</p></div></li>
+                <li><span class="invite-step-num">3</span><div><p class="font-medium text-sm">Shop together</p><p class="page-text-muted text-xs">New lists are shared. Older lists stay private until you share them from the list's ⋯ menu.</p></div></li>
+            </ol>
+
+            {% else %}
+            <div class="hh-head">
+                <div class="hh-avatars" aria-hidden="true">
+                    {% for m in members|slice:":4" %}<span class="hh-avatar">{% if m.picture %}<img src="{{ m.picture }}" alt="">{% else %}{{ m.initial }}{% endif %}</span>{% endfor %}
+                </div>
+                <div class="min-w-0 flex-1">
+                    {% if is_owner %}
+                    <form id="hh-rename-form" class="hh-rename-form">
+                        <input id="hh-rename" class="hh-title-input" value="{{ household.name }}" maxlength="60" aria-label="Household name">
+                    </form>
+                    {% else %}
+                    <h2 class="text-xl font-bold tracking-tight truncate">{{ household.name }}</h2>
+                    {% endif %}
+                    <p class="page-text-muted text-xs mt-0.5">{{ members|length }} {{ members|length|pluralize:"person,people" }} · {{ shared_lists }} shared list{{ shared_lists|pluralize }} · {{ pantry_count }} pantry item{{ pantry_count|pluralize }}</p>
+                </div>
+            </div>
+
+            {% if summary.paused %}
+            <p class="billing-banner mt-5">
+                {% if is_owner %}Sharing is paused because your plan no longer includes Pro. Everything is kept — <a href="{% url 'billing' %}" class="underline font-medium">upgrade to Pro</a> to switch it back on for everyone.
+                {% else %}Sharing is paused because {{ summary.owner_name }}'s Pro plan ended. You'll see the shared lists and pantry again when it's back on; your own lists are still here.{% endif %}
+            </p>
+            {% endif %}
+
+            <section class="settings-card rounded-2xl border mt-6 hh-members" aria-labelledby="hh-members-title">
+                <h3 id="hh-members-title" class="hh-section-title">Members</h3>
+                <ul>
+                    {% for m in members %}
+                    <li class="hh-member">
+                        <span class="hh-avatar">{% if m.picture %}<img src="{{ m.picture }}" alt="">{% else %}{{ m.initial }}{% endif %}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium truncate">{{ m.name }}{% if m.me %} <span class="page-text-muted font-normal">(you)</span>{% endif %}</p>
+                            <p class="page-text-muted text-xs">{% if m.is_owner %}Owner · {% endif %}Joined {{ m.joined_at|date:"M j, Y" }}</p>
+                        </div>
+                        {% if is_owner and not m.me %}
+                        <button type="button" class="hh-remove" data-remove="{{ m.id }}" data-name="{{ m.name }}">Remove</button>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            {% if is_owner %}
+            <section class="settings-card rounded-2xl border p-5 mt-4">
+                <label for="invite-link" class="text-xs font-semibold page-text-muted">Invite link</label>
+                {% if full %}
+                <p class="page-text-muted text-sm mt-2">Your household is full ({{ max_members }} people). Remove someone to invite another person.</p>
+                {% else %}
+                <div class="invite-link-row mt-2">
+                    <input id="invite-link" class="settings-input invite-link-input" type="text" value="{{ join_link }}" readonly>
+                    <button type="button" id="invite-copy" class="billing-btn is-primary invite-btn">Copy link</button>
+                    <button type="button" id="invite-share" class="billing-btn invite-btn hidden">Share…</button>
+                </div>
+                <p class="page-text-muted text-xs mt-3">Anyone with this link can join. <button type="button" id="hh-reset-link" class="underline">Reset the link</button> to stop the old one working.</p>
+                {% endif %}
+            </section>
+            {% endif %}
+
+            <section class="settings-card rounded-2xl border p-5 mt-4 hh-how">
+                <h3 class="hh-section-title !px-0 !pt-0">What's shared</h3>
+                <ul class="page-text-muted text-xs">
+                    <li>🧺 <strong>The pantry</strong> — one pantry for everyone. Ticking a shared list item adds it here.</li>
+                    <li>🛒 <strong>Shopping lists</strong> — new lists are shared. Use a list's ⋯ menu to share an older one or make one private.</li>
+                    <li>⚡ <strong>Live</strong> — changes show up on everyone's screen within a few seconds.</li>
+                    <li>🔒 Chats, recipes and settings stay private.</li>
+                </ul>
+            </section>
+
+            <section class="hh-danger mt-6">
+                {% if is_owner %}
+                <button type="button" class="hh-danger-btn" id="hh-delete" data-confirm="Delete “{{ household.name }}”? Everyone's own lists go back to them; the pantry stays with you.">Delete household</button>
+                {% if members|length > 1 %}
+                <button type="button" class="hh-danger-btn" id="hh-leave" data-confirm="Leave “{{ household.name }}”? {{ members.1.name }} becomes the owner. Your lists come back to you as private; the pantry stays with the household.">Leave household</button>
+                {% endif %}
+                {% else %}
+                <button type="button" class="hh-danger-btn" id="hh-leave" data-confirm="Leave “{{ household.name }}”? Your lists come back to you as private; the pantry stays with the household.">Leave household</button>
+                {% endif %}
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const errorBox = document.getElementById("hh-error");
+    const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.remove("hidden");
+        errorBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    async function post(path, body = {}) {
+        let res;
+        try {
+            res = await fetch(`/household/${path}`, {
+                method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() }, body: JSON.stringify(body),
+            });
+        } catch { showError("You're offline — try again when you're connected."); throw new Error("offline"); }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { showError(data.error || "Something went wrong."); throw new Error(data.error); }
+        return data;
+    }
+
+    document.getElementById("hh-create-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button[type=submit]");
+        btn.disabled = true;
+        post("create/", { name: document.getElementById("hh-name").value }).then(() => location.reload()).catch(() => { btn.disabled = false; });
+    });
+
+    const renameInput = document.getElementById("hh-rename");
+    if (renameInput) {
+        let saved = renameInput.value;
+        const save = () => {
+            const name = renameInput.value.trim();
+            if (!name) { renameInput.value = saved; return; }
+            if (name === saved) return;
+            post("rename/", { name }).then(() => { saved = name; window.showSidebarToast?.("Household renamed"); }).catch(() => { renameInput.value = saved; });
+        };
+        document.getElementById("hh-rename-form").addEventListener("submit", (e) => { e.preventDefault(); renameInput.blur(); });
+        renameInput.addEventListener("blur", save);
+        renameInput.addEventListener("keydown", (e) => { if (e.key === "Escape") { renameInput.value = saved; renameInput.blur(); } });
+    }
+
+    document.querySelectorAll("[data-remove]").forEach((btn) => btn.addEventListener("click", () => {
+        if (!confirm(`Remove ${btn.dataset.name} from the household? Their lists go back to them; the pantry stays.`)) return;
+        btn.disabled = true;
+        post(`members/${btn.dataset.remove}/remove/`).then(() => location.reload()).catch(() => { btn.disabled = false; });
+    }));
+
+    ["hh-leave", "hh-delete"].forEach((id) => document.getElementById(id)?.addEventListener("click", (e) => {
+        if (!confirm(e.currentTarget.dataset.confirm)) return;
+        post(id === "hh-leave" ? "leave/" : "delete/").then(() => location.reload()).catch(() => {});
+    }));
+
+    const input = document.getElementById("invite-link");
+    const copyBtn = document.getElementById("invite-copy");
+    copyBtn?.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(input.value); }
+        catch { input.select(); document.execCommand?.("copy"); }   // no clipboard on plain http: select it instead
+        copyBtn.textContent = "Copied ✓";
+        setTimeout(() => { copyBtn.textContent = "Copy link"; }, 2000);
+    });
+    const shareBtn = document.getElementById("invite-share");
+    if (shareBtn && navigator.share) {
+        shareBtn.classList.remove("hidden");
+        shareBtn.addEventListener("click", () => navigator.share({
+            title: "Join my household on Recipe Chef", text: "Let's share our shopping lists and pantry:", url: input.value,
+        }).catch(() => {}));
+    }
+    document.getElementById("hh-reset-link")?.addEventListener("click", () => {
+        if (!confirm("Make a new invite link? The old one stops working.")) return;
+        post("reset-link/").then((data) => { input.value = data.join_link; window.showSidebarToast?.("New link ready"); }).catch(() => {});
+    });
+})();
+</script>
+{% endblock %}

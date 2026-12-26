@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -51,7 +52,9 @@ class Command(BaseCommand):
 
         # Use-it-up reminders run every day; each item is only reminded about once per use-by date
         if kind in ("expiring", "all"):
-            sent = sum(1 for u in users.filter(notif_expiry_reminders=True, pantry_items__expires_on__isnull=False).distinct()
+            sent = sum(1 for u in users.filter(Q(pantry_items__expires_on__isnull=False)
+                                                  | Q(household_membership__household__pantry_items__expires_on__isnull=False),
+                                                  notif_expiry_reminders=True).distinct()
                        if send_expiry_reminders(u))
             self.stdout.write(f"expiring: sent {sent}")
 

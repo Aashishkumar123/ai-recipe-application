@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{% if invite %}Join {{ invite.name }}{% else %}Invite link{% endif %} — Recipe Chef{% endblock %}
+
+{% block content %}
+<div class="flex flex-col flex-1 overflow-hidden">
+    <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 class="text-sm font-semibold">Household invite</h1>
+    </header>
+
+    <div class="settings-body flex-1 overflow-y-auto">
+        <div class="max-w-lg mx-auto px-4 md:px-8 py-10">
+            {% if invalid %}
+            <div class="invite-hero">
+                <div class="invite-hero-icon" aria-hidden="true">🔗</div>
+                <h2 class="text-xl font-bold tracking-tight">This invite link doesn't work any more</h2>
+                <p class="page-text-muted text-sm mt-2">It may have been reset. Ask whoever sent it for a new one.</p>
+                <a href="/chat/" class="billing-btn invite-btn mt-6 inline-flex">Go to Recipe Chef</a>
+            </div>
+            {% else %}
+            <div class="invite-hero">
+                <div class="invite-hero-icon" aria-hidden="true">🏠</div>
+                <h2 class="text-2xl font-bold tracking-tight">{{ owner_name }} invited you to “{{ invite.name }}”</h2>
+                <p class="page-text-muted text-sm mt-2">Share shopping lists and one pantry, with changes showing up live for everyone. {{ member_count }} {{ member_count|pluralize:"person,people" }} so far.</p>
+            </div>
+
+            <p id="hh-error" class="billing-banner hh-error mt-6 hidden" role="alert"></p>
+
+            <div class="settings-card rounded-2xl border p-5 mt-6 text-center">
+                {% if already_member %}
+                <p class="text-sm">You're already in this household.</p>
+                <a href="{% url 'household' %}" class="billing-btn is-primary invite-btn mt-4 inline-flex">Open household</a>
+                {% elif not user.is_authenticated %}
+                <p class="text-sm">Sign in or create a free account to join.</p>
+                <button type="button" class="billing-btn is-primary invite-btn mt-4" onclick="openSigninModal()">Sign in to join</button>
+                {% elif other_household %}
+                <p class="text-sm">You're in “{{ other_household.name }}”. Leave it first (on your <a class="underline" href="{% url 'household' %}">household page</a>) to join this one.</p>
+                {% elif full %}
+                <p class="text-sm">This household is full ({{ max_members }} people).</p>
+                {% else %}
+                <p class="text-sm">Your pantry will be added to the household's, and new lists you make will be shared. Your older lists stay private until you share them.</p>
+                {% if paused %}<p class="page-text-muted text-xs mt-2">Sharing is paused right now; it switches on when {{ owner_name }} is on Pro.</p>{% endif %}
+                <div class="flex flex-wrap justify-center gap-2 mt-4">
+                    <button type="button" id="hh-join" class="billing-btn is-primary invite-btn" data-code="{{ invite.invite_code }}">Join household</button>
+                    <button type="button" id="hh-decline" class="billing-btn invite-btn">Not now</button>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const csrf = () => document.cookie.match(/csrftoken=([^;]+)/)?.[1] || document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    const post = (path) => fetch(`/household/${path}`, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() }, body: "{}" })
+        .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }));
+    const joinBtn = document.getElementById("hh-join");
+    joinBtn?.addEventListener("click", async () => {
+        joinBtn.disabled = true;
+        joinBtn.textContent = "Joining…";
+        try {
+            const { ok, data } = await post(`join/${joinBtn.dataset.code}/accept/`);
+            if (ok) { location.href = data.redirect || "/household/"; return; }
+            const box = document.getElementById("hh-error");
+            box.textContent = data.error || "Couldn't join.";
+            box.classList.remove("hidden");
+        } catch { /* offline */ }
+        joinBtn.disabled = false;
+        joinBtn.textContent = "Join household";
+    });
+    document.getElementById("hh-decline")?.addEventListener("click", () => post("decline/").finally(() => { location.href = "/chat/"; }));
+})();
+</script>
+{% endblock %}

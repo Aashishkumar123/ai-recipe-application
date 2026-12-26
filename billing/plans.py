@@ -17,15 +17,17 @@ PLANS = {
                           "50 recipes a day", "Meal plan → shopping list, AI aisle sorting, weekly recipe ideas"]},
     "pro":  {"name": "Pro", "rank": 2, "daily_recipes": 300,   # "unlimited" with a fair-use cap
              "features": ["Everything in Plus", "Most capable models: GPT-6.3 Astra, Claude Opus, Gemini 4 Hydrogen, Mistral Large",
-                          "Unlimited recipes (fair use)", "Integrations: calendar, Todoist, webhooks, API"]},
+                          "Unlimited recipes (fair use)", "Household sharing: lists & pantry with up to 6 people, live",
+                          "Integrations: calendar, Todoist, webhooks, API"]},
 }
 
 # Lowest plan that includes each gated feature
 FEATURES = {
     "ai_planning": "plus",    # meal plan → shopping list, AI aisle sorting, weekly recipe suggestions
     "integrations": "pro",    # calendar feed, Todoist, webhooks, personal API token
+    "household": "pro",       # shared lists & pantry (only the household's owner needs it)
 }
-FEATURE_NAMES = {"ai_planning": "AI planning features", "integrations": "Integrations"}
+FEATURE_NAMES = {"ai_planning": "AI planning features", "integrations": "Integrations", "household": "Shared lists & pantry"}
 PAID_STATUSES = {"active", "trialing", "past_due"}   # past_due: Stripe is still retrying the card
 
 

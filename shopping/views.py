@@ -14,7 +14,8 @@ from billing.plans import requires_feature
 
 from .aisles import AISLES, aisle_options, classify
 from .expiry import estimated_date
-from .models import PantryItem, ShoppingItem, ShoppingList
+from . import household as hh
+from .models import PantryItem, ShoppingItem, ShoppingList, first_name
 from .pantry import MAX_QUANTITY, add_quantities, split_quantity
 from .usage import preview as usage_preview
 from .services import ShoppingListError, classify_aisles, clean_meal_plan, meal_plan_shopping_items
@@ -54,14 +55,18 @@ def _clean_items(values) -> list[str]:
 
 
 def _get_list(request, list_id):
-    return get_object_or_404(ShoppingList, id=list_id, user=request.user)
+    return get_object_or_404(hh.lists_for(request.user), id=list_id)
 
 
 def _get_item(request, item_id):
-    return get_object_or_404(ShoppingItem, id=item_id, shopping_list__user=request.user)
+    return get_object_or_404(ShoppingItem, id=item_id, shopping_list__in=hh.lists_for(request.user))
 
 
-def _add_items(shopping_list, texts) -> tuple[int, int]:
+def _household_payload(user) -> dict:
+    return {"household": hh.summary(user)}
+
+
+def _add_items(shopping_list, texts, user=None) -> tuple[int, int]:
     """Append items, skipping ones already on the list and not yet checked off. Returns (added, skipped)."""
     existing = {t.lower() for t in shopping_list.items.filter(checked=False).values_list("text", flat=True)}
     start = (shopping_list.items.aggregate(m=Max("position"))["m"] or 0) + 1
@@ -70,32 +75,43 @@ def _add_items(shopping_list, texts) -> tuple[int, int]:
         if text.lower() in existing:
             continue
         existing.add(text.lower())
-        new.append(ShoppingItem(shopping_list=shopping_list, text=text, aisle=classify(text), position=start + len(new)))
+        new.append(ShoppingItem(shopping_list=shopping_list, text=text, aisle=classify(text), position=start + len(new), added_by=user))
     ShoppingItem.objects.bulk_create(new)
     shopping_list.save(update_fields=["updated_at"])
     return len(new), len(texts) - len(new)
 
 
-def _list_response(shopping_list, **extra):
+def _list_response(request, shopping_list, **extra):
     shopping_list.refresh_from_db()
-    return JsonResponse({"ok": True, "list": shopping_list.to_dict(), **extra})
+    return JsonResponse({"ok": True, "list": shopping_list.to_dict(viewer=request.user), **extra})
 
 
 @login_required
 @require_http_methods(["GET"])
 def lists(request):
-    qs = ShoppingList.objects.filter(user=request.user).prefetch_related("items")
-    return JsonResponse({"lists": [sl.to_dict() for sl in qs], "aisles": aisle_options()})
+    qs = hh.lists_for(request.user).select_related("user").prefetch_related("items__added_by")
+    return JsonResponse({"lists": [sl.to_dict(viewer=request.user) for sl in qs], "aisles": aisle_options(),
+                         **_household_payload(request.user)})
+
+
+@login_required
+@require_http_methods(["GET"])
+def sync(request):
+    """Polled by the sidebar for live updates: the household's version (it changes on every shared edit)."""
+    household = hh.household_of(request.user)
+    return JsonResponse({"household": hh.summary(request.user, household) if household else None})
 
 
 @json_post
 def create_list(request, data):
     name = _clean_name(data.get("name")) or "Shopping list"
-    if ShoppingList.objects.filter(user=request.user).count() >= MAX_LISTS:
+    if hh.lists_for(request.user).count() >= MAX_LISTS:
         return JsonResponse({"error": f"You can have up to {MAX_LISTS} lists."}, status=400)
-    shopping_list = ShoppingList.objects.create(user=request.user, name=name)
-    added, skipped = _add_items(shopping_list, _clean_items(data.get("items")))
-    return _list_response(shopping_list, added=added, skipped=skipped)
+    # In a household, new lists are shared straight away (the menu can make one private)
+    household = hh.active_household(request.user) if data.get("shared", True) else None
+    shopping_list = ShoppingList.objects.create(user=request.user, name=name, household=household)
+    added, skipped = _add_items(shopping_list, _clean_items(data.get("items")), user=request.user)
+    return _list_response(request, shopping_list, added=added, skipped=skipped)
 
 
 @json_post
@@ -115,9 +131,14 @@ def update_list(request, data, list_id):
     if "add_to_pantry" in data:
         shopping_list.add_to_pantry = bool(data["add_to_pantry"])
         fields.append("add_to_pantry")
+    if "shared" in data and bool(data["shared"]) != (shopping_list.household_id is not None):
+        try:
+            hh.set_list_shared(request.user, shopping_list, bool(data["shared"]))
+        except hh.HouseholdError as exc:
+            return JsonResponse({"error": str(exc)}, status=403)
     if fields:
         shopping_list.save(update_fields=[*fields, "updated_at"])
-    return _list_response(shopping_list)
+    return _list_response(request, shopping_list)
 
 
 @json_post
@@ -134,12 +155,16 @@ def sort_aisles(request, data, list_id):
         for item, aisle in zip(pending, aisles):
             item.aisle = aisle
         ShoppingItem.objects.bulk_update(pending, ["aisle"])
-    return _list_response(shopping_list, sorted=len(pending))
+        shopping_list.save(update_fields=["updated_at"])   # bulk_update sends no signals; this tells the household
+    return _list_response(request, shopping_list, sorted=len(pending))
 
 
 @json_post
 def delete_list(request, data, list_id):
-    _get_list(request, list_id).delete()
+    shopping_list = _get_list(request, list_id)
+    if shopping_list.user_id != request.user.pk:
+        return JsonResponse({"error": f"Only {first_name(shopping_list.user)} can delete this list."}, status=403)
+    shopping_list.delete()
     return JsonResponse({"ok": True})
 
 
@@ -149,8 +174,8 @@ def add_items(request, data, list_id):
     texts = _clean_items(data.get("items"))
     if not texts:
         return JsonResponse({"error": "Nothing to add."}, status=400)
-    added, skipped = _add_items(shopping_list, texts)
-    return _list_response(shopping_list, added=added, skipped=skipped)
+    added, skipped = _add_items(shopping_list, texts, user=request.user)
+    return _list_response(request, shopping_list, added=added, skipped=skipped)
 
 
 @json_post
@@ -158,7 +183,7 @@ def clear_checked(request, data, list_id):
     shopping_list = _get_list(request, list_id)
     shopping_list.items.filter(checked=True).delete()
     shopping_list.save(update_fields=["updated_at"])
-    return _list_response(shopping_list)
+    return _list_response(request, shopping_list)
 
 
 @json_post
@@ -193,9 +218,9 @@ def update_item(request, data, item_id):
     if pantry_change == "add":
         pantry = _add_to_pantry(request.user, [item.text], source=item)
     elif pantry_change == "remove":
-        PantryItem.objects.filter(user=request.user, from_shopping_item=item).delete()
+        hh.pantry_for(request.user).filter(from_shopping_item=item).delete()
         pantry = "removed"
-    return _list_response(item.shopping_list, pantry=pantry)
+    return _list_response(request, item.shopping_list, pantry=pantry)
 
 
 @json_post
@@ -204,7 +229,7 @@ def delete_item(request, data, item_id):
     shopping_list = item.shopping_list
     item.delete()
     shopping_list.save(update_fields=["updated_at"])
-    return _list_response(shopping_list)
+    return _list_response(request, shopping_list)
 
 
 @json_post
@@ -236,7 +261,9 @@ def _add_to_pantry(user, texts, source=None, updated=None) -> list[str]:
     """Add items, keeping the quantity apart from the name. Something already there gets the amounts added
     together when they're in the same unit ("6 eggs" + "6 eggs" = 12); its name goes in `updated`.
     Different units are kept side by side ("500 g + 1 kg"). Returns the names added."""
-    existing = {p.name.lower(): p for p in PantryItem.objects.filter(user=user)}
+    pantry_items = hh.pantry_for(user)
+    household = hh.active_household(user)
+    existing = {p.name.lower(): p for p in pantry_items}
     room = MAX_PANTRY - len(existing)
     added = []
     for text in texts:
@@ -261,15 +288,15 @@ def _add_to_pantry(user, texts, source=None, updated=None) -> list[str]:
             continue
         expires_on = estimated_date(name, aisle)   # perishables get a rough use-by date to start with
         existing[name.lower()] = PantryItem.objects.create(
-            user=user, name=name, quantity=quantity, aisle=aisle, from_shopping_item=source,
+            user=user, household=household, name=name, quantity=quantity, aisle=aisle, from_shopping_item=source,
             expires_on=expires_on, expiry_estimated=expires_on is not None)
         added.append(name)
     return added
 
 
 def _pantry_response(user, **extra):
-    items = [p.to_dict() for p in PantryItem.objects.filter(user=user)]
-    return JsonResponse({"ok": True, "items": items, "aisles": aisle_options(), **extra})
+    items = [p.to_dict() for p in hh.pantry_for(user)]
+    return JsonResponse({"ok": True, "items": items, "aisles": aisle_options(), **_household_payload(user), **extra})
 
 
 @login_required
@@ -291,7 +318,7 @@ def pantry_add(request, data):
 @json_post
 def pantry_update(request, data, item_id):
     """Change an item's quantity ("" clears it)."""
-    item = get_object_or_404(PantryItem, id=item_id, user=request.user)
+    item = get_object_or_404(hh.pantry_for(request.user), id=item_id)
     if "quantity" in data:
         item.quantity = " ".join(str(data["quantity"] or "").split())[:MAX_QUANTITY]
         item.save(update_fields=["quantity"])
@@ -300,14 +327,14 @@ def pantry_update(request, data, item_id):
 
 @json_post
 def pantry_delete(request, data, item_id):
-    get_object_or_404(PantryItem, id=item_id, user=request.user).delete()
+    get_object_or_404(hh.pantry_for(request.user), id=item_id).delete()
     return _pantry_response(request.user)
 
 
 @json_post
 def pantry_expiry(request, data, item_id):
     """Set (YYYY-MM-DD) or clear (null) an item's use-by date."""
-    item = get_object_or_404(PantryItem, id=item_id, user=request.user)
+    item = get_object_or_404(hh.pantry_for(request.user), id=item_id)
     value = data.get("expires_on")
     if value:
         try:
@@ -330,14 +357,14 @@ def pantry_use_preview(request, data):
     ingredients = [i for i in data.get("ingredients") or [] if isinstance(i, dict)][:100]
     if not ingredients:
         return JsonResponse({"error": "This recipe has no ingredients to check."}, status=400)
-    return JsonResponse({"ok": True, **usage_preview(PantryItem.objects.filter(user=request.user), ingredients)})
+    return JsonResponse({"ok": True, **usage_preview(hh.pantry_for(request.user), ingredients)})
 
 
 @json_post
 def pantry_use(request, data):
     """Apply the confirmed changes: [{"id", "action": "set" | "remove", "quantity"}]."""
     changes = [c for c in data.get("changes") or [] if isinstance(c, dict)][:200]
-    items = {p.id: p for p in PantryItem.objects.filter(user=request.user, id__in=[c.get("id") for c in changes])}
+    items = {p.id: p for p in hh.pantry_for(request.user).filter(id__in=[c.get("id") for c in changes])}
     updated = removed = 0
     for change in changes:
         item = items.get(change.get("id"))
@@ -355,5 +382,5 @@ def pantry_use(request, data):
 
 @json_post
 def pantry_clear(request, data):
-    PantryItem.objects.filter(user=request.user).delete()
+    hh.pantry_for(request.user).delete()
     return _pantry_response(request.user)

@@ -9,6 +9,10 @@
         </svg>
         Settings
     </a>
+    <a href="{% url 'household' %}" class="flex items-center gap-3 px-3 py-2.5 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors text-xs">
+        <svg class="shrink-0 text-zinc-500" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
+        <span class="flex-1">Household</span>
+    </a>
     {% if user.is_staff %}
     <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-3 py-2.5 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors text-xs">
         <svg class="shrink-0 text-zinc-500" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>

@@ -19,6 +19,9 @@
     let aisles = [];             // [{key, label, emoji}] in store order, from the API
     let movingItemId = null;     // item whose "move to aisle" chips are showing
     const sortRequested = new Set();   // lists already sent for AI aisle sorting this session
+    let household = null;        // {id, name, version, paused, members: [{name, initial, me}]} when in one
+    let householdKnown = false;  // a lists or pantry response has told us either way
+    const flashIds = new Set();  // items someone else just added: highlighted once
 
     // ── Utilities ──────────────────────────────────────────────
     function readJSON(key, fallback) {
@@ -37,7 +40,12 @@
     function toast(msg) {
         if (typeof window.showSidebarToast === "function") window.showSidebarToast(msg);
     }
+    let inflight = 0;            // POSTs on their way; live sync waits so it can't undo an optimistic change
     async function api(path, body) {
+        if (body !== undefined) inflight++;
+        try { return await apiRequest(path, body); } finally { if (body !== undefined) inflight--; }
+    }
+    async function apiRequest(path, body) {
         let res;
         try {
             res = await fetch(API + path, body === undefined ? {} : {
@@ -179,13 +187,93 @@
     }
     function findList(id) { return lists.find((l) => l.id === id); }
 
+    // ── Household (shared lists & pantry) ──────────────────────
+    let renderPending = false, pantryRenderPending = false;
+    function myName() { return household?.members.find((m) => m.me)?.name || ""; }
+
+    function setHousehold(next) {
+        if (next === undefined) return;
+        household = next || null;
+        householdKnown = true;
+        scheduleSync();
+    }
+
+    function householdStrip({ invite = false } = {}) {
+        if (!household) {
+            return invite && householdKnown && lists.length
+                ? `<a href="/household/" class="sl-household sl-household-invite">🏠 <span class="sl-household-name">Share lists with your household</span></a>` : "";
+        }
+        const faces = household.members.slice(0, 4).map((m) => `<span class="sl-face" title="${esc(m.name)}">${esc(m.initial)}</span>`).join("");
+        const title = household.paused ? "Sharing is paused — open the household page for details" : "Live: changes show up for everyone in a few seconds";
+        return `<a href="/household/" class="sl-household${household.paused ? " is-paused" : ""}" title="${title}">
+            <span class="sl-live" aria-hidden="true"></span>
+            <span class="sl-household-name">${esc(household.name)}${household.paused ? " · paused" : ""}</span>
+            <span class="sl-household-faces">${faces}</span>
+        </a>`;
+    }
+
+    // Is the person in the middle of something a re-render would interrupt?
+    const busyWithLists = () => editing !== null || creating || openMenuId !== null || movingItemId !== null;
+    const busyWithPantry = () => pantry.editingQtyId !== null || pantry.editingExpiryId !== null || pantry.confirmClear;
+
+    // Live updates: poll the household's version (cheap) every few seconds while the page is visible,
+    // and reload the lists / pantry when it changes. Long-lived connections would tie up server threads.
+    const SYNC_MS = 4000;
+    let syncTimer = null, syncing = false;
+    function scheduleSync(delay = SYNC_MS) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
+        if (!household || document.hidden) return;
+        syncTimer = setTimeout(syncNow, delay);
+    }
+
+    async function syncNow() {
+        if (syncing) return;
+        if (isOffline() || queue.length || flushing || inflight || loading || pantry.loading) { scheduleSync(); return; }
+        syncing = true;
+        try {
+            const data = await api("sync/");
+            const next = data.household;
+            const changed = !next || next.id !== household?.id || next.version !== household.version;
+            household = next;
+            if (changed) await refreshShared();
+        } catch { /* offline or a blip: try again next time */ }
+        finally {
+            syncing = false;
+            scheduleSync();
+        }
+    }
+
+    async function refreshShared() {
+        const listsVisible = !panel.classList.contains("hidden");
+        const pantryVisible = pantryPanel && !pantryPanel.classList.contains("hidden");
+        if (loaded) {
+            if (listsVisible) {
+                await load(true);
+                if (inflight) return;            // something changed under us; the next poll catches up
+                if (busyWithLists()) renderPending = true; else render();
+            } else loaded = false;
+        }
+        if (pantry.loaded) {
+            if (pantryVisible) {
+                await loadPantry(true);
+                if (busyWithPantry()) pantryRenderPending = true; else renderPantry();
+            } else pantry.loaded = false;
+        }
+    }
+
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(0); else scheduleSync(); });
+
     async function load(force = false) {
         if (loaded && !force) return lists;
         if (!loading) {
             loading = api("").then((data) => {
+                const before = new Set(lists.flatMap((l) => l.items.map((i) => i.id)));
                 lists = data.lists;
                 aisles = data.aisles || [];
+                if (loaded) lists.forEach((l) => l.items.forEach((i) => { if (!before.has(i.id)) flashIds.add(i.id); }));
                 loaded = true;
+                setHousehold(data.household);
                 queue.forEach(applyLocal);   // changes made offline aren't on the server copy yet
                 return lists;
             }).finally(() => { loading = null; });
@@ -256,17 +344,20 @@
         dots:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>',
         check:   '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
         x:       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        people:  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
         move:    '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
     };
 
     function renderItem(item, { canMove = false } = {}) {
         const isEditing = editing?.type === "item" && editing.id === item.id;
         const moving = canMove && movingItemId === item.id;
-        return `<li class="sl-item${item.checked ? " is-checked" : ""}${item.pending ? " is-pending" : ""}" data-item-id="${item.id}">
+        const by = item.by && item.by !== myName() ? `<span class="sl-by" title="Added by ${esc(item.by)}">${esc(item.by.slice(0, 1).toUpperCase())}</span>` : "";
+        return `<li class="sl-item${item.checked ? " is-checked" : ""}${item.pending ? " is-pending" : ""}${flashIds.has(item.id) ? " is-flash" : ""}" data-item-id="${item.id}">
             <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="Mark ${esc(item.text)} as bought"${item.pending ? " disabled" : ""}>${ICONS.check}</button>
             ${isEditing
                 ? `<input class="sl-input sl-item-edit" value="${esc(item.text)}" maxlength="300">`
                 : `<span class="sl-text" title="Click to edit">${esc(item.text)}</span>`}
+            ${by}
             ${canMove ? `<button type="button" class="sl-icon-btn sl-item-move${moving ? " is-active" : ""}" aria-label="Move to another aisle" aria-expanded="${moving}">${ICONS.move}</button>` : ""}
             <button type="button" class="sl-icon-btn sl-item-delete" aria-label="Delete item">${ICONS.x}</button>
         </li>
@@ -303,6 +394,8 @@
                 ${isRenaming
                     ? `<input class="sl-input sl-rename" value="${esc(list.name)}" maxlength="100">`
                     : `<button type="button" class="sl-name">${esc(list.name)}</button>`}
+                ${list.shared ? `<span class="sl-shared-icon" title="${list.mine ? "Shared with your household" : `Shared by ${esc(list.owner_name)}`}" aria-label="Shared">${ICONS.people}</span>` : ""}
+                ${list.shared && !list.mine ? `<span class="sl-from">${esc(list.owner_name)}</span>` : ""}
                 <span class="sl-count">${done}/${list.items.length}</span>
                 <button type="button" class="sl-icon-btn sl-menu-btn" aria-label="List options">${ICONS.dots}</button>
             </div>
@@ -310,9 +403,13 @@
                 <button type="button" data-action="rename">Rename</button>
                 <button type="button" data-action="aisles">${list.group_by_aisle ? "Show as added" : "Group by aisle"}</button>
                 <button type="button" data-action="pantry">Ticked → pantry: ${list.add_to_pantry ? "On" : "Off"}</button>
+                ${list.mine && household && !household.paused
+                    ? `<button type="button" data-action="share">${list.shared ? "Make private" : `Share with ${esc(household.name)}`}</button>` : ""}
                 <button type="button" data-action="copy">Copy as text</button>
                 <button type="button" data-action="clear"${done ? "" : " disabled"}>Clear checked (${done})</button>
-                <button type="button" data-action="delete" class="sl-danger">${confirmDeleteId === list.id ? "Click again to delete" : "Delete list"}</button>
+                ${list.mine
+                    ? `<button type="button" data-action="delete" class="sl-danger">${confirmDeleteId === list.id ? "Click again to delete" : "Delete list"}</button>`
+                    : `<p class="sl-menu-note">Only ${esc(list.owner_name)} can delete or unshare this list.</p>`}
             </div>` : ""}
             ${isOpen ? `<div class="sl-body">
                 ${!list.items.length
@@ -330,8 +427,13 @@
     function render() {
         const focused = document.activeElement;
         const keepAddFocus = focused?.classList.contains("sl-add-input") ? focused.closest(".sl-card")?.dataset.listId : null;
+        // A live update can re-render while someone is typing a new item: keep what they typed
+        const typed = new Map([...panel.querySelectorAll(".sl-add-input")].filter((i) => i.value)
+            .map((i) => [i.closest(".sl-card")?.dataset.listId, i.value]));
+        const newName = document.getElementById("sl-new-name")?.value;
+        renderPending = false;
 
-        panel.innerHTML = `${offlineBanner()}
+        panel.innerHTML = `${offlineBanner()}${householdStrip({ invite: true })}
             <div class="sl-toolbar">
                 ${creating
                     ? `<form id="sl-new-form" class="sl-new-form"><input class="sl-input" id="sl-new-name" placeholder="List name" maxlength="100"></form>`
@@ -341,7 +443,16 @@
                 ? lists.map(renderList).join("")
                 : `<div class="sl-empty"><div class="sl-empty-icon">🛒</div><p>No shopping lists yet.</p><p class="sl-muted">Create one, or use “Add to shopping list” on any recipe.</p></div>`}`;
 
-        if (creating) document.getElementById("sl-new-name")?.focus();
+        typed.forEach((value, listId) => {
+            const input = panel.querySelector(`.sl-card[data-list-id="${listId}"] .sl-add-input`);
+            if (input) input.value = value;
+        });
+        if (creating) {
+            const nameInput = document.getElementById("sl-new-name");
+            if (nameInput && newName) nameInput.value = newName;
+            nameInput?.focus();
+        }
+        if (flashIds.size) setTimeout(() => flashIds.clear(), 1700);
         if (editing) {
             const input = panel.querySelector(editing.type === "item" ? ".sl-item-edit" : ".sl-rename");
             if (input) { input.focus(); input.select(); }
@@ -474,6 +585,12 @@
                 render();
                 mutate(`${listId}/update/`, { add_to_pantry: list.add_to_pantry }).catch(() => {});
                 toast(list.add_to_pantry ? "Ticked items will be added to your pantry" : "Ticked items won't be added to your pantry");
+            } else if (action === "share") {
+                openMenuId = null;
+                const shared = !list.shared;
+                mutate(`${listId}/update/`, { shared }).then(() => {
+                    toast(shared ? `Shared “${list.name}” with ${household?.name || "your household"}` : `“${list.name}” is private now`);
+                }).catch(() => {});
             } else if (action === "copy") {
                 openMenuId = null; render();
                 navigator.clipboard?.writeText(listAsText(list)).then(() => toast("List copied"), () => toast("Couldn't copy"));
@@ -730,6 +847,7 @@
                 pantry.items = data.items;
                 if (data.aisles?.length) aisles = data.aisles;
                 pantry.loaded = true;
+                setHousehold(data.household);
                 queue.forEach(applyLocal);
                 return pantry.items;
             }).finally(() => { pantry.loading = null; });
@@ -772,8 +890,10 @@
                     ${i.expires_on ? `<button type="button" class="pantry-expiry-clear" data-expiry-clear>No date</button>` : ""}
                 </li>` : ""}`;
         };
+        const typedAdd = document.getElementById("pantry-add-input")?.value || "";
+        pantryRenderPending = false;
         pantry.rendering = true;   // replacing the DOM blurs the quantity box; that isn't the user leaving it
-        pantryPanel.innerHTML = `${offlineBanner()}
+        pantryPanel.innerHTML = `${offlineBanner()}${householdStrip()}
             <form id="pantry-add-form" class="px-1 pb-2">
                 <input id="pantry-add-input" class="sl-input py-2" maxlength="500" autocomplete="off"
                        placeholder="Add items, e.g. eggs, rice, garlic" aria-label="Add to pantry">
@@ -790,9 +910,10 @@
                 <p class="sl-muted">Ticked shopping-list items are added here automatically. Dates marked ~ are estimates — tap one to set the real date.</p>
                 <button type="button" id="pantry-clear-btn" class="pantry-clear">${pantry.confirmClear ? "Click again to clear" : "Clear pantry"}</button>
             </div>`
-            : `<div class="sl-empty"><div class="sl-empty-icon">🧺</div><p>Your pantry is empty.</p>
+            : `<div class="sl-empty"><div class="sl-empty-icon">🧺</div><p>${household && !household.paused ? "The household pantry is empty." : "Your pantry is empty."}</p>
                 <p class="sl-muted">Add what you have at home, or tick items off a shopping list.</p></div>`}`;
         pantry.rendering = false;
+        if (typedAdd) document.getElementById("pantry-add-input").value = typedAdd;
         if (focusAdd) document.getElementById("pantry-add-input")?.focus();
         if (pantry.editingQtyId !== null) {
             const qtyInput = pantryPanel.querySelector(".pantry-qty-input");

@@ -611,6 +611,8 @@ def delete_account(request):
         return JsonResponse({"error": "Confirmation text does not match."}, status=400)
 
     delete_chats(Chat.objects.filter(user=user))
+    from shopping.household import leave as leave_household
+    leave_household(user)   # before delete(): hands the household and the shared pantry on to the others
     if user.profile_picture and "default.png" not in str(user.profile_picture):
         user.profile_picture.delete(save=False)
     logout(request)
