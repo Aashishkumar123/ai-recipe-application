@@ -1529,6 +1529,91 @@ function wireNutritionToggles(bubble) {
     });
 }
 
+// Hover (or tap) the "Calories from" bar or its legend: highlights one macro and shows
+// its grams, calories and share. Delegated, so it also works on saved recipes; the grams
+// are read from the cards at hover time, so they follow the Per serving / Whole recipe switch.
+(function () {
+    const MACROS = { protein: ["Protein", 4], carbs: ["Carbs", 4], fat: ["Fat", 9] };
+    let tip = null, active = null;
+
+    const keyOf = (el) => el?.className.match(/nutrition-seg--(protein|carbs|fat)/)?.[1] || null;
+    const fmt = (n) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("en-US");
+
+    function details(split, key) {
+        const panel = split.closest(".nutrition-panel");
+        const [label, perGram] = MACROS[key];
+        const val = panel?.querySelector(`.nutrition-value[data-nutrient="${label}"]`);
+        const grams = val ? nutritionAmount(val.textContent, label) : null;
+        const pct = parseFloat(split.querySelector(`.nutrition-seg--${key}`)?.style.width) || 0;
+        const scope = panel?.classList.contains("is-total") ? "whole recipe" : "per serving";
+        return { label, pct, scope, grams, kcal: grams === null ? null : grams * perGram };
+    }
+
+    function hide() {
+        tip?.classList.remove("visible");
+        active?.classList.remove("is-hovering");
+        active?.querySelectorAll(".is-active").forEach((el) => el.classList.remove("is-active"));
+        active = null;
+    }
+
+    function show(split, key) {
+        if (active && active !== split) hide();
+        active = split;
+        split.classList.add("is-hovering");
+        split.querySelectorAll(".nutrition-seg, .nutrition-split-legend > span").forEach((el) => {
+            el.classList.toggle("is-active", keyOf(el.matches(".nutrition-seg") ? el : el.querySelector(".nutrition-dot")) === key);
+        });
+        const d = details(split, key);
+        if (!tip) {
+            tip = document.createElement("div");
+            tip.className = "nutrition-tip";
+            tip.setAttribute("role", "tooltip");
+            document.body.appendChild(tip);
+        }
+        tip.innerHTML =
+            `<div class="nutrition-tip-head"><i class="nutrition-dot nutrition-seg--${key}"></i>${d.label}<span>${fmt(d.pct)}% of calories</span></div>` +
+            (d.grams === null ? "" : `<div class="nutrition-tip-body">${fmt(d.grams)} g × ${MACROS[key][1]} kcal/g = <strong>${fmt(d.kcal)} kcal</strong> ${d.scope}</div>`);
+        const seg = split.querySelector(`.nutrition-seg--${key}`);
+        const r = (seg && seg.offsetWidth ? seg : split.querySelector(".nutrition-split-bar")).getBoundingClientRect();
+        tip.classList.add("visible");
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+        const above = r.top - h - 10;
+        tip.style.left = left + "px";
+        tip.style.top = (above > 8 ? above : r.bottom + 10) + "px";
+    }
+
+    // Which macro is under the pointer: a legend item, or the bar (with a taller hit area than its 8px).
+    function keyAt(e) {
+        const split = e.target.closest?.(".nutrition-split");
+        if (!split) return [null, null];
+        const item = e.target.closest(".nutrition-split-legend > span:not(.nutrition-split-title)");
+        if (item) return [split, keyOf(item.querySelector(".nutrition-dot"))];
+        const bar = split.querySelector(".nutrition-split-bar").getBoundingClientRect();
+        if (e.clientY < bar.top - 10 || e.clientY > bar.bottom + 10) return [split, null];
+        for (const seg of split.querySelectorAll(".nutrition-seg")) {
+            const r = seg.getBoundingClientRect();
+            if (r.width && e.clientX >= r.left && e.clientX <= r.right) return [split, keyOf(seg)];
+        }
+        return [split, null];
+    }
+
+    document.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        const [split, key] = keyAt(e);
+        if (split && key) show(split, key); else if (active) hide();
+    });
+    document.addEventListener("click", (e) => {
+        const [split, key] = keyAt(e);
+        if (split && key) {
+            const same = active === split && split.querySelector(`.nutrition-seg--${key}.is-active`);
+            same && e.pointerType === "touch" ? hide() : show(split, key);
+        } else if (active) hide();
+    });
+    window.addEventListener("scroll", () => { if (active) hide(); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && active) hide(); });
+})();
+
 function stylePantryIngredients(bubble) {
     // Status icons (✓/✗) are now built directly into the ing-table HTML;
     // only need to tag the bubble so the green theme applies.

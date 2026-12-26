@@ -2415,6 +2415,32 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
 .nutrition-split-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; margin-top: 0.4rem; font-size: 0.72rem; color: #4b5563; }
 .nutrition-split-title { font-weight: 600; color: #6b7280; }
 .nutrition-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 0.3rem; }
+/* Hover / tap a macro (chat.js) */
+.nutrition-split-bar { transition: height 0.15s ease; cursor: pointer; }
+.nutrition-split.is-hovering .nutrition-split-bar { height: 10px; }
+.nutrition-seg { transition: opacity 0.15s ease; }
+.nutrition-split.is-hovering .nutrition-seg:not(.is-active) { opacity: 0.3; }
+.nutrition-split-legend > span:not(.nutrition-split-title) { cursor: pointer; border-radius: 999px; padding: 0.05rem 0.4rem; margin: 0 -0.4rem; transition: background-color 0.15s, opacity 0.15s; }
+.nutrition-split.is-hovering .nutrition-split-legend > span:not(.nutrition-split-title):not(.is-active) { opacity: 0.5; }
+.nutrition-split-legend > span.is-active { background: #f3f4f6; }
+[data-theme="dark"] .nutrition-split-legend > span.is-active { background: #27272a; }
+.nutrition-tip {
+    position: fixed; z-index: 80; max-width: min(18rem, calc(100vw - 16px));
+    padding: 0.45rem 0.65rem; border-radius: 0.5rem;
+    background: #ffffff; color: #111827; border: 1px solid #e5e7eb;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    font-size: 0.75rem; line-height: 1.35;
+    pointer-events: none; opacity: 0; transition: opacity 0.12s;
+}
+.nutrition-tip.visible { opacity: 1; }
+.nutrition-tip-head { display: flex; align-items: center; gap: 0.15rem; font-weight: 600; }
+.nutrition-tip-head span { margin-left: 0.6rem; font-weight: 500; color: #6b7280; }
+.nutrition-tip-body { margin-top: 0.15rem; color: #4b5563; font-variant-numeric: tabular-nums; }
+.nutrition-tip-body strong { color: #111827; font-weight: 600; }
+[data-theme="dark"] .nutrition-tip { background: #18181b; color: #f4f4f5; border-color: #3f3f46; box-shadow: 0 6px 20px rgb(0 0 0 / 0.45); }
+[data-theme="dark"] .nutrition-tip-head span { color: #a1a1aa; }
+[data-theme="dark"] .nutrition-tip-body { color: #d4d4d8; }
+[data-theme="dark"] .nutrition-tip-body strong { color: #fafafa; }
 .nutrition-note { margin-top: 0.5rem !important; font-size: 0.68rem !important; color: #9ca3af !important; }
 [data-theme="dark"] .nutrition-split-bar { background: #27272a; }
 [data-theme="dark"] .nutrition-split-legend { color: #d4d4d8; }
