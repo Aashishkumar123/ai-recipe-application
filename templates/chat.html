@@ -16,20 +16,9 @@
         user-select: none;
         animation: chat-float linear infinite;
     }
-    @keyframes pan-wobble {
-        0%,100% { transform: rotate(-6deg); }
-        50%      { transform: rotate(6deg);  }
-    }
-    .pan-wobble { animation: pan-wobble 2s ease-in-out infinite; }
-
-    @keyframes ring-out {
-        0%   { transform: scale(1);   opacity: .35; }
-        100% { transform: scale(1.75); opacity: 0;  }
-    }
-    .ring-pulse { animation: ring-out 2s ease-out infinite; }
 </style>
 
-<div class="flex flex-col flex-1 overflow-hidden page-chat relative">
+<div class="flex flex-col flex-1 overflow-hidden page-chat relative{% if not chat_history %} is-empty{% endif %}">
 
     <!-- Top bar -->
     <header class="page-top-bar chat-header px-3 md:px-6 py-3 border-b shrink-0">
@@ -98,71 +87,11 @@
 
     <div id="message-list" class="relative z-[1] flex-1 overflow-y-auto">
 
-        <!-- Welcome screen (hidden when history exists) -->
-        <div id="welcome-screen" class="relative overflow-hidden flex flex-col items-center justify-center min-h-full py-12 md:py-24 px-4 text-center"{% if chat_history %} style="display:none"{% endif %}>
-
-            <!-- Floating food particles -->
-            <span class="chat-floater" style="top:6%;  left:5%;  animation-duration:4.2s; animation-delay:0s;">🍅</span>
-            <span class="chat-floater" style="top:10%; right:6%; animation-duration:5.3s; animation-delay:0.7s; font-size:1.4rem;">🥕</span>
-            <span class="chat-floater" style="top:40%; left:3%; animation-duration:4.8s; animation-delay:1.4s; font-size:1.5rem;">🫑</span>
-            <span class="chat-floater" style="top:38%; right:4%; animation-duration:6.1s; animation-delay:0.3s; font-size:1.4rem;">🧄</span>
-            <span class="chat-floater" style="bottom:18%; left:6%; animation-duration:5.7s; animation-delay:2.0s; font-size:1.5rem;">🌿</span>
-            <span class="chat-floater" style="bottom:14%; right:5%; animation-duration:4.5s; animation-delay:1.1s;">🌶️</span>
-            <span class="chat-floater" style="top:22%; left:18%; animation-duration:6.5s; animation-delay:2.5s; font-size:1.2rem;">✨</span>
-            <span class="chat-floater" style="bottom:30%; right:14%; animation-duration:5.0s; animation-delay:0.9s; font-size:1.2rem;">🧅</span>
-
-            <!-- Animated icon -->
-            <div class="relative flex items-center justify-center mb-5 md:mb-7">
-                <span class="ring-pulse absolute w-20 h-20 rounded-full bg-brand-400 block"></span>
-                <span class="ring-pulse absolute w-20 h-20 rounded-full bg-brand-300 block" style="animation-delay:0.65s;"></span>
-                <div class="relative w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-brand-50 to-brand-100 border border-brand-200 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-md z-10">
-                    <span class="pan-wobble">🍳</span>
-                </div>
-            </div>
-            {% if user.is_authenticated and user.name %}
-            <h1 class="text-xl md:text-2xl font-bold mb-2">Hey {{ user.name }}, what are we cooking?</h1>
-            {% else %}
-            <h1 class="text-xl md:text-2xl font-bold mb-2">What are we cooking today?</h1>
-            {% endif %}
-            <p class="page-text-muted text-sm mb-8 md:mb-10 max-w-sm leading-relaxed">
-                Name a dish, describe a craving, or just say what's in your fridge — I'll craft a recipe in seconds.
-            </p>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 w-full max-w-xs sm:max-w-lg">
-                <button class="suggestion-chip group text-left px-4 py-3 md:py-3.5 rounded-xl transition-all shadow-sm">
-                    <span class="text-xl leading-none">🇮🇳</span>
-                    <span class="block text-sm font-semibold mt-1.5 md:mt-2 mb-0.5">Chicken Tikka Masala</span>
-                    <span class="text-xs page-text-muted">Rich, smoky & deeply spiced</span>
-                </button>
-                <button class="suggestion-chip group text-left px-4 py-3 md:py-3.5 rounded-xl transition-all shadow-sm">
-                    <span class="text-xl leading-none">🇯🇵</span>
-                    <span class="block text-sm font-semibold mt-1.5 md:mt-2 mb-0.5">Miso Ramen</span>
-                    <span class="text-xs page-text-muted">Warming broth, silky noodles</span>
-                </button>
-                <button class="suggestion-chip group text-left px-4 py-3 md:py-3.5 rounded-xl transition-all shadow-sm">
-                    <span class="text-xl leading-none">🇮🇹</span>
-                    <span class="block text-sm font-semibold mt-1.5 md:mt-2 mb-0.5">Tiramisu</span>
-                    <span class="text-xs page-text-muted">Coffee-soaked, bittersweet layers</span>
-                </button>
-                <button class="suggestion-chip group text-left px-4 py-3 md:py-3.5 rounded-xl transition-all shadow-sm">
-                    <span class="text-xl leading-none">🇹🇭</span>
-                    <span class="block text-sm font-semibold mt-1.5 md:mt-2 mb-0.5">Pad Thai</span>
-                    <span class="text-xs page-text-muted">Sweet, tangy & wok-charred</span>
-                </button>
-            </div>
-
-            <!-- Mode CTAs -->
-            <div class="mt-6 flex items-center gap-3 flex-wrap justify-center">
-                <button id="pantry-welcome-btn" class="pantry-pill flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all shadow-sm">
-                    <span>🧺</span>
-                    <span>Cook from my pantry</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
-                <button id="meal-plan-welcome-btn" class="meal-plan-pill flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all shadow-sm">
-                    <span>🗓️</span>
-                    <span>Plan my week's meals</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
+        <!-- Welcome (empty chat): greeting above the message box; the suggestions sit below it in #welcome-below -->
+        <div id="welcome-screen" class="welcome"{% if chat_history %} style="display:none"{% endif %}>
+            <div class="welcome-inner">
+                <p class="welcome-hello" id="welcome-hello" data-name="{{ welcome_name }}">Hi{% if welcome_name %} {{ welcome_name }}{% endif %}</p>
+                <h1 class="welcome-title" id="welcome-title">What are we cooking?</h1>
             </div>
         </div>
 
@@ -383,8 +312,60 @@
                     </button>
                 </div>
             </div>
-            <p class="page-text-muted text-center text-[11px] mt-2 hidden sm:block">Recipe Chef may make mistakes. Always verify with trusted culinary sources.</p>
+            <p class="chat-disclaimer page-text-muted text-center text-[11px] mt-2 hidden sm:block">Recipe Chef may make mistakes. Always verify with trusted culinary sources.</p>
         </form>
+    </div>
+
+    <!-- Empty chat only: ideas under the message box (shown/hidden with .is-empty by chat.js) -->
+    <div id="welcome-below" class="welcome-below">
+        <div class="welcome-below-inner">
+            {% if kitchen %}
+            <div class="kitchen-row" aria-label="From your kitchen">
+                {% if kitchen.expiring_count %}
+                <button type="button" id="use-up-welcome-btn" class="kitchen-card is-urgent">
+                    <span class="kitchen-card-icon" aria-hidden="true">⏰</span>
+                    <span class="kitchen-card-text">
+                        <span class="kitchen-card-title">Use up {{ kitchen.expiring|join:", " }}{% if kitchen.expiring_count > 3 %} and more{% endif %}</span>
+                        <span class="kitchen-card-sub">{{ kitchen.expiring_count }} item{{ kitchen.expiring_count|pluralize }} going off soon</span>
+                    </span>
+                </button>
+                {% endif %}
+                {% if kitchen.pantry_count %}
+                <button type="button" id="pantry-welcome-btn" class="kitchen-card">
+                    <span class="kitchen-card-icon" aria-hidden="true">🧺</span>
+                    <span class="kitchen-card-text">
+                        <span class="kitchen-card-title">Cook with what I have</span>
+                        <span class="kitchen-card-sub">{{ kitchen.pantry_count }} item{{ kitchen.pantry_count|pluralize }} in your pantry</span>
+                    </span>
+                </button>
+                {% endif %}
+                {% if kitchen.cook_again %}
+                <a href="{% url 'cookbook_recipe' kitchen.cook_again.id %}" class="kitchen-card">
+                    <span class="kitchen-card-icon" aria-hidden="true">📖</span>
+                    <span class="kitchen-card-text">
+                        <span class="kitchen-card-title">{{ kitchen.cook_again.title }}</span>
+                        <span class="kitchen-card-sub">Cook it again from My Recipes</span>
+                    </span>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="ideas" aria-labelledby="ideas-title">
+                <p class="ideas-title" id="ideas-title">Ideas for <span data-meal-word>today</span></p>
+                <div class="ideas-chips">
+                    {% for meal, dishes in welcome_ideas %}
+                    {% for emoji, dish in dishes %}
+                    <button type="button" class="suggestion-chip idea-chip" data-meal="{{ meal }}" data-prompt="{{ dish }}"><span aria-hidden="true">{{ emoji }}</span>{{ dish }}</button>
+                    {% endfor %}
+                    {% endfor %}
+                    <button type="button" id="meal-plan-welcome-btn" class="idea-chip is-plan"><span aria-hidden="true">🗓️</span>Plan my week</button>
+                    {% if not kitchen %}
+                    <button type="button" id="pantry-welcome-btn" class="idea-chip is-pantry"><span aria-hidden="true">🧺</span>Cook from my pantry</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
 
 </div>
@@ -485,7 +466,7 @@ window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=44"></script>
+<script src="{% static 'chat.js' %}?v=46"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

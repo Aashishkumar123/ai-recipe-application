@@ -67,7 +67,42 @@ def chat(request, chat_id=None):
         "llm_model": current_model,
         "diet_config": client_config(request.user),
         "anon_left": anon_messages_left(request),
+        "kitchen": _welcome_kitchen(request.user) if not chat_obj else None,
+        "welcome_name": (request.user.name or "").split(" ")[0] if request.user.is_authenticated else "",
+        "welcome_ideas": WELCOME_IDEAS,
     })
+
+
+# Dish ideas on the empty chat; chat.js shows the set for the time of day (the visitor's clock)
+WELCOME_IDEAS = [
+    ("breakfast", [("🍳", "Masala omelette"), ("🥣", "Overnight oats"), ("🍅", "Shakshuka"), ("🍚", "Poha"),
+                   ("🥞", "Banana pancakes"), ("🥑", "Avocado toast")]),
+    ("lunch",     [("🍛", "Dal tadka with rice"), ("🌯", "Paneer kathi roll"), ("🥗", "Greek salad"),
+                   ("🍚", "Veggie fried rice"), ("🥪", "Chicken caesar wrap"), ("🍲", "Tomato soup and grilled cheese")]),
+    ("dinner",    [("🍗", "Chicken tikka masala"), ("🍜", "Miso ramen"), ("🧈", "Butter paneer"),
+                   ("🍋", "One-pan lemon chicken"), ("🥢", "Vegetable pad thai"), ("🍄", "Mushroom risotto")]),
+    ("late",      [("🍜", "Masala maggi"), ("🧀", "Cheese toastie"), ("🍫", "Mug brownie"),
+                   ("🍳", "Egg fried rice"), ("🌮", "Loaded nachos"), ("☕", "Hot chocolate")]),
+]
+
+
+def _welcome_kitchen(user) -> dict | None:
+    """What the empty chat suggests from the user's own kitchen: things to use up, the pantry, a recipe to cook again."""
+    if not user.is_authenticated:
+        return None
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cookbook.models import SavedRecipe
+    from shopping.household import pantry_for
+
+    pantry = pantry_for(user)
+    soon = list(pantry.filter(expires_on__isnull=False, expires_on__lte=timezone.localdate() + timedelta(days=2))
+                .order_by("expires_on").values_list("name", flat=True)[:6])
+    again = SavedRecipe.objects.filter(user=user).order_by("-created_at").values("id", "title").first()
+    kitchen = {"pantry_count": pantry.count(), "expiring": soon[:3], "expiring_count": len(soon), "cook_again": again}
+    return kitchen if (kitchen["pantry_count"] or again) else None
 
 
 def public_chat(request, chat_id):

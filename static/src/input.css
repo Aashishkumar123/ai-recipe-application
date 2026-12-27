@@ -158,6 +158,9 @@ button, a, [role="button"], label[for] {
     padding: 5px;
     z-index: 300;
 }
+.plus-menu-dropdown { overflow-y: auto; }
+/* Not enough room above the button (see placeComposerMenu in chat.js) */
+.model-picker-menu.opens-below, .plus-menu-dropdown.opens-below { bottom: auto; top: calc(100% + 10px); }
 [data-theme="dark"] .plus-menu-dropdown {
     background: #1c1c1f;
     border-color: #3f3f46;
@@ -689,6 +692,85 @@ body {
 [data-theme="dark"] .suggestion-chip {
     @apply bg-zinc-900 border-zinc-700/80 text-zinc-300 hover:border-brand-800/50 hover:bg-zinc-800;
 }
+
+/* ── Empty chat: greeting above the message box, ideas below it ──
+   .page-chat.is-empty (set by the template, toggled by chat.js) pulls the message box up to the
+   middle on wider screens; on phones it stays at the bottom, under the ideas. */
+.welcome { display: flex; min-height: 100%; align-items: flex-end; padding: 2rem 0 1.25rem; }
+.welcome-inner, .welcome-below-inner { width: 100%; max-width: 48rem; margin: 0 auto; padding: 0 0.75rem; }
+@media (min-width: 768px) { .welcome-inner, .welcome-below-inner { padding: 0 1rem; } }
+.welcome-inner { padding-left: 1.1rem; }
+@media (min-width: 768px) { .welcome-inner { padding-left: 1.5rem; } }
+.welcome-hello { font-size: 0.95rem; font-weight: 500; color: #71717a; }
+.welcome-title {
+    margin-top: 0.15rem; font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem); line-height: 1.08;
+    font-weight: 750; letter-spacing: -0.03em; color: #18181b; text-wrap: balance;
+}
+[data-theme="dark"] .welcome-hello { color: #a1a1aa; }
+[data-theme="dark"] .welcome-title { color: #fafafa; }
+
+.welcome-below { display: none; }
+.page-chat.is-empty .welcome-below { display: block; flex: 1.35 1 0; min-height: 0; overflow-y: auto; padding: 0.25rem 0 1.5rem; }
+.page-chat.is-empty .chat-input-area { padding-bottom: 0.75rem; }
+.page-chat.is-empty .chat-input-area::before { display: none; }
+.page-chat.is-empty .chat-disclaimer { display: none; }
+.page-chat.is-empty .welcome-below-inner { padding-left: 1rem; padding-right: 1rem; }
+@media (min-width: 768px) { .page-chat.is-empty .welcome-below-inner { padding-left: 1.25rem; padding-right: 1.25rem; } }
+
+/* Phones: ideas between the greeting and the message box, which stays at the bottom by the thumb */
+@media (max-width: 639px) {
+    .page-chat.is-empty .page-messages { order: 1; flex: 0 1 auto; }
+    .page-chat.is-empty .welcome { min-height: 0; padding: 1.75rem 0 1rem; }
+    .page-chat.is-empty .welcome-below { order: 2; flex: 1 1 0; padding-top: 0; }
+    .page-chat.is-empty .chat-input-area { order: 3; }
+}
+
+.kitchen-row { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); margin-bottom: 1.25rem; }
+.kitchen-card {
+    display: flex; align-items: center; gap: 0.7rem; min-width: 0; text-align: left;
+    padding: 0.7rem 0.85rem; border-radius: 0.875rem; border: 1px solid #e4e4e7; background: #fff;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+.kitchen-card:hover, .kitchen-card:focus-visible { border-color: #a1a1aa; outline: none; }
+.kitchen-card-icon {
+    width: 2.1rem; height: 2.1rem; border-radius: 0.65rem; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+    background: #f4f4f5; font-size: 1.05rem;
+}
+.kitchen-card-text { display: grid; min-width: 0; }
+.kitchen-card-title { font-size: 0.85rem; font-weight: 600; color: #27272a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kitchen-card-sub { font-size: 0.75rem; color: #71717a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kitchen-card.is-urgent { border-color: #fcd34d; background: #fffbeb; }
+.kitchen-card.is-urgent:hover { border-color: #f59e0b; }
+.kitchen-card.is-urgent .kitchen-card-icon { background: #fef3c7; }
+.kitchen-card.is-urgent .kitchen-card-sub { color: #b45309; }
+[data-theme="dark"] .kitchen-card { border-color: #27272a; background: #18181b; }
+[data-theme="dark"] .kitchen-card:hover { border-color: #52525b; }
+[data-theme="dark"] .kitchen-card-icon { background: #27272a; }
+[data-theme="dark"] .kitchen-card-title { color: #f4f4f5; }
+[data-theme="dark"] .kitchen-card.is-urgent { border-color: rgb(245 158 11 / 0.35); background: rgb(245 158 11 / 0.08); }
+[data-theme="dark"] .kitchen-card.is-urgent .kitchen-card-icon { background: rgb(245 158 11 / 0.15); }
+[data-theme="dark"] .kitchen-card.is-urgent .kitchen-card-sub { color: #fcd34d; }
+
+.ideas-title { font-size: 0.8rem; font-weight: 600; color: #71717a; margin-bottom: 0.55rem; }
+[data-theme="dark"] .ideas-title { color: #a1a1aa; }
+.ideas-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.idea-chip.idea-chip {
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.85rem; border-radius: 999px;
+    border: 1px solid #e4e4e7; background: #fff; color: #3f3f46; font-size: 0.85rem; font-weight: 500; box-shadow: none;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.idea-chip.idea-chip:hover, .idea-chip.idea-chip:focus-visible {
+    border-color: var(--color-brand-300); background: var(--color-brand-50); color: var(--color-brand-700); outline: none;
+}
+.idea-chip[hidden] { display: none !important; }
+.idea-chip.is-plan { color: #6d28d9; border-color: #ddd6fe; background: #f5f3ff; }
+.idea-chip.is-plan:hover { color: #5b21b6; border-color: #c4b5fd; background: #ede9fe; }
+.idea-chip.is-pantry { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
+.idea-chip.is-pantry:hover { color: #065f46; border-color: #6ee7b7; background: #d1fae5; }
+[data-theme="dark"] .idea-chip.idea-chip { border-color: #3f3f46; background: #18181b; color: #d4d4d8; }
+[data-theme="dark"] .idea-chip.idea-chip:hover { border-color: color-mix(in srgb, var(--color-brand-500) 50%, transparent); background: color-mix(in srgb, var(--color-brand-500) 10%, #18181b); color: #fff; }
+[data-theme="dark"] .idea-chip.is-plan { color: #c4b5fd; border-color: rgb(139 92 246 / 0.35); background: rgb(139 92 246 / 0.1); }
+[data-theme="dark"] .idea-chip.is-pantry { color: #6ee7b7; border-color: rgb(16 185 129 / 0.35); background: rgb(16 185 129 / 0.1); }
 
 /* ── Bot message action buttons (copy / download) ── */
 .bot-copy-btn,

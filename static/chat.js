@@ -160,11 +160,35 @@ input?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
 });
 
+// Empty chat: greet by the time of day on the visitor's clock and show that meal's ideas
+(function greetByMeal() {
+    const hour = new Date().getHours();
+    const meal = hour >= 5 && hour < 11 ? "breakfast" : hour < 16 && hour >= 11 ? "lunch" : hour < 22 && hour >= 16 ? "dinner" : "late";
+    const copy = {
+        breakfast: ["Good morning", "What's for breakfast?", "breakfast"],
+        lunch:     ["Good afternoon", "What's for lunch?", "lunch"],
+        dinner:    ["Good evening", "What's for dinner?", "dinner"],
+        late:      ["Still up", "Fancy a late-night bite?", "a late bite"],
+    }[meal];
+    const hello = document.getElementById("welcome-hello");
+    if (hello) hello.textContent = hello.dataset.name ? `${copy[0]}, ${hello.dataset.name}` : copy[0];
+    const title = document.getElementById("welcome-title");
+    if (title) title.textContent = copy[1];
+    document.querySelectorAll("[data-meal-word]").forEach((el) => { el.textContent = copy[2]; });
+    document.querySelectorAll(".idea-chip[data-meal]").forEach((chip) => { chip.hidden = chip.dataset.meal !== meal; });
+})();
+
+function setEmptyLayout(empty) {
+    document.querySelector(".page-chat")?.classList.toggle("is-empty", empty);
+}
+
+document.getElementById("use-up-welcome-btn")?.addEventListener("click", () => startPantryCooking({ useUp: true }));
+
 // Suggestion chip clicks
 document.querySelectorAll(".suggestion-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
         const label = chip.querySelector("span.font-semibold");
-        input.value = label ? label.textContent.trim() : chip.textContent.trim();
+        input.value = chip.dataset.prompt || (label ? label.textContent.trim() : chip.textContent.trim());
         input.dispatchEvent(new Event("input"));
         form.requestSubmit();
     });
@@ -179,8 +203,9 @@ document.getElementById("header-new-chat-btn")?.addEventListener("click", () => 
 newChatBtn?.addEventListener("click", () => {
     messageList?.querySelectorAll(".chat-msg").forEach((el) => el.remove());
     if (welcomeScreen) welcomeScreen.style.display = "";
+    setEmptyLayout(true);
     const bgFloaters = document.getElementById("chat-bg-floaters");
-    if (bgFloaters) bgFloaters.hidden = true;   // the welcome screen has its own
+    if (bgFloaters) bgFloaters.hidden = true;   // not on the empty chat
     hasMessages = false;
     currentChatId = null;
     history.pushState(null, "", "/chat/");
@@ -2189,7 +2214,7 @@ function showPantryUsePanel(title, data) {
 }
 
 function showMessages() {
-    if (!hasMessages) { hasMessages = true; if (welcomeScreen) welcomeScreen.style.display = "none"; document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
+    if (!hasMessages) { hasMessages = true; setEmptyLayout(false); if (welcomeScreen) welcomeScreen.style.display = "none"; document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
     const bgFloaters = document.getElementById("chat-bg-floaters");
     if (bgFloaters) bgFloaters.hidden = false;
 }
@@ -2623,6 +2648,28 @@ form?.addEventListener("submit", async (e) => {
 const plusMenuBtn      = document.getElementById("plus-menu-btn");
 const plusMenuDropdown = document.getElementById("plus-menu-dropdown");
 
+// Composer menus open upwards by default; when there isn't room above (e.g. the message box sits in the
+// middle of an empty chat, or the window is short) they open on whichever side has more room, capped to fit.
+function placeComposerMenu(menu, anchor) {
+    if (!menu || !anchor || menu.classList.contains("hidden")) return;
+    menu.classList.remove("opens-below");
+    menu.style.maxHeight = "";
+    const cssMax = parseFloat(getComputedStyle(menu).maxHeight) || Infinity;
+    const natural = Math.min(menu.scrollHeight, cssMax);
+    const a = anchor.getBoundingClientRect();
+    const topLimit = (document.querySelector(".chat-header")?.getBoundingClientRect().bottom ?? 0) + 8;
+    const gap = 10;
+    const above = a.top - gap - topLimit;
+    const below = window.innerHeight - 8 - a.bottom - gap;
+    const openBelow = natural > above && below > above;
+    menu.classList.toggle("opens-below", openBelow);
+    menu.style.maxHeight = `${Math.max(120, Math.floor(Math.min(natural, openBelow ? below : above)))}px`;
+}
+window.addEventListener("resize", () => {
+    placeComposerMenu(document.getElementById("plus-menu-dropdown"), document.getElementById("plus-menu-btn"));
+    placeComposerMenu(document.getElementById("model-picker-menu"), document.getElementById("model-picker-btn"));
+});
+
 function closePlusMenu() {
     plusMenuDropdown?.classList.add("hidden");
     plusMenuBtn?.setAttribute("aria-expanded", "false");
@@ -2634,6 +2681,7 @@ plusMenuBtn?.addEventListener("click", (e) => {
     const isOpen = !plusMenuDropdown?.classList.contains("hidden");
     if (isOpen) { closePlusMenu(); return; }
     plusMenuDropdown?.classList.remove("hidden");
+    placeComposerMenu(plusMenuDropdown, plusMenuBtn);
     plusMenuBtn.setAttribute("aria-expanded", "true");
     plusMenuBtn.classList.add("is-open");
 });
@@ -3081,7 +3129,11 @@ let selectedModel = modelPicker?.querySelector(".model-picker-option.is-active")
 function setModelPickerOpen(open) {
     modelPickerMenu?.classList.toggle("hidden", !open);
     modelPickerBtn?.setAttribute("aria-expanded", open);
-    if (open) modelPickerMenu.querySelector(".model-picker-option.is-active")?.focus();
+    if (open) {
+        placeComposerMenu(modelPickerMenu, modelPickerBtn);
+        modelPickerMenu.querySelector(".model-picker-option.is-active")?.focus({ preventScroll: true });
+        modelPickerMenu.querySelector(".model-picker-option.is-active")?.scrollIntoView({ block: "nearest" });
+    }
 }
 
 modelPickerBtn?.addEventListener("click", (e) => {
