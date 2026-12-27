@@ -124,39 +124,75 @@ class Notification(models.Model):
 
 
 class EmailOTP(models.Model):
-	"""One-time password (OTP) record associated with a user.
+	"""A sign-in code sent to an email address.
 
-	This simple model stores a short numeric/text code and an expiry time.
-	Your views/services should create an EmailOTP instance and send the code
-	to the user's email. Verification is performed in the authentication
-	backend (see `auth/backends.py`).
+	Codes are kept by email, not by user, so asking for one doesn't create an account: the
+	account is made when the code is verified (see `backends.py`). Only the newest code for
+	an address works, for MAX_ATTEMPTS tries. The rows also drive the send limits
+	(SEND_COOLDOWN between codes, SENDS_PER_HOUR per address).
 	"""
 
-	user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='otps')
+	email = models.EmailField(db_index=True)
 	code = models.CharField(max_length=10)
 	created_at = models.DateTimeField(auto_now_add=True)
 	is_used = models.BooleanField(default=False)
 	ttl_seconds = models.IntegerField(default=300)  # 5 minutes by default
+	attempts = models.PositiveSmallIntegerField(default=0)  # tries used; the code dies at MAX_ATTEMPTS
+
+	MAX_ATTEMPTS = 5
+	SEND_COOLDOWN = 60      # seconds between codes to one address
+	SENDS_PER_HOUR = 5      # codes to one address per hour
 
 	class Meta:
-		indexes = [models.Index(fields=['user', 'code']), models.Index(fields=['created_at'])]
+		indexes = [models.Index(fields=['email', 'created_at'])]
 
 	def __str__(self):
-		return f"OTP for {self.user.email} - {'used' if self.is_used else 'active'}"
+		return f"OTP for {self.email} - {'used' if self.is_used else 'active'}"
 
 	def is_expired(self):
 		return timezone.now() > self.created_at + datetime.timedelta(seconds=self.ttl_seconds)
 
-	@classmethod
-	def generate_for_user(cls, user, length=6, ttl_seconds=300):
-		"""Create and return a new OTP for the given user.
+	@staticmethod
+	def normalise(email):
+		return (email or '').strip().lower()
 
-		Uses a cryptographically secure generator for the code.
-		"""
-		# Use digits only by default
+	@classmethod
+	def generate_for_email(cls, email, length=6, ttl_seconds=300):
+		"""Create and return a new code for this address (cryptographically random digits)."""
+		email = cls.normalise(email)
+		# Only the newest code works: sending a new one cancels the old ones, so asking for
+		# more codes doesn't give a guesser more chances. Rows older than a day are no use
+		# to the send limits either, so they go.
+		cls.objects.filter(email=email, is_used=False).update(is_used=True)
+		cls.objects.filter(email=email, created_at__lt=timezone.now() - datetime.timedelta(days=1)).delete()
 		code = ''.join(secrets.choice('0123456789') for _ in range(length))
-		otp = cls.objects.create(user=user, code=code, ttl_seconds=ttl_seconds)
+		return cls.objects.create(email=email, code=code, ttl_seconds=ttl_seconds)
+
+	@classmethod
+	def generate_for_user(cls, user, **kwargs):
+		return cls.generate_for_email(user.email, **kwargs)
+
+	@classmethod
+	def current_for(cls, email):
+		"""The newest code for this address, if it hasn't been used, cancelled or run out of tries."""
+		otp = cls.objects.filter(email=cls.normalise(email), is_used=False).order_by('-created_at').first()
+		if otp is None or otp.is_expired() or otp.attempts >= cls.MAX_ATTEMPTS:
+			return None
 		return otp
+
+	@classmethod
+	def send_wait(cls, email):
+		"""Seconds until another code may go to this address (0 = now)."""
+		email = cls.normalise(email)
+		now = timezone.now()
+		recent = list(cls.objects.filter(email=email, created_at__gte=now - datetime.timedelta(hours=1))
+		              .order_by('-created_at').values_list('created_at', flat=True)[:cls.SENDS_PER_HOUR])
+		if not recent:
+			return 0
+		waits = [cls.SEND_COOLDOWN - (now - recent[0]).total_seconds()]
+		if len(recent) >= cls.SENDS_PER_HOUR:
+			waits.append(3600 - (now - recent[-1]).total_seconds())
+		return max(0, int(max(waits) + 0.999))
 
 
 

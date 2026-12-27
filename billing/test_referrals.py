@@ -102,7 +102,7 @@ class FriendRewardTests(ReferralTestCase):
         from authentication.models import EmailOTP
         client = self.arrive()
         client.post(reverse("request_otp"), json.dumps({"email": "eve@example.com"}), content_type="application/json")
-        code = EmailOTP.objects.get(user__email="eve@example.com").code
+        code = EmailOTP.objects.get(email="eve@example.com").code
         response = client.post(reverse("verify_otp"), json.dumps({"email": "eve@example.com", "code": code}),
                                content_type="application/json")
         self.assertEqual(response.status_code, 200)

@@ -14,6 +14,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 import sys
+import tempfile
 import dj_database_url
 
 load_dotenv()
@@ -34,7 +35,6 @@ DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
 
 _allowed = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1")
 ALLOWED_HOSTS = [h.strip() for h in _allowed.split(",") if h.strip()]
-ALLOWED_HOSTS += [".vercel.app"]
 
 if not DEBUG and SECRET_KEY.startswith("django-insecure"):
     from django.core.exceptions import ImproperlyConfigured
@@ -48,6 +48,11 @@ if os.environ.get("HTTPS", "false").lower() == "true":
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    # certbot's nginx config already redirects http → https; this catches anything that slips past
+    SECURE_SSL_REDIRECT = True
+    # HSTS for subdomains and the browser preload list are hard to undo, so they're left off
+    # until chosen on purpose (that's all these two warnings are about)
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 
 # Application definition
@@ -177,7 +182,7 @@ APPLE_CLIENT_ID    = os.environ.get("APPLE_CLIENT_ID", "")
 APPLE_TEAM_ID      = os.environ.get("APPLE_TEAM_ID", "")
 APPLE_KEY_ID       = os.environ.get("APPLE_KEY_ID", "")
 APPLE_PRIVATE_KEY  = os.environ.get("APPLE_PRIVATE_KEY", "")
-APPLE_REDIRECT_URI = os.environ.get("APPLE_REDIRECT_URI", "http://localhost:8000/auth/apple/callback/")
+APPLE_REDIRECT_URI = os.environ.get("APPLE_REDIRECT_URI", f"{SITE_URL}/auth/apple/callback/")
 
 AZURE_OPENAI_API_KEY   = os.environ.get("AZURE_OPENAI_API_KEY", "")
 AZURE_OPENAI_ENDPOINT  = os.environ.get("AZURE_OPENAI_ENDPOINT", "")
@@ -209,6 +214,22 @@ STRIPE_PRICE_PRO_YEARLY   = os.environ.get("STRIPE_PRICE_PRO_YEARLY", "")
 if sys.argv[1:2] == ["test"]:
     STRIPE_SECRET_KEY = ""
 
+# Shared between gunicorn workers (each has its own memory), so limits like failed sign-in
+# counts (authentication/throttle.py) hold across the whole server. Tests use memory.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": os.environ.get("CACHE_DIR", os.path.join(tempfile.gettempdir(), "recipe-chef-cache")),
+    }
+}
+if sys.argv[1:2] == ["test"]:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Per-IP limits (authentication/throttle.py): sign-in codes, signed-out visitors' free
+# messages and step tips. Off in tests, where every request comes from the same address;
+# the throttle tests switch them on.
+RATE_LIMITS = sys.argv[1:2] != ["test"]
+
 UNSPLASH_ACCESS_KEY = os.environ.get("UNSPLASH_ACCESS_KEY", "")
 
 # Email — defaults to console backend so OTP codes are printed to the terminal
@@ -234,13 +255,22 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
 
-TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
+# Sign-in emails and webhooks run in the background on a thread pool (config/tasks.py), so a
+# slow mail server doesn't hold up the request. Tests run them in place.
+TASKS = {"default": {"BACKEND": "config.tasks.ThreadPoolBackend", "OPTIONS": {"MAX_WORKERS": 4}}}
+if sys.argv[1:2] == ["test"]:
+    TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
 
 # Image to Recipe (photo → recipe in the chat's + menu) shows as "Coming soon" until this is true
 IMAGE_TO_RECIPE_ENABLED = os.environ.get("IMAGE_TO_RECIPE_ENABLED", "false").lower() == "true"
 
 # Messages a signed-out visitor can send (per browser session) before being asked to sign in
 ANON_FREE_MESSAGES = int(os.environ.get("ANON_FREE_MESSAGES", "1"))
+# ...and per IP address per day, so clearing cookies doesn't reset it (a little higher than the
+# session allowance: several people can share one address)
+ANON_FREE_MESSAGES_PER_IP = int(os.environ.get("ANON_FREE_MESSAGES_PER_IP", "3"))
+# Step tips ("tap a step") a signed-out visitor's address gets per day
+ANON_STEP_TIPS_PER_IP = int(os.environ.get("ANON_STEP_TIPS_PER_IP", "20"))
 # The Free plan is a trial: this many days of FREE daily recipes, then Plus or Pro is needed
 FREE_TRIAL_DAYS = int(os.environ.get("FREE_TRIAL_DAYS", "7"))
 

@@ -33,9 +33,9 @@ class UserAdmin(DjangoUserAdmin):
 
 @admin.register(EmailOTP)
 class EmailOTPAdmin(admin.ModelAdmin):
-	list_display = ('user', 'code', 'created_at', 'is_used')
+	list_display = ('email', 'code', 'created_at', 'is_used', 'attempts')
 	list_filter = ('is_used',)
-	search_fields = ('user__email', 'code')
+	search_fields = ('email',)
 
 
 @admin.register(Notification)

@@ -90,12 +90,15 @@ The app works at `http://YOUR_IP`, but browsers limit some features on plain HTT
 
 ## Adding a domain and HTTPS later
 
-1. At your domain registrar, add an **A record** pointing to the Elastic IP (e.g. `recipechef.example.com`).
-2. On the server:
+1. At your domain registrar, add an **A record** pointing to the Elastic IP (e.g. `recipechef.example.com`). Wait until `dig +short recipechef.example.com` prints the IP.
+2. On the server, give nginx the domain name (certbot looks for a `server_name` that matches; the default `_` doesn't), then get the certificate:
    ```bash
+   sudo sed -i 's/server_name _;/server_name recipechef.example.com;/' /etc/nginx/sites-available/recipe-chef
+   sudo nginx -t && sudo systemctl reload nginx
    sudo apt install -y certbot python3-certbot-nginx
-   sudo certbot --nginx -d recipechef.example.com
+   sudo certbot --nginx -d recipechef.example.com --redirect
    ```
+   Do this in one go: until certbot has marked the file as its own, `update.sh` replaces it with `deploy/nginx.conf`.
 3. In `/srv/recipe-chef/app/.env`:
    ```
    ALLOWED_HOSTS=recipechef.example.com,YOUR_IP,localhost
@@ -103,8 +106,14 @@ The app works at `http://YOUR_IP`, but browsers limit some features on plain HTT
    CSRF_TRUSTED_ORIGINS=https://recipechef.example.com
    HTTPS=true
    ```
-   then `sudo systemctl restart recipe-chef`.
-4. Update the Google/Apple redirect URIs and the Stripe webhook URL to the new domain.
+   then `sudo systemctl restart recipe-chef`. `HTTPS=true` turns on secure-only cookies, HSTS (30 days) and the http → https redirect; `python manage.py check --deploy` should then report no issues.
+4. **Google sign-in** (Google Cloud Console → APIs & Services → Credentials → your OAuth client, type *Web application*):
+   - Authorized JavaScript origins: `https://recipechef.example.com`
+   - Authorized redirect URIs: `https://recipechef.example.com/auth/google/callback/` (the app builds this from `SITE_URL`)
+   - Put the client's ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and restart. If the consent screen is in *Testing*, only listed test users can sign in; publish it for everyone.
+5. **Apple sign-in** (developer.apple.com → Services ID): add the domain and the return URL `https://recipechef.example.com/auth/apple/callback/`.
+6. **Stripe**: point the live webhook at `https://recipechef.example.com/billing/webhook/`.
+7. Turn the HTTP rule in the security group down only if nothing else needs it: port 80 must stay open for the redirect and for certificate renewals.
 
 Certificates renew automatically. `update.sh` leaves the certbot-managed nginx config alone.
 

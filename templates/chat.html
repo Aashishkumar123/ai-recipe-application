@@ -263,6 +263,7 @@
                         name="message"
                         placeholder="What would you like to cook today?"
                         autocomplete="off"
+                        maxlength="{{ max_message_chars|add:'-20' }}"
                         rows="1"
                         class="flex-1 min-w-0 resize-none outline-none text-sm bg-transparent leading-relaxed max-h-40 py-1"
                     ></textarea>
@@ -466,7 +467,7 @@ window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
 window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=46"></script>
+<script src="{% static 'chat.js' %}?v=47"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

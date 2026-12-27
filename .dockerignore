@@ -20,5 +20,3 @@ testing.txt
 Dockerfile
 docker-compose.yml
 .dockerignore
-.vercelignore
-vercel.json

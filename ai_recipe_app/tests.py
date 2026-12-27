@@ -189,9 +189,10 @@ class ContextProcessorTests(TestCase):
     def test_yesterday_chat_is_bucketed_correctly(self):
         self.client.force_login(self.user)
         chat = Chat.objects.create(title="Yesterday Chat", user=self.user)
-        Chat.objects.filter(id=chat.id).update(
-            created_at=timezone.now() - timedelta(hours=30)
-        )
+        # Noon yesterday, counted the way the sidebar does (from midnight today), so the test
+        # passes whatever time it runs. "30 hours ago" was two days back before 6 a.m.
+        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        Chat.objects.filter(id=chat.id).update(created_at=today_start - timedelta(hours=12))
         response = self.client.get(reverse("chat"))
         self.assertEqual(len(response.context["chats_yesterday"]), 1)
         self.assertEqual(len(response.context["chats_today"]), 0)
@@ -1263,3 +1264,155 @@ class ImageToRecipeComingSoonTests(TestCase):
         page = Client().get(reverse("chat")).content.decode()
         self.assertIn('id="image-recipe-btn"', page)
         self.assertNotIn('id="image-recipe-soon"', page)
+
+
+# ── Limits: signed-out visitors per IP, message and step lengths ──────────────
+
+from django.core.cache import cache  # noqa: E402
+
+from .views import MAX_HISTORY_CHARS, MAX_MESSAGE_CHARS, MAX_SAVED_REPLY_CHARS  # noqa: E402
+
+_quiet_stream = patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+
+
+@override_settings(RATE_LIMITS=True, ANON_FREE_MESSAGES=1, ANON_FREE_MESSAGES_PER_IP=3, STRIPE_SECRET_KEY="")
+class AnonymousPerIPTests(TestCase):
+    """Clearing cookies gives a new session, but the IP's daily allowance still counts."""
+
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def send(self, client, ip="203.0.113.5"):
+        return client.post(reverse("message"), data=json.dumps({"message": "pad thai"}),
+                           content_type="application/json", HTTP_X_FORWARDED_FOR=ip)
+
+    @_quiet_stream
+    def test_fresh_sessions_from_one_ip_run_out(self, stream):
+        for _ in range(3):
+            ok = self.send(Client())                                 # a "new browser" each time
+            self.assertEqual(ok.status_code, 200)
+            b"".join(ok.streaming_content)
+        response = self.send(Client())
+        self.assertEqual(response.status_code, 401)
+        self.assertTrue(response.json()["signin"])
+        self.assertEqual(stream.call_count, 3)
+
+    @_quiet_stream
+    def test_other_ips_still_get_their_taste(self, stream):
+        for _ in range(3):
+            self.send(Client())
+        self.assertEqual(self.send(Client(), ip="198.51.100.8").status_code, 200)
+
+    @_quiet_stream
+    def test_signed_in_users_are_not_counted_or_blocked(self, stream):
+        for _ in range(3):
+            self.send(Client())
+        client = Client()
+        client.force_login(User.objects.create_user(email="cook@example.com"))
+        self.assertEqual(self.send(client).status_code, 200)
+
+    @_quiet_stream
+    def test_page_shows_none_left_when_the_ip_is_used_up(self, stream):
+        for _ in range(3):
+            self.send(Client())
+        page = Client().get(reverse("chat"), HTTP_X_FORWARDED_FOR="203.0.113.5").content.decode()
+        self.assertIn("window.ANON_LEFT           = 0;", page)
+
+    @override_settings(IMAGE_TO_RECIPE_ENABLED=True)
+    @_quiet_stream
+    def test_photo_recipes_share_the_ip_allowance(self, stream):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        for _ in range(3):
+            self.send(Client())
+        photo = SimpleUploadedFile("dish.jpg", b"fake", content_type="image/jpeg")
+        response = Client().post(reverse("image_recipe"), {"image": photo}, HTTP_X_FORWARDED_FOR="203.0.113.5")
+        self.assertEqual(response.status_code, 401)
+
+
+@override_settings(STRIPE_SECRET_KEY="")
+class MessageLengthTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user(email="long@example.com"))
+
+    def send(self, message):
+        return self.client.post(reverse("message"), data=json.dumps({"message": message}),
+                                content_type="application/json")
+
+    @_quiet_stream
+    def test_too_long_is_refused_before_the_ai_is_called(self, stream):
+        response = self.send("a" * (MAX_MESSAGE_CHARS + 1))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("2,000", response.json()["error"])
+        stream.assert_not_called()
+
+    @_quiet_stream
+    def test_exactly_the_limit_is_fine(self, stream):
+        self.assertEqual(self.send("a" * MAX_MESSAGE_CHARS).status_code, 200)
+
+    @_quiet_stream
+    def test_refused_message_doesnt_use_up_anything(self, stream):
+        anon = Client()
+        anon.post(reverse("message"), data=json.dumps({"message": "a" * 5000}), content_type="application/json")
+        self.assertNotIn("anon_messages", anon.session)
+
+    def test_box_has_a_maxlength(self):
+        self.assertIn(f'maxlength="{MAX_MESSAGE_CHARS - 20}"', self.client.get(reverse("chat")).content.decode())
+
+    def test_huge_saved_reply_is_refused(self):
+        chat = Chat.objects.create(title="t", user=User.objects.get(email="long@example.com"))
+        response = self.client.post(reverse("save_bot_message"), content_type="application/json",
+                                    data=json.dumps({"chat_id": str(chat.id), "content": "x" * (MAX_SAVED_REPLY_CHARS + 1)}))
+        self.assertEqual(response.status_code, 413)
+        self.assertFalse(ChatMessage.objects.filter(chat=chat).exists())
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_history_sent_to_the_ai_is_trimmed(self, stream):
+        chat = Chat.objects.create(title="t", user=User.objects.get(email="long@example.com"))
+        ChatMessage.objects.create(chat=chat, sender="bot", content="<p>x</p>", raw_content="y" * 50_000)
+        response = self.client.post(reverse("message"), content_type="application/json",
+                                    data=json.dumps({"message": "more", "chat_id": str(chat.id)}))
+        b"".join(response.streaming_content)
+        history = stream.call_args.args[2]
+        self.assertEqual(len(history[0].content), MAX_HISTORY_CHARS)
+
+
+@override_settings(RATE_LIMITS=True, ANON_STEP_TIPS_PER_IP=2)
+class StepTipLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def ask(self, client, step, recipe="Pasta"):
+        return client.post(reverse("step_detail"), data=json.dumps({"recipe": recipe, "step": step}),
+                           content_type="application/json", HTTP_X_FORWARDED_FOR="203.0.113.6")
+
+    @patch("ai_recipe_app.chat.llm")
+    def test_signed_out_visitors_get_a_few_new_tips_a_day(self, mock_llm):
+        mock_llm.__or__.return_value.invoke.return_value = "Tip"
+        self.assertEqual(self.ask(Client(), "Boil water").status_code, 200)
+        self.assertEqual(self.ask(Client(), "Add salt").status_code, 200)
+        response = self.ask(Client(), "Add pasta")
+        self.assertEqual(response.status_code, 401)
+        self.assertTrue(response.json()["signin"])
+        # Tips already saved still show: they cost nothing
+        self.assertEqual(self.ask(Client(), "Boil water").status_code, 200)
+        self.assertEqual(mock_llm.__or__.return_value.invoke.call_count, 2)
+
+    @patch("ai_recipe_app.chat.llm")
+    def test_signed_in_users_are_not_limited(self, mock_llm):
+        mock_llm.__or__.return_value.invoke.return_value = "Tip"
+        client = Client()
+        client.force_login(User.objects.create_user(email="tips@example.com"))
+        for i in range(4):
+            self.assertEqual(self.ask(client, f"Step {i}").status_code, 200)
+
+    @patch("ai_recipe_app.chat.llm")
+    def test_long_step_or_title_is_refused(self, mock_llm):
+        self.assertEqual(self.ask(Client(), "s" * 1001).status_code, 400)
+        self.assertEqual(self.ask(Client(), "Boil", recipe="r" * 201).status_code, 400)
+        mock_llm.__or__.return_value.invoke.assert_not_called()

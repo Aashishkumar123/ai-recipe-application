@@ -522,17 +522,17 @@ function showMainStep() {
     emailError?.classList.add("hidden");
 }
 
-function showOtpStep(email) {
+function showOtpStep(email, wait = 60) {
     stepMain?.classList.add("hidden");
     stepOtp?.classList.remove("hidden");
     if (otpEmailLabel) otpEmailLabel.textContent = email;
     otpInputs.forEach((i) => (i.value = ""));
     otpInputs[0]?.focus();
-    startResendTimer();
+    startResendTimer(wait);
 }
 
-function startResendTimer() {
-    let seconds = 60;
+function startResendTimer(wait = 60) {
+    let seconds = Math.max(1, Math.round(wait));
     if (resendBtn) resendBtn.disabled = true;
     if (resendTimer) resendTimer.textContent = ` (${seconds}s)`;
     clearInterval(resendInterval);
@@ -581,6 +581,8 @@ emailForm?.addEventListener("submit", async (e) => {
             body: JSON.stringify({ email }),
         });
         const data = await res.json();
+        // A code already went to this address a moment ago: let them type it
+        if (res.status === 429 && data.code_sent) { showOtpStep(email, data.retry_after); return; }
         if (!res.ok) {
             if (emailError) emailError.textContent = data.error || "Failed to send code.";
             emailError?.classList.remove("hidden");
@@ -608,12 +610,23 @@ resendBtn?.addEventListener("click", async () => {
     if (!email) return;
     otpInputs.forEach((i) => (i.value = ""));
     otpInputs[0]?.focus();
+    otpError?.classList.add("hidden");
     startResendTimer();
-    await fetch("/auth/request-otp/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRFToken": getCSRF() },
-        body: JSON.stringify({ email }),
-    });
+    try {
+        const res = await fetch("/auth/request-otp/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": getCSRF() },
+            body: JSON.stringify({ email }),
+        });
+        if (res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (data.retry_after) startResendTimer(data.retry_after);
+        if (otpError) otpError.textContent = data.error || "Couldn't send a new code.";
+        otpError?.classList.remove("hidden");
+    } catch {
+        if (otpError) otpError.textContent = "Network error. Please try again.";
+        otpError?.classList.remove("hidden");
+    }
 });
 
 const otpError = document.getElementById("otp-error");

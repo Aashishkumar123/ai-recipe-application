@@ -1207,13 +1207,17 @@ async function expandStep(li, recipeName) {
         const res = await fetch("/chat/api/step-detail/", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-            body: JSON.stringify({ recipe: recipeName, step: stepText }),
+            // Same caps as the server (MAX_STEP_CHARS / MAX_RECIPE_TITLE_CHARS)
+            body: JSON.stringify({ recipe: (recipeName || "").slice(0, 200), step: stepText.slice(0, 1000) }),
         });
         const data = await res.json();
         loader.remove();
         if (data.detail) {
             li.dataset.detailText = data.detail;
             renderStepDetail(li, data.detail);
+        } else {
+            li.querySelector(".step-hint")?.classList.remove("hidden");
+            if (data.signin) window.openSigninModal?.();
         }
     } catch (_) {
         loader.remove();
@@ -2622,8 +2626,7 @@ form?.addEventListener("submit", async (e) => {
         // Saved pantry plus anything typed; the input may be empty when the pantry isn't
         const items = [...await savedPantryNames(), raw].filter(Boolean);
         if (!items.length) return;
-        userMessage = `I have: ${items.join(", ")}`;
-        if (pantryUseUp.length) userMessage += `. Use these up first, they're about to go off: ${pantryUseUp.join(", ")}`;
+        userMessage = pantryMessage(items, pantryUseUp, raw);
         pantryUseUp = [];
     } else if (importLinkActive) {
         if (!raw) return;
@@ -2764,6 +2767,25 @@ const pantryPrefix     = document.getElementById("pantry-prefix");
 let pantryActive = false;
 
 // Saved pantry item names (signed-in users); [] when there's none or it can't be loaded
+// The server takes messages up to MAX_MESSAGE_CHARS (ai_recipe_app/views.py). A big pantry
+// could go over, so saved items are left out from the end until it fits; what was typed and
+// what's about to go off always stay.
+const MAX_MESSAGE_CHARS = 2000;
+
+function pantryMessage(items, useUp, typed) {
+    const build = (list) => `I have: ${list.join(", ")}`
+        + (useUp.length ? `. Use these up first, they're about to go off: ${useUp.join(", ")}` : "");
+    const keep = new Set([typed, ...useUp].filter(Boolean));
+    const list = [...items];
+    let message = build(list);
+    for (let i = list.length - 1; message.length > MAX_MESSAGE_CHARS && i >= 0; i--) {
+        if (keep.has(list[i])) continue;
+        list.splice(i, 1);
+        message = build(list);
+    }
+    return message.slice(0, MAX_MESSAGE_CHARS);
+}
+
 async function savedPantryNames() {
     if (!window.USER_AUTHENTICATED || !window.ShoppingLists?.getPantry) return [];
     try { return await window.ShoppingLists.getPantry(); } catch { return []; }

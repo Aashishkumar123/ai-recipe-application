@@ -1,5 +1,4 @@
 import re
-import io
 import json
 import shutil
 import tempfile
@@ -11,8 +10,15 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from django.core.cache import cache
 from .backends import EmailOTPBackend
 from .models import EmailOTP, Notification, User
+from .throttle import CODES_PER_IP_HOUR, CODES_PER_IP_MINUTE, SIGNIN_FAILS_PER_IP
+
+
+def _wrong(code):
+    """A code that's surely not `code`."""
+    return f"{(int(code) + 1) % 1_000_000:06d}"
 
 
 # ── Model tests ──────────────────────────────────────────────────────────────
@@ -133,6 +139,35 @@ class EmailOTPBackendTests(TestCase):
             self.backend.authenticate(None, email="auth@example.com", otp=otp.code)
         )
 
+    def test_new_code_cancels_older_codes(self):
+        old = EmailOTP.generate_for_user(self.user)
+        new = EmailOTP.generate_for_user(self.user)
+        old.refresh_from_db()
+        self.assertTrue(old.is_used)
+        if old.code != new.code:
+            self.assertIsNone(self.backend.authenticate(None, email="auth@example.com", otp=old.code))
+        self.assertEqual(self.backend.authenticate(None, email="auth@example.com", otp=new.code), self.user)
+
+    def test_code_dies_after_five_wrong_tries(self):
+        otp = EmailOTP.generate_for_user(self.user)
+        for _ in range(EmailOTP.MAX_ATTEMPTS):
+            self.assertIsNone(self.backend.authenticate(None, email="auth@example.com", otp=_wrong(otp.code)))
+        otp.refresh_from_db()
+        self.assertTrue(otp.is_used)
+        # Even the right code no longer works
+        self.assertIsNone(self.backend.authenticate(None, email="auth@example.com", otp=otp.code))
+
+    def test_right_code_after_a_few_wrong_tries_still_works(self):
+        otp = EmailOTP.generate_for_user(self.user)
+        for _ in range(EmailOTP.MAX_ATTEMPTS - 1):
+            self.backend.authenticate(None, email="auth@example.com", otp=_wrong(otp.code))
+        self.assertEqual(self.backend.authenticate(None, email="auth@example.com", otp=otp.code), self.user)
+
+    def test_code_signs_in_only_once(self):
+        otp = EmailOTP.generate_for_user(self.user)
+        self.assertEqual(self.backend.authenticate(None, email="auth@example.com", otp=otp.code), self.user)
+        self.assertIsNone(self.backend.authenticate(None, email="auth@example.com", otp=otp.code))
+
     def test_missing_email_returns_none(self):
         self.assertIsNone(self.backend.authenticate(None, email=None, otp="123456"))
 
@@ -158,16 +193,18 @@ class RequestOTPViewTests(TestCase):
         self.client = Client()
 
     @patch("authentication.views.email_users")
-    def test_valid_email_creates_user_and_otp(self, mock_task):
+    def test_valid_email_sends_a_code_without_making_an_account(self, mock_task):
         mock_task.enqueue = MagicMock()
         response = self.client.post(
             reverse("request_otp"),
-            data=json.dumps({"email": "new@example.com"}),
+            data=json.dumps({"email": "New@Example.com"}),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["ok"])
-        self.assertTrue(User.objects.filter(email="new@example.com").exists())
+        self.assertTrue(EmailOTP.objects.filter(email="new@example.com").exists())
+        # The account only appears once the code is verified
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
     @patch("authentication.views.email_users")
     def test_existing_user_gets_new_otp(self, mock_task):
@@ -220,6 +257,101 @@ class RequestOTPViewTests(TestCase):
         )
         self.assertEqual(response.status_code, 500)
         self.assertIn("error", response.json())
+
+
+@override_settings(RATE_LIMITS=True)
+@patch("authentication.views.email_users")
+class SendCodeLimitTests(TestCase):
+    """One code a minute and EmailOTP.SENDS_PER_HOUR an hour per address; per IP,
+    CODES_PER_IP_MINUTE a minute and CODES_PER_IP_HOUR an hour."""
+
+    def setUp(self):
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+
+    def ask(self, email, ip="203.0.113.1"):
+        return self.client.post(reverse("request_otp"), data=json.dumps({"email": email}),
+                                content_type="application/json", HTTP_X_FORWARDED_FOR=ip)
+
+    def age_codes(self, email, seconds):
+        for otp in EmailOTP.objects.filter(email=email):
+            EmailOTP.objects.filter(pk=otp.pk).update(created_at=otp.created_at - timedelta(seconds=seconds))
+
+    def test_second_code_within_a_minute_is_refused(self, mock_task):
+        self.assertEqual(self.ask("a@example.com").status_code, 200)
+        response = self.ask("a@example.com", ip="198.51.100.2")   # another IP doesn't help
+        self.assertEqual(response.status_code, 429)
+        data = response.json()
+        self.assertTrue(data["code_sent"])
+        self.assertTrue(0 < data["retry_after"] <= 60)
+        self.assertEqual(mock_task.enqueue.call_count, 1)
+        self.assertEqual(EmailOTP.objects.filter(email="a@example.com").count(), 1)
+
+    def test_a_minute_later_a_new_code_can_go(self, mock_task):
+        self.ask("a@example.com")
+        self.age_codes("a@example.com", 61)
+        self.assertEqual(self.ask("a@example.com").status_code, 200)
+
+    def test_hourly_limit_per_email(self, mock_task):
+        for i in range(EmailOTP.SENDS_PER_HOUR):
+            self.assertEqual(self.ask("a@example.com", ip=f"203.0.113.{i}").status_code, 200)
+            self.age_codes("a@example.com", 61)
+        response = self.ask("a@example.com", ip="203.0.113.99")
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("minute", response.json()["error"])
+        self.assertGreater(response.json()["retry_after"], 60)
+
+    def test_ip_limit_per_minute(self, mock_task):
+        for i in range(CODES_PER_IP_MINUTE):
+            self.assertEqual(self.ask(f"u{i}@example.com").status_code, 200)
+        response = self.ask("another@example.com")
+        self.assertEqual(response.status_code, 429)
+        self.assertNotIn("code_sent", response.json())
+        self.assertFalse(EmailOTP.objects.filter(email="another@example.com").exists())
+        # A different address is unaffected
+        self.assertEqual(self.ask("another@example.com", ip="198.51.100.7").status_code, 200)
+
+    def test_ip_limit_per_hour(self, mock_task):
+        with patch("authentication.throttle.time.time") as clock:
+            for i in range(CODES_PER_IP_HOUR):
+                clock.return_value = 1_000_000 + i * 61   # spread out so the minute limit isn't hit
+                self.assertEqual(self.ask(f"u{i}@example.com").status_code, 200)
+            clock.return_value = 1_000_000 + CODES_PER_IP_HOUR * 61
+            self.assertEqual(self.ask("one-more@example.com").status_code, 429)
+
+    def test_refused_requests_dont_use_up_the_ip_allowance(self, mock_task):
+        self.ask("a@example.com")
+        for _ in range(5):
+            self.ask("a@example.com")          # refused by the email cooldown
+        for i in range(CODES_PER_IP_MINUTE - 1):
+            self.assertEqual(self.ask(f"u{i}@example.com").status_code, 200)
+
+
+class AccountCreatedOnVerifyTests(TestCase):
+    @patch("authentication.views.email_users")
+    def test_account_is_made_when_the_code_is_right(self, mock_task):
+        self.client.post(reverse("request_otp"), data=json.dumps({"email": "fresh@example.com"}),
+                         content_type="application/json")
+        code = EmailOTP.objects.get(email="fresh@example.com").code
+        self.client.post(reverse("verify_otp"), data=json.dumps({"email": "fresh@example.com", "code": _wrong(code)}),
+                         content_type="application/json")
+        self.assertFalse(User.objects.filter(email="fresh@example.com").exists())
+        response = self.client.post(reverse("verify_otp"), data=json.dumps({"email": "fresh@example.com", "code": code}),
+                                    content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(User.objects.filter(email="fresh@example.com").exists())
+        self.assertTrue(Notification.objects.filter(user__email="fresh@example.com", type="welcome").exists())
+
+    def test_existing_account_with_capitals_is_found_not_duplicated(self):
+        user = User.objects.create_user(email="Mixed@Example.com")
+        otp = EmailOTP.generate_for_email("mixed@example.com")
+        response = self.client.post(reverse("verify_otp"), data=json.dumps({"email": "MIXED@example.com", "code": otp.code}),
+                                    content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.filter(email__iexact="mixed@example.com").count(), 1)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
 
 
 # ── verify_otp ────────────────────────────────────────────────────────────────
@@ -284,6 +416,58 @@ class VerifyOTPViewTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
+
+
+@override_settings(RATE_LIMITS=True)
+class SignInThrottleTests(TestCase):
+    """Wrong codes are limited per code (5 tries) and per IP address (20 per 15 minutes)."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(email="guess@example.com")
+
+    def tearDown(self):
+        cache.clear()   # the counter would otherwise block later tests from the same "IP"
+
+    def verify(self, code, email="guess@example.com", **extra):
+        return self.client.post(reverse("verify_otp"), data=json.dumps({"email": email, "code": code}),
+                                content_type="application/json", **extra)
+
+    def test_burnt_code_says_request_a_new_one(self):
+        otp = EmailOTP.generate_for_user(self.user)
+        for _ in range(EmailOTP.MAX_ATTEMPTS):
+            response = self.verify(_wrong(otp.code))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("request a new one", response.json()["error"])
+        self.assertEqual(self.verify(otp.code).status_code, 400)
+
+    def test_ip_is_blocked_after_twenty_wrong_codes(self):
+        for _ in range(SIGNIN_FAILS_PER_IP):
+            self.verify("000000", email="nobody@example.com")
+        otp = EmailOTP.generate_for_user(self.user)
+        response = self.verify(otp.code)
+        self.assertEqual(response.status_code, 429)
+        # The block doesn't spend the code: after the wait it still works
+        otp.refresh_from_db()
+        self.assertEqual(otp.attempts, 0)
+
+    def test_other_ips_are_not_blocked(self):
+        for _ in range(SIGNIN_FAILS_PER_IP):
+            self.verify("000000", email="nobody@example.com", HTTP_X_FORWARDED_FOR="203.0.113.9")
+        otp = EmailOTP.generate_for_user(self.user)
+        self.assertEqual(self.verify(otp.code, HTTP_X_FORWARDED_FOR="198.51.100.4").status_code, 200)
+
+    def test_forwarded_for_uses_the_address_nginx_added(self):
+        # A client can put anything in front; nginx appends the real address last
+        for i in range(SIGNIN_FAILS_PER_IP):
+            self.verify("000000", email="nobody@example.com", HTTP_X_FORWARDED_FOR=f"10.0.0.{i}, 203.0.113.9")
+        self.assertEqual(self.verify("000000", HTTP_X_FORWARDED_FOR="1.2.3.4, 203.0.113.9").status_code, 429)
+
+    def test_successful_sign_in_is_not_counted(self):
+        for _ in range(SIGNIN_FAILS_PER_IP + 1):
+            otp = EmailOTP.generate_for_user(self.user)
+            self.assertEqual(self.verify(otp.code).status_code, 200)
+            self.client.logout()
 
 
 # ── logout ────────────────────────────────────────────────────────────────────
@@ -907,7 +1091,8 @@ class PrivacySettingsViewTests(AccountTestMixin, TestCase):
         self.assertEqual(self.Chat.objects.filter(user=self.user).count(), 1)
 
     def test_revoke_single_link(self):
-        a = self._make_chat("A", 1); b = self._make_chat("B", 1)
+        a = self._make_chat("A", 1)
+        b = self._make_chat("B", 1)
         self.Chat.objects.update(is_public=True)
         response = self._post("revoke_shared_links", {"chat_id": str(a.id)})
         self.assertEqual(response.json()["revoked"], 1)

@@ -27,7 +27,7 @@ class AiRecipeAppConfig(AppConfig):
         )
 
         # ── Rotating file sink ────────────────────────────────────────────────
-        # Use /tmp on read-only filesystems (e.g. Vercel), project logs/ locally
+        # Project logs/ normally; /tmp/logs if the project folder is read-only
         for candidate in (Path(settings.BASE_DIR) / "logs", Path("/tmp/logs")):
             try:
                 candidate.mkdir(exist_ok=True)

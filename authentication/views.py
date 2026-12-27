@@ -4,6 +4,7 @@ import secrets
 import time
 from urllib.parse import urlencode
 import httpx
+from loguru import logger
 import jwt
 from django.core.files.base import ContentFile
 from django.core.validators import validate_email
@@ -25,6 +26,7 @@ from context_processors import VALID_LANGUAGES
 from integrations.models import UserIntegrations
 from integrations.views import calendar_urls
 from .models import EmailOTP, Notification
+from .throttle import record_signin_failure, signin_blocked, take_send_slot
 from .utils import email_users
 from .diet import ALLERGENS, ALLERGY_OPTIONS, DIETARY_OPTIONS, DIETS, clean_avoid_list
 
@@ -204,20 +206,39 @@ def request_otp(request):
     except json.JSONDecodeError:
         return JsonResponse({"error": "Invalid request"}, status=400)
 
-    email = data.get("email", "").strip().lower()
-    if not email or "@" not in email:
+    email = EmailOTP.normalise(data.get("email", ""))
+    try:
+        validate_email(email)
+    except ValidationError:
         return JsonResponse({"error": "Please enter a valid email address."}, status=400)
 
-    user, _ = User.objects.get_or_create(email=email)
-    otp = EmailOTP.generate_for_user(user)
+    # One code a minute (and SENDS_PER_HOUR an hour) per address. code_sent tells the form a
+    # code is already on its way, so it can go straight to the code step.
+    wait = EmailOTP.send_wait(email)
+    if wait:
+        return JsonResponse({"error": f"A code was just sent. You can ask for another in {_wait_text(wait)}.",
+                             "retry_after": wait, "code_sent": True}, status=429)
+    wait = take_send_slot(request)
+    if wait:
+        return JsonResponse({"error": f"Too many codes requested. Please try again in {_wait_text(wait)}.",
+                             "retry_after": wait}, status=429)
 
+    # No account is created here: that happens when the code is verified (EmailOTPBackend)
+    otp = EmailOTP.generate_for_email(email)
     try:
-       email_users.enqueue(email=email, otp=otp.code)
-    except Exception as e:
-        print(e)
+        email_users.enqueue(email=email, otp=otp.code)
+    except Exception:
+        logger.exception("request_otp | sending the code failed")
         return JsonResponse({"error": "Failed to send email. Please try again."}, status=500)
 
-    return JsonResponse({"ok": True})
+    return JsonResponse({"ok": True, "retry_after": EmailOTP.SEND_COOLDOWN})
+
+
+def _wait_text(seconds):
+    if seconds < 60:
+        return f"{seconds} second{'s' if seconds != 1 else ''}"
+    minutes = -(-seconds // 60)
+    return f"{minutes} minute{'s' if minutes != 1 else ''}"
 
 
 @csrf_protect
@@ -234,9 +255,15 @@ def verify_otp(request):
     if not email or not code:
         return JsonResponse({"error": "Email and code are required."}, status=400)
 
+    if signin_blocked(request):
+        return JsonResponse({"error": "Too many wrong codes. Please wait 15 minutes and try again."}, status=429)
+
     user = authenticate(request, email=email, otp=code)
     if user is None:
-        return JsonResponse({"error": "Invalid or expired code. Please try again."}, status=400)
+        record_signin_failure(request)
+        if not EmailOTP.current_for(email):
+            return JsonResponse({"error": "This code has expired or had too many wrong tries. Please request a new one."}, status=400)
+        return JsonResponse({"error": "Invalid code. Please try again."}, status=400)
 
     is_new = user.last_login is None
     login(request, user)

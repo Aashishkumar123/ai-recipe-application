@@ -20,6 +20,18 @@ from billing.plans import effective_plan, limit_reached, record_recipe
 from .prompt import INSTRUCTION_STEPS_PROMPT
 from integrations.models import UserIntegrations
 from integrations.tasks import deliver_recipe_webhook
+from authentication.throttle import ip_count, ip_count_add
+
+# Longest chat message accepted (the box stops at this too). Long enough for a pasted recipe
+# link or a big pantry, short enough that one request can't cost much.
+MAX_MESSAGE_CHARS = 2000
+# Step tips: the step text and the recipe title the browser sends with it
+MAX_STEP_CHARS = 1000
+MAX_RECIPE_TITLE_CHARS = 200
+# A saved bot reply (rendered HTML), and how much of each earlier reply goes back to the
+# model as history
+MAX_SAVED_REPLY_CHARS = 400_000
+MAX_HISTORY_CHARS = 8000
 
 logger.debug("Importing ai_recipe_app.views")
 
@@ -70,6 +82,7 @@ def chat(request, chat_id=None):
         "kitchen": _welcome_kitchen(request.user) if not chat_obj else None,
         "welcome_name": (request.user.name or "").split(" ")[0] if request.user.is_authenticated else "",
         "welcome_ideas": WELCOME_IDEAS,
+        "max_message_chars": MAX_MESSAGE_CHARS,
     })
 
 
@@ -134,10 +147,13 @@ def public_chat(request, chat_id):
 # ── Signed-out visitors: a taste, then sign in ──
 
 def anon_messages_left(request) -> int | None:
-    """Free messages a signed-out visitor has left this session; None when signed in."""
+    """Free messages a signed-out visitor has left; None when signed in. Counted per browser
+    session and per IP address per day, so clearing cookies doesn't start over."""
     if request.user.is_authenticated:
         return None
-    return max(0, settings.ANON_FREE_MESSAGES - request.session.get("anon_messages", 0))
+    by_session = settings.ANON_FREE_MESSAGES - request.session.get("anon_messages", 0)
+    by_ip = settings.ANON_FREE_MESSAGES_PER_IP - ip_count(request, "anon-messages")
+    return max(0, min(by_session, by_ip))
 
 
 def anon_signin_required(request) -> JsonResponse | None:
@@ -152,6 +168,7 @@ def anon_signin_required(request) -> JsonResponse | None:
 def record_anon_message(request) -> None:
     if not request.user.is_authenticated:
         request.session["anon_messages"] = request.session.get("anon_messages", 0) + 1
+        ip_count_add(request, "anon-messages")
 
 
 @csrf_protect
@@ -169,6 +186,8 @@ def chat_message(request):
     if not dish_name:
         logger.warning("chat_message | empty message from user={}", request.user)
         return JsonResponse({"error": "Message cannot be empty"}, status=400)
+    if len(dish_name) > MAX_MESSAGE_CHARS:
+        return JsonResponse({"error": f"Messages can be up to {MAX_MESSAGE_CHARS:,} characters."}, status=400)
 
     signin = anon_signin_required(request)
     if signin:
@@ -220,9 +239,10 @@ def chat_message(request):
             past = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")[:10]
             for msg in past:
                 if msg.sender == "user":
-                    lc_history.append(HumanMessage(content=msg.content))
+                    lc_history.append(HumanMessage(content=msg.content[:MAX_HISTORY_CHARS]))
                 else:
-                    lc_history.append(AIMessage(content=msg.raw_content or html_to_text(msg.content)))
+                    text = msg.raw_content or html_to_text(msg.content)
+                    lc_history.append(AIMessage(content=text[:MAX_HISTORY_CHARS]))
             logger.debug("History loaded | chat_id={} turns={}", chat_obj.id, len(lc_history))
 
         ChatMessage.objects.create(chat=chat_obj, sender="user", content=dish_name)
@@ -420,6 +440,9 @@ def save_bot_message(request):
     if not chat_id or not html:
         logger.warning("save_bot_message | missing fields user={}", request.user)
         return JsonResponse({"error": "chat_id and content are required"}, status=400)
+    if len(html) > MAX_SAVED_REPLY_CHARS or len(markdown) > MAX_SAVED_REPLY_CHARS:
+        logger.warning("save_bot_message | reply too large ({} chars) user={}", len(html), request.user)
+        return JsonResponse({"error": "Reply too large to save"}, status=413)
 
     if not request.user.is_authenticated:
         logger.warning("save_bot_message | unauthenticated request for chat_id={}", chat_id)
@@ -645,6 +668,8 @@ def step_detail(request):
     step   = data.get("step", "").strip()
     if not step:
         return JsonResponse({"error": "Missing step"}, status=400)
+    if len(step) > MAX_STEP_CHARS or len(recipe) > MAX_RECIPE_TITLE_CHARS:
+        return JsonResponse({"error": "Step too long"}, status=400)
 
     from .models import StepDetail
 
@@ -654,6 +679,13 @@ def step_detail(request):
     if cached:
         logger.debug("step_detail cache hit | key={}", cache_key[:8])
         return JsonResponse({"detail": cached.detail, "cached": True})
+
+    # Saved tips are free to show; a new one costs an AI call, so signed-out visitors get
+    # ANON_STEP_TIPS_PER_IP a day
+    if not request.user.is_authenticated:
+        if ip_count(request, "anon-step-tips") >= settings.ANON_STEP_TIPS_PER_IP:
+            return JsonResponse({"error": "Sign in to see more step tips — it's free.", "signin": True}, status=401)
+        ip_count_add(request, "anon-step-tips")
 
     from langchain_core.messages import HumanMessage
     from .chat import llm, _parser
