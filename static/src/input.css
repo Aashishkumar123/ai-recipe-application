@@ -1863,6 +1863,44 @@ select.settings-input::-ms-expand { display: none; }
     justify-content: center;
 }
 
+/* ── Sidebar light mode ──
+   The sidebar markup and its CSS are written with dark zinc classes. In light mode the zinc
+   scale (and white, used for hover text) is flipped inside #sidebar, so every bg-zinc-950 /
+   text-zinc-400 / hover:text-white turns into its light-theme opposite with no markup change.
+   Text sitting on a coloured fill is pinned back to white below. */
+[data-theme="light"] #sidebar {
+    --color-zinc-950: #fafafa;
+    --color-zinc-900: #f4f4f5;
+    --color-zinc-800: #e9e9ec;
+    --color-zinc-700: #d4d4d8;
+    --color-zinc-600: #8b8b94;
+    --color-zinc-500: #71717a;
+    --color-zinc-400: #52525b;
+    --color-zinc-300: #3f3f46;
+    --color-zinc-200: #27272a;
+    --color-zinc-100: #18181b;
+    --color-white: #18181b;
+}
+[data-theme="light"] #sidebar .bg-gradient-to-br.text-white,
+[data-theme="light"] #sidebar .sl-item.is-checked .sl-check,
+[data-theme="light"] #sidebar .pantry-cook-btn:not(.is-disabled) { color: #fff; }
+[data-theme="light"] #sidebar .sidebar-tab.active { background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+[data-theme="light"] #sidebar .sl-offline,
+[data-theme="light"] #sidebar .pantry-soon-btn,
+[data-theme="light"] #sidebar .pantry-expiry.is-soon,
+[data-theme="light"] #sidebar .sl-group-title.pantry-soon-title { color: #b45309; }
+[data-theme="light"] #sidebar .pantry-qty:not(.is-none) { color: #15803d; }
+[data-theme="light"] #sidebar .pantry-expiry.is-urgent,
+[data-theme="light"] #sidebar .pantry-clear,
+[data-theme="light"] #sidebar .sl-menu .sl-danger { color: #dc2626; }
+[data-theme="light"] #sidebar .pantry-expiry-input { color-scheme: light; }
+[data-theme="light"] #sidebar .sl-household { background: #fff; border-color: #e4e4e7; color: #3f3f46; }
+[data-theme="light"] #sidebar .sl-household:hover { background: #f4f4f5; border-color: #d4d4d8; color: #18181b; }
+[data-theme="light"] #sidebar .sl-household.is-paused { color: #b45309; }
+[data-theme="light"] #sidebar .sl-household-invite { background: transparent; color: #71717a; }
+[data-theme="light"] #sidebar .sl-face { box-shadow: 0 0 0 1.5px #fff; }
+[data-theme="light"] #sidebar .sl-by { background: #e4e4e7; color: #3f3f46; }
+
 /* Collapsed-rail tooltip (sidebar.js) */
 .rail-tip {
     position: fixed;
@@ -1884,6 +1922,32 @@ select.settings-input::-ms-expand { display: none; }
 .rail-tip.visible { opacity: 1; transform: translate(0, -50%); }
 @media (hover: none) { .rail-tip { display: none; } }
 
+/* Collapsible "Pinned" heading in the chat history (sidebar.js) */
+.pinned-toggle {
+    @apply w-full flex items-center gap-1.5 px-2 pb-1 pt-1 rounded text-zinc-600 text-[10px] font-semibold uppercase tracking-widest
+           hover:text-zinc-400 transition-colors;
+}
+.pinned-chevron { margin-left: auto; transition: transform 0.15s; }
+#sidebar-section-pinned.is-collapsed .pinned-chevron { transform: rotate(-90deg); }
+#sidebar-section-pinned.is-collapsed #sidebar-list-pinned { display: none; }
+#sidebar-history.is-searching #sidebar-section-pinned.is-collapsed #sidebar-list-pinned { display: block; }
+@media (prefers-reduced-motion: reduce) { .pinned-chevron { transition: none; } }
+
+/* Long chat titles scroll right to left while hovered (sidebar.js sets the distance) */
+.chat-item > a.is-scrolling { text-overflow: clip; }
+.chat-item > a.is-scrolling .chat-title-text {
+    display: inline-block;
+    animation: chat-title-scroll var(--title-scroll-time, 3s) ease-in-out infinite alternate;
+}
+@keyframes chat-title-scroll {
+    0%        { transform: translateX(0); }
+    85%, 100% { transform: translateX(var(--title-scroll, 0)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chat-item > a.is-scrolling { text-overflow: ellipsis; }
+    .chat-item > a.is-scrolling .chat-title-text { animation: none; }
+}
+
 /* ── Sidebar Chats / Lists tabs ── */
 .sidebar-tabs {
     @apply flex p-0.5 bg-zinc-900 border border-zinc-800 rounded-lg;
@@ -1895,7 +1959,7 @@ select.settings-input::-ms-expand { display: none; }
     @apply bg-zinc-800 text-zinc-100 shadow-sm;
 }
 
-/* ── Shopping lists (sidebar is always dark) ── */
+/* ── Shopping lists (sidebar; written dark-first, light mode below in "Sidebar light mode") ── */
 .sl-toolbar { @apply px-1 pb-2; }
 .sl-new-btn {
     @apply w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-zinc-300 rounded-lg
@@ -2686,7 +2750,7 @@ button.hh-seat-circle:hover, button.hh-seat-circle:focus-visible {
 [data-theme="dark"] .hh-error { border-color: rgb(239 68 68 / 0.3); background: rgb(239 68 68 / 0.1); color: #fecaca; }
 @media (prefers-reduced-motion: reduce) { .hh-status-dot, .hh-panel.is-flash { animation: none !important; } }
 
-/* Sidebar (always dark): household strip, shared-list marks */
+/* Sidebar: household strip, shared-list marks (dark-first, see "Sidebar light mode") */
 .sl-household {
     display: flex; align-items: center; gap: 0.5rem; margin: 0 0.25rem 0.5rem; padding: 0.4rem 0.55rem;
     border-radius: 0.5rem; background: rgb(39 39 42 / 0.6); border: 1px solid #27272a;

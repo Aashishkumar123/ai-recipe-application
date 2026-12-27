@@ -9,6 +9,7 @@ function filterSidebarChats(q) {
     const history = document.getElementById("sidebar-history");
     if (!history) return;
 
+    history.classList.toggle("is-searching", !!q);   // a collapsed Pinned list still shows matches
     const allItems = history.querySelectorAll(".chat-item");
     let visibleCount = 0;
 
@@ -241,6 +242,59 @@ async function saveFont(font) {
     }
 }
 
+// --- Collapsible "Pinned" section (open/closed is remembered in this browser) ---
+const PINNED_COLLAPSED_KEY = "sidebar-pinned-collapsed";
+
+function pinnedCollapsed() {
+    try { return localStorage.getItem(PINNED_COLLAPSED_KEY) === "1"; } catch { return false; }
+}
+
+function setPinnedCollapsed(collapsed) {
+    const section = document.getElementById("sidebar-section-pinned");
+    if (!section) return;
+    section.classList.toggle("is-collapsed", collapsed);
+    section.querySelector(".pinned-toggle")?.setAttribute("aria-expanded", String(!collapsed));
+}
+
+document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".pinned-toggle")) return;
+    const collapsed = !document.getElementById("sidebar-section-pinned")?.classList.contains("is-collapsed");
+    setPinnedCollapsed(collapsed);
+    try { localStorage.setItem(PINNED_COLLAPSED_KEY, collapsed ? "1" : "0"); } catch { /* private mode */ }
+});
+setPinnedCollapsed(pinnedCollapsed());
+
+// --- Long chat titles scroll right to left on hover / focus ---
+function startTitleScroll(link) {
+    if (link.scrollWidth - link.clientWidth <= 1) return;   // fits: nothing to do
+    let text = link.querySelector(".chat-title-text");
+    if (!text) {
+        text = document.createElement("span");
+        text.className = "chat-title-text";
+        text.textContent = link.textContent.trim();
+        link.replaceChildren(text);
+    }
+    const dist = link.scrollWidth - link.clientWidth + 8;
+    link.style.setProperty("--title-scroll", `-${dist}px`);
+    link.style.setProperty("--title-scroll-time", `${Math.max(2, dist / 35).toFixed(1)}s`);
+    link.classList.add("is-scrolling");
+}
+
+function stopTitleScroll(link) {
+    link.classList.remove("is-scrolling");
+}
+
+["mouseover", "focusin"].forEach((type) => document.addEventListener(type, (e) => {
+    const link = e.target.closest?.("#sidebar-history .chat-item > a");
+    if (link && !link.classList.contains("is-scrolling")) startTitleScroll(link);
+}));
+["mouseout", "focusout"].forEach((type) => document.addEventListener(type, (e) => {
+    const item = e.target.closest?.("#sidebar-history .chat-item");
+    if (!item || item.contains(e.relatedTarget)) return;   // still inside the row
+    const link = item.querySelector(":scope > a.is-scrolling");
+    if (link) stopTitleScroll(link);
+}));
+
 // --- Chat item 3-dot menu ---
 const chatMenuDropdown = document.getElementById("chat-menu-dropdown");
 let menuChatId    = null;
@@ -283,7 +337,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeChatMenu();
 });
 
-const pinSvg = `<svg class="shrink-0 ml-2.5 text-brand-500/50" width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>`;
+const pinSvg = `<svg class="shrink-0 ml-2.5 text-zinc-600" width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>`;
 
 function showSidebarToast(msg) {
     const toast = document.createElement("div");
@@ -326,16 +380,17 @@ document.getElementById("chat-menu-pin")?.addEventListener("click", async () => 
             pinnedSection = document.createElement("div");
             pinnedSection.id = "sidebar-section-pinned";
             pinnedSection.innerHTML =
-                `<p class="text-brand-500/70 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1 flex items-center gap-1.5">` +
-                `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>Pinned</p>` +
+                `<button type="button" class="pinned-toggle" aria-expanded="true" aria-controls="sidebar-list-pinned">` +
+                `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>Pinned` +
+                `<svg class="pinned-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>` +
                 `<div id="sidebar-list-pinned" class="space-y-0.5"></div>`;
             const history = document.getElementById("sidebar-history");
             history?.insertBefore(pinnedSection, history.firstChild);
+            setPinnedCollapsed(pinnedCollapsed());
         }
 
         // Clone item, add pin indicator, move to pinned list
         const clone = item.cloneNode(true);
-        clone.classList.add("border", "border-brand-500/10");
         // Add small pin icon before the link
         const link = clone.querySelector("a");
         if (link && !clone.querySelector(".pin-dot")) {

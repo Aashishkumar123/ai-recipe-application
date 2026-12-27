@@ -74,14 +74,15 @@
         {% with active_id=request.resolver_match.kwargs.chat_id %}
         {% if chats_pinned %}
         <div id="sidebar-section-pinned">
-            <p class="text-brand-500/70 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1 flex items-center gap-1.5">
+            <button type="button" class="pinned-toggle" aria-expanded="true" aria-controls="sidebar-list-pinned">
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>
                 Pinned
-            </p>
+                <svg class="pinned-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
             <div id="sidebar-list-pinned" class="space-y-0.5">
                 {% for chat in chats_pinned %}
-                <div class="chat-item group mb-1 relative flex items-center rounded-md {% if chat.id == active_id %}bg-zinc-800/60{% endif %} hover:bg-zinc-800/80 transition-colors border border-brand-500/10">
-                    <svg class="shrink-0 ml-2.5 text-brand-500/50" width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>
+                <div class="chat-item group mb-1 relative flex items-center rounded-md {% if chat.id == active_id %}bg-zinc-800/60{% endif %} hover:bg-zinc-800/80 transition-colors">
+                    <svg class="shrink-0 ml-2.5 text-zinc-600" width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>
                     <a href="{% url 'chat-history' chat.id %}"
                        class="flex-1 min-w-0 px-2 py-2 text-xs truncate transition-colors {% if chat.id == active_id %}text-zinc-200{% else %}text-zinc-400 group-hover:text-zinc-200{% endif %}">
                         {{ chat.title }}
