@@ -292,6 +292,13 @@
             btn.classList.toggle("active", active);
             btn.setAttribute("aria-selected", active);
         });
+        // Collapsed rail: light up the open tab's icon, unless this page has its own (My Recipes, Settings)
+        const pageIcon = document.querySelector(".rail-btn.is-active:not([data-rail-tab])");
+        document.querySelectorAll(".rail-btn[data-rail-tab]").forEach((btn) => {
+            const active = !pageIcon && btn.dataset.railTab === tab;
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", String(active));
+        });
         const isLists = tab === "lists";
         const isPantry = tab === "pantry";
         panel.classList.toggle("hidden", !isLists);
@@ -1072,7 +1079,7 @@
     // Restore the last-used tab
     let savedTab = "chats";
     try { savedTab = localStorage.getItem(TAB_KEY) || "chats"; } catch { /* storage unavailable */ }
-    if (savedTab === "lists" || savedTab === "pantry") showTab(savedTab);
+    showTab(savedTab === "lists" || savedTab === "pantry" ? savedTab : "chats");
 
     // Send anything queued while offline (e.g. the app was closed before the connection came back)
     flushQueue();

@@ -1913,6 +1913,10 @@ select.settings-input::-ms-expand { display: none; }
 [data-theme="light"] #chat-menu-dropdown > #chat-menu-delete { color: #dc2626; }
 [data-theme="light"] #chat-menu-dropdown > #chat-menu-delete:hover { background: #fef2f2; color: #b91c1c; }
 
+/* Collapsed rail: the icon for the current page / open sidebar tab */
+#sidebar .rail-btn.is-active { background: var(--color-zinc-800); color: var(--color-white); }
+#sidebar .rail-btn.is-active:hover { background: var(--color-zinc-700); }
+
 /* Collapsed-rail tooltip (sidebar.js) */
 .rail-tip {
     position: fixed;
