@@ -1,4 +1,7 @@
 """Pages and actions for household sharing (/household/). The rules live in shopping/household.py."""
+from datetime import timedelta
+
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -17,27 +20,51 @@ def _join_url(request, household) -> str:
     return request.build_absolute_uri(f"/household/join/{household.invite_code}/")
 
 
+def _picture(user) -> str:
+    """Their uploaded photo, or "" for the stock avatar (seats show coloured initials instead)."""
+    picture = user.profile_picture
+    return picture.url if picture and "default.png" not in str(picture) else ""
+
+
+def _seats(household, viewer) -> list[dict]:
+    """Everyone in joining order (seat colour = position), then the empty seats up to MAX_MEMBERS."""
+    seats = [{"user_id": m.user_id, "name": m.user.name or hh.first_name(m.user), "short": hh.first_name(m.user),
+              "initial": hh.first_name(m.user)[:1].upper(), "picture": _picture(m.user),
+              "is_owner": m.user_id == household.owner_id, "me": m.user_id == viewer.pk,
+              "joined_at": m.joined_at, "colour": i % hh.MAX_MEMBERS}
+             for i, m in enumerate(household.members.select_related("user"))]
+    return seats + [{"empty": True, "colour": i} for i in range(len(seats), hh.MAX_MEMBERS)]
+
+
 @login_required
 @require_GET
 def household_page(request):
     household = hh.household_of(request.user)
     context = {"household": household, "can_create": can(request.user, "household"), "max_members": hh.MAX_MEMBERS}
     if household:
-        members = list(household.members.select_related("user"))
+        seats = _seats(household, request.user)
+        members = [s for s in seats if not s.get("empty")]
+        shared_lists = list(household.lists.order_by("-updated_at").values_list("name", flat=True))
+        pantry = household.pantry_items.all()
         context.update({
             "summary": hh.summary(request.user, household),
-            "members": [{"id": m.user_id, "name": m.user.name or hh.first_name(m.user), "initial": hh.first_name(m.user)[:1].upper(),
-                         "picture": m.user.profile_picture.url if m.user.profile_picture else "",
-                         "is_owner": m.user_id == household.owner_id, "me": m.user_id == request.user.pk,
-                         "joined_at": m.joined_at} for m in members],
+            "seats": seats,
+            "members": members,
             "is_owner": household.owner_id == request.user.pk,
             "join_link": _join_url(request, household),
             "full": len(members) >= hh.MAX_MEMBERS,
-            "shared_lists": household.lists.count(),
-            "pantry_count": household.pantry_items.count(),
+            "seats_left": hh.MAX_MEMBERS - len(members),
+            "shared_lists": shared_lists[:3],
+            "shared_lists_count": len(shared_lists),
+            "pantry_count": pantry.count(),
+            "pantry_soon": pantry.filter(expires_on__lte=timezone.localdate() + timedelta(days=2)).count(),
+            "next_owner": members[1]["short"] if len(members) > 1 and members[0]["is_owner"] else "",
         })
     else:
+        me = {"initial": hh.first_name(request.user)[:1].upper(), "picture": _picture(request.user), "colour": 0,
+              "short": "You", "me": True}
         context["default_name"] = hh.default_name(request.user)
+        context["seats"] = [me] + [{"empty": True, "colour": i} for i in range(1, hh.MAX_MEMBERS)]
     return render(request, "household.html", context)
 
 
@@ -50,7 +77,14 @@ def join_page(request, code):
     if not request.user.is_authenticated:
         request.session[SESSION_KEY] = household.invite_code   # survives signing in (the banner points back here)
     current = hh.household_of(request.user)
+    seats = _seats(household, request.user) if request.user.is_authenticated else _seats(household, household.owner)
+    for seat in seats:
+        seat["me"] = False
+    first_empty = next((s for s in seats if s.get("empty")), None)
+    if first_empty:
+        first_empty["yours"] = True
     return render(request, "household_join.html", {
+        "seats": seats,
         "invite": household,
         "owner_name": hh.first_name(household.owner),
         "member_count": household.members.count(),

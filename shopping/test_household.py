@@ -239,10 +239,10 @@ class JoinFlowTests(HouseholdTestCase):
 
     def test_pages_render(self):
         self.household(self.bob)
-        self.assertContains(self.client_for(self.ann).get(reverse("household")), "Invite link")
+        self.assertContains(self.client_for(self.ann).get(reverse("household")), 'id="invite-link"')
         bob_page = self.client_for(self.bob).get(reverse("household"))
         self.assertContains(bob_page, "Leave household")
-        self.assertNotContains(bob_page, "Invite link")
+        self.assertNotContains(bob_page, 'id="invite-link"')
         self.assertContains(self.client_for(self.cat).get(reverse("household")), "Start household")
 
 

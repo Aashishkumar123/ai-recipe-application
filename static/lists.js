@@ -203,7 +203,7 @@
             return invite && householdKnown && lists.length
                 ? `<a href="/household/" class="sl-household sl-household-invite">🏠 <span class="sl-household-name">Share lists with your household</span></a>` : "";
         }
-        const faces = household.members.slice(0, 4).map((m) => `<span class="sl-face" title="${esc(m.name)}">${esc(m.initial)}</span>`).join("");
+        const faces = household.members.slice(0, 4).map((m, i) => `<span class="sl-face seat-c${i % 6}" title="${esc(m.name)}">${esc(m.initial)}</span>`).join("");
         const title = household.paused ? "Sharing is paused — open the household page for details" : "Live: changes show up for everyone in a few seconds";
         return `<a href="/household/" class="sl-household${household.paused ? " is-paused" : ""}" title="${title}">
             <span class="sl-live" aria-hidden="true"></span>
