@@ -1,245 +1,377 @@
------------------------- Testing --------------------------
-
-We have three modes - recipe mode, pantry mode, meal plan mode. 
-So i just want to test each of the feature of our recipe chef app, so could provide me few examples that can try to test our application"""
-
-
-Here are test examples for each mode, covering the main features:                                                     
-                                                
-  ---                                                                                                                   
-  Recipe Mode                                                                                                           
-                                                                                                                        
-  These are typed directly into the chat input:                                                                         
-                                                                                                                        
-  ┌───────────────────────────────────┬──────────────────────────────┐
-  │           What to test            │        Example prompt        │                                                  
-  ├───────────────────────────────────┼──────────────────────────────┤                                                
-  │ Basic recipe                      │ Chicken tikka masala         │
-  ├───────────────────────────────────┼──────────────────────────────┤
-  │ Cuisine-only request              │ Something Korean             │                                                  
-  ├───────────────────────────────────┼──────────────────────────────┤                                                  
-  │ Craving / vague                   │ I need comfort food          │                                                  
-  ├───────────────────────────────────┼──────────────────────────────┤                                                  
-  │ Quick weeknight                   │ A quick 20-minute pasta      │                                                
-  ├───────────────────────────────────┼──────────────────────────────┤                                                  
-  │ Ambiguous dish (AI picks version) │ Curry                        │
-  ├───────────────────────────────────┼──────────────────────────────┤                                                  
-  │ Follow-up (after a recipe)        │ Can I make it without cream? │                                                
-  ├───────────────────────────────────┼──────────────────────────────┤                                                  
-  │ Scaling                           │ Scale it up to 6 servings    │                                                
-  ├───────────────────────────────────┼──────────────────────────────┤                                                  
-  │ Off-topic (should deflect)        │ Fix my code                  │                                                
-  └───────────────────────────────────┴──────────────────────────────┘                                                  
-   
-  ---                                                                                                                   
-  Pantry Mode     
-             
-  Click Pantry mode button first — it prefixes your input with 🧺 I have: — then type:
-                                                                                                                        
-  ┌─────────────────────────────┬────────────────────────────────────────┐
-  │        What to test         │             Example input              │                                              
-  ├─────────────────────────────┼────────────────────────────────────────┤
-  │ Good match with few missing │ eggs, butter, flour, sugar             │
-  ├─────────────────────────────┼────────────────────────────────────────┤
-  │ Protein + veggies           │ chicken breast, garlic, lemon, spinach │                                              
-  ├─────────────────────────────┼────────────────────────────────────────┤                                              
-  │ Minimal ingredients         │ rice, soy sauce, egg                   │                                              
-  ├─────────────────────────────┼────────────────────────────────────────┤                                              
-  │ Bare list (no "I have")     │ tomatoes, basil, mozzarella            │
-  └─────────────────────────────┴────────────────────────────────────────┘                                              
-                  
-  ---                                                                                                                   
-  Meal Plan Mode  
-                
-  Click Plan my week button first — it prefixes with 🗓️  Meal plan: — then type:
-                                                                                                                        
-  ┌─────────────────────────┬────────────────────────────┐
-  │      What to test       │       Example input        │                                                              
-  ├─────────────────────────┼────────────────────────────┤                                                              
-  │ Full 7-day plan         │ for the week               │
-  ├─────────────────────────┼────────────────────────────┤                                                              
-  │ Specific number of days │ 5 days                     │
-  ├─────────────────────────┼────────────────────────────┤                                                              
-  │ Diet-specific plan      │ vegetarian week            │
-  ├─────────────────────────┼────────────────────────────┤                                                              
-  │ Dinner-only plan        │ just dinners for the week  │
-  ├─────────────────────────┼────────────────────────────┤                                                              
-  │ Budget constraint       │ budget-friendly 7-day plan │
-  └─────────────────────────┴────────────────────────────┘                                                              
-                  
-  ---                                                                                                                   
-  Cross-cutting features to check
-                                 
-  - Language: Go to Settings → General → Language, switch to e.g. Spanish, then ask for Paella — the recipe should come
-  back in Spanish.                                                                                                      
-  - Profile preferences: Settings → Profile → set dietary restriction to "vegan", then ask for a burger — it should give
-   a vegan version without dairy or meat.                                                                               
-  - Chat history: After getting a recipe, refresh the page and reopen that chat from the sidebar — it should render
-  identically.                                                                                                          
-  - Follow-up memory: Ask Spaghetti carbonara, then ask What can I substitute for pancetta? — the AI should know you
-  mean carbonara.             
+================================================================================
+                    RECIPE CHEF — HOW TO TEST EVERY FEATURE
+================================================================================
+A manual test plan that goes with features.txt (same section numbers).
+Each check is:   [ ] What to do  →  what you should see
+Tick the box when it passes. Note anything odd with the page, the device and
+the browser.
 
 
+--------------------------------------------------------------------------------
+0. BEFORE YOU START
+--------------------------------------------------------------------------------
+Run it locally
+    uv sync
+    uv run python manage.py migrate
+    uv run python manage.py runserver          → http://localhost:8000
+    uv run python manage.py createsuperuser    (for the admin and dashboard)
+
+Sign-in codes
+    Locally, emails print in the runserver terminal (console email backend).
+    Copy the 6-digit code from there.
+
+Run the automated tests first (they should all pass)
+    uv run python manage.py test
+    uv run ruff check .
+
+Accounts you'll need
+    A  Your main account (make it Pro: Django admin → Subscriptions → Comp plan)
+    B  A second account (no plan) — use a private/incognito window
+    C  A staff/superuser account (dashboard, admin)
+    Plus a signed-out browser window.
+
+Devices and settings to cover at least once
+    - Desktop (Chrome or Safari), a phone (or DevTools at 390 px and 320 px)
+    - Light, dark and system theme
+    - One run in another language (e.g. Hindi)
+
+Billing
+    Billing is off until STRIPE_SECRET_KEY is set; then everyone has every
+    feature. To test plans, set the Stripe test keys in .env and run
+        stripe listen --forward-to localhost:8000/billing/webhook/
+    Test card: 4242 4242 4242 4242, any future date, any CVC.
+
+Handy tools
+    - DevTools → Network → "Offline" for the offline tests
+    - DevTools → Application → Service workers / Manifest for the PWA tests
 
 
-Here's a deep test plan organized by feature area:                                                                    
-                                                                                                                        
-  ---                                                                                                                   
-  Core Chat & Streaming
-                                                                                                                        
-  ┌─────────────────┬──────────────────────────────────────┬─────────────────────────────────────────────┐
-  │      Test       │                Input                 │                  Expected                   │              
-  ├─────────────────┼──────────────────────────────────────┼─────────────────────────────────────────────┤
-  │ Basic stream    │ Spaghetti carbonara                  │ Tokens stream in real-time, not all at once │              
-  ├─────────────────┼──────────────────────────────────────┼─────────────────────────────────────────────┤
-  │ Stop mid-stream │ Beef bourguignon → click Stop button │ Stream stops immediately                    │              
-  ├─────────────────┼──────────────────────────────────────┼─────────────────────────────────────────────┤              
-  │ Empty input     │ Submit with blank field              │ Nothing sent, no error                      │              
-  ├─────────────────┼──────────────────────────────────────┼─────────────────────────────────────────────┤              
-  │ Very long input │ Paste a 500-char paragraph           │ Handles gracefully                          │
-  └─────────────────┴──────────────────────────────────────┴─────────────────────────────────────────────┘              
-                  
-  ---                                                                                                                   
-  Recipe Mode — Edge Cases
-                                                                                                                        
-  ┌─────────────────────────────┬─────────────────────────────────┬────────────────────────────────────────────────┐
-  │            Test             │              Input              │                    Expected                    │    
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤
-  │ Ambiguous dish              │ Curry                           │ AI picks a specific version (e.g. Thai green   │
-  │                             │                                 │ curry)                                         │
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤    
-  │ Vague craving               │ Something warm and spicy        │ Returns a valid recipe, not an error           │    
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤    
-  │ Off-topic                   │ What's the capital of France?   │ Deflects: "I can only help with recipes"       │    
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤
-  │ Near off-topic              │ What should I eat after a       │ Returns a high-protein recipe                  │    
-  │                             │ workout?                        │                                                │
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤    
-  │ Dish with no Wikipedia      │ Grandma's potato soup           │ Renders without crashing (no wiki image)       │
-  │ article                     │                                 │                                                │    
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤
-  │ Country badge check         │ Pad Thai                        │ Badge shows Thailand 🇹🇭                        │
-  ├─────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────────┤    
-  │ Country badge check         │ Tiramisu                        │ Badge shows Italy 🇮🇹                           │
-  └─────────────────────────────┴─────────────────────────────────┴────────────────────────────────────────────────┘    
-                  
-  ---                                                                                                                   
-  Follow-up Conversation Memory
-                               
-  Ask these in sequence in the same chat:
-                                                                                                                        
-  1. Chicken tikka masala
-  2. Can I make it dairy-free? — should know you mean tikka masala                                                      
-  3. Scale it up to 8 servings — should scale the dairy-free version                                                    
-  4. How long can I store it in the fridge? — still in context                                                          
-                                                                                                                        
-  ---                                                                                                                   
-  Pantry Mode                                                                                                           
-                  
-  Click Pantry mode, then type:
-                                                                                                                        
-  ┌────────────────────────┬───────────────────────────────────────────┬───────────────────────────────────────────┐
-  │          Test          │                   Input                   │                 Expected                  │    
-  ├────────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┤
-  │ Full match             │ pasta, eggs, parmesan, bacon, black       │ Carbonara with all ✓ checked              │
-  │                        │ pepper                                    │                                           │
-  ├────────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┤    
-  │ Partial match          │ chicken, soy sauce, ginger                │ Recipe with missing items in "You'll      │    
-  │                        │                                           │ need"                                     │    
-  ├────────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┤    
-  │ Only 2 items           │ rice, egg                                 │ Still picks a valid recipe                │
-  ├────────────────────────┼───────────────────────────────────────────┼───────────────────────────────────────────┤    
-  │ Non-food items mixed   │ eggs, flour, my phone                     │ Ignores "my phone", makes a recipe        │
-  │ in                     │                                           │                                           │    
-  └────────────────────────┴───────────────────────────────────────────┴───────────────────────────────────────────┘
+--------------------------------------------------------------------------------
+1. RECIPE CHAT
+--------------------------------------------------------------------------------
+1.1 Prompts to try (type them in the chat)
 
-  ---
-  Meal Plan Mode
-                
-  Click Plan my week, then type:
-                                                                                                                        
-  ┌───────────────────────────────┬───────────────────────────────────────────────┬─────────────────────────────────┐
-  │             Test              │                     Input                     │            Expected             │   
-  ├───────────────────────────────┼───────────────────────────────────────────────┼─────────────────────────────────┤
-  │ Default week                  │ for the week                                  │ 7-day table, 3 meals/day        │
-  ├───────────────────────────────┼───────────────────────────────────────────────┼─────────────────────────────────┤
-  │ Custom days                   │ 3 days                                        │ Only 3 rows                     │   
-  ├───────────────────────────────┼───────────────────────────────────────────────┼─────────────────────────────────┤   
-  │ Dinner only                   │ just dinners for 5 days                       │ Only Dinner column              │   
-  ├───────────────────────────────┼───────────────────────────────────────────────┼─────────────────────────────────┤   
-  │ Diet-specific                 │ vegan week                                    │ No meat, dairy, or eggs         │
-  │                               │                                               │ anywhere                        │   
-  ├───────────────────────────────┼───────────────────────────────────────────────┼─────────────────────────────────┤
-  │ After meal plan, ask          │ Can you give me the recipe for Monday's       │ Returns full recipe for that    │   
-  │ follow-up                     │ dinner?                                       │ dish                            │
-  └───────────────────────────────┴───────────────────────────────────────────────┴─────────────────────────────────┘   
-                  
-  ---
-  User Profile Influence
+    What it tests                     Prompt
+    -------------------------------   ------------------------------------------
+    Basic recipe                      Chicken tikka masala
+    Cuisine only                      Something Korean
+    Craving / vague                   I need comfort food
+    Time limit                        A quick 20-minute pasta
+    Ambiguous dish                    Curry
+    Follow-up (after a recipe)        Can I make it without cream?
+    Follow-up scaling                 Scale it up to 6 servings
+    Several options                   Give me 3 options for a vegan lunch
+    Dessert                           Tiramisu
+    Other language                    (switch language to Hindi) Paneer butter masala
+    Off-topic (should decline)        Fix my Python code
 
-  Go to Settings → Profile and configure, then test:
+1.2 The recipe card
+    [ ] Send "Chicken tikka masala" → the reply streams in word by word and
+        becomes a card; the stop button works while it streams
+    [ ] Card shows a photo, country badge, prep / cook time, difficulty, servings
+    [ ] Change servings with the scaler → every ingredient amount updates
+    [ ] Switch metric ↔ imperial → units convert; reload → the choice is kept
+    [ ] Tap a step → a detailed explanation with tips opens
+    [ ] Nutrition panel shows calories, protein, carbs, fat (+ fibre, sugar,
+        sodium) with % DV
+    [ ] "Per serving / Whole recipe" switch → numbers multiply by the servings
+    [ ] Hover (or tap on a phone) each part of the "Calories from" bar →
+        tooltip with grams, kcal and %; that part is highlighted, others fade
+    [ ] "Watch & Learn" shows 3 YouTube videos that play
+    [ ] Copy → the recipe is on the clipboard as text
+    [ ] Download PDF → a readable PDF of the recipe
+    [ ] "Answered by <model>" appears under the reply
 
-  ┌─────────────────────┬─────────────┬──────────────────────┬─────────────────────────────────────────┐                
-  │       Setting       │    Value    │     Test prompt      │                Expected                 │
-  ├─────────────────────┼─────────────┼──────────────────────┼─────────────────────────────────────────┤                
-  │ Dietary restriction │ vegan       │ Lasagna              │ Uses plant-based alternatives           │
-  ├─────────────────────┼─────────────┼──────────────────────┼─────────────────────────────────────────┤
-  │ Dietary restriction │ gluten-free │ Fried chicken        │ Uses gluten-free coating                │                
-  ├─────────────────────┼─────────────┼──────────────────────┼─────────────────────────────────────────┤                
-  │ Cooking skill       │ beginner    │ Beef Wellington      │ Simplified steps, no advanced technique │                
-  ├─────────────────────┼─────────────┼──────────────────────┼─────────────────────────────────────────┤                
-  │ Cooking skill       │ advanced    │ Scrambled eggs       │ Precise temperatures, technique notes   │
-  ├─────────────────────┼─────────────┼──────────────────────┼─────────────────────────────────────────┤                
-  │ Default servings    │ 4           │ Omelette             │ Serves 4 by default                     │
-  ├─────────────────────┼─────────────┼──────────────────────┼─────────────────────────────────────────┤                
-  │ Cuisine preference  │ Japanese    │ Something for dinner │ Leans toward Japanese dish              │ xxxxx
-  └─────────────────────┴─────────────┴──────────────────────┴─────────────────────────────────────────┘                
-                  
-  ---                                                                                                                   
-  Language        
-          
-  Go to Settings → General → Language, switch to each:
-                                                                                                                        
-  ┌────────────────────────┬─────────────┬───────────────────────────────────────────┐
-  │        Language        │ Test prompt │                 Expected                  │                                  
-  ├────────────────────────┼─────────────┼───────────────────────────────────────────┤
-  │ Spanish                │ Paella      │ Full recipe in Spanish including headings │
-  ├────────────────────────┼─────────────┼───────────────────────────────────────────┤
-  │ French                 │ Croissant   │ Full recipe in French                     │                                  
-  ├────────────────────────┼─────────────┼───────────────────────────────────────────┤
-  │ Hindi                  │ Biryani     │ Full recipe in Hindi                      │                                  
-  ├────────────────────────┼─────────────┼───────────────────────────────────────────┤                                  
-  │ Switch back to English │ Pizza       │ Back to English                           │
-  └────────────────────────┴─────────────┴───────────────────────────────────────────┘                                  
-                  
-  ---
-  Chat History & Sidebar
-                        
-  ┌─────────────────────────┬────────────────────────────────────┬────────────────────────────────────────────────┐
-  │          Test           │               Action               │                    Expected                    │     
-  ├─────────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────┤
-  │ Auto-title              │ Send first message → check sidebar │ Chat gets a title (dish name)                  │     
-  ├─────────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────┤
-  │ Reload                  │ Refresh page, click the chat       │ Recipe renders identically (HTML stored)       │     
-  ├─────────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────┤     
-  │ Rename                  │ Click ⋯ → Rename → type new name   │ Sidebar updates immediately                    │     
-  ├─────────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────┤     
-  │ Delete                  │ Click ⋯ → Delete                   │ Chat removed from sidebar and DB               │
-  ├─────────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────┤     
-  │ Multiple chats          │ Create 3+ chats                    │ Today / Yesterday / This Week grouping appears │
-  ├─────────────────────────┼────────────────────────────────────┼────────────────────────────────────────────────┤     
-  │ Load old chat, continue │ Open an old chat, type a follow-up │ AI has context from that chat's history        │
-  └─────────────────────────┴────────────────────────────────────┴────────────────────────────────────────────────┘     
-                  
-  ---                                                                                                                   
-  Notifications & Settings
-                                                                                                                        
-  ┌──────────────────────┬───────────────────────────────────────────────┬───────────────────────────────┐
-  │         Test         │                    Action                     │           Expected            │              
-  ├──────────────────────┼───────────────────────────────────────────────┼───────────────────────────────┤
-  │ Toggle notifications │ Settings → Notifications → flip switches      │ Saves without page reload     │
-  ├──────────────────────┼───────────────────────────────────────────────┼───────────────────────────────┤
-  │ Reload after toggle  │ Refresh settings page                         │ Toggles remain in saved state │              
-  ├──────────────────────┼───────────────────────────────────────────────┼───────────────────────────────┤              
-  │ Theme switch         │ Settings → Appearance → Dark / Light / System │ UI changes immediately        │              
-  └──────────────────────┴───────────────────────────────────────────────┴───────────────────────────────┘    
+1.3 Recipe actions
+    [ ] Save → button turns "Saved"; it appears in My Recipes (section 3)
+    [ ] Add to shopping list → pick a list or "New list" → toast says how many
+        were added; adding again says "already there"
+    [ ] Send to Todoist (after connecting, section 11) → tasks in Todoist
+    [ ] Cook now → Cook Mode opens (section 2)
+    [ ] "✅ Cooked it" with a stocked pantry → a preview of what will be taken
+        out → confirm → pantry amounts go down / items removed
+
+1.4 Modes (➕ in the message box)
+    [ ] Pantry mode → badge "Pantry mode" on its own row above the text;
+        type: eggs, spinach, feta, onion → recipe with "N of M ingredients
+        matched" and what's missing
+    [ ] Pantry mode with a saved pantry → it offers to use your pantry items
+    [ ] Meal plan → "5 days, vegetarian, high protein" → a day-by-day table;
+        "Add to shopping list" makes one merged list (Plus)
+    [ ] Import from link → paste a recipe page URL → a clean recipe card
+    [ ] Image to Recipe → shows "Coming soon" and a toast; nothing is sent
+    [ ] Close each mode badge with × → normal chat again
+
+1.5 Message box
+    [ ] Microphone → speak a dish → it's typed in (Chrome / Safari)
+    [ ] Enter sends; Shift+Enter makes a new line; long text grows the box
+    [ ] Model picker opens fully on screen (empty chat: below the box;
+        mid-chat: above it); short window → it scrolls inside
+    [ ] Pick another model → label changes; the next reply says that model
+    [ ] On a lower plan, a locked model goes to /billing/; a model without an
+        API key says it isn't set up
+
+1.6 Empty chat
+    [ ] Greeting and title match the time of day (morning → breakfast,
+        11–4 → lunch, 4–10 → dinner, after 10 → late-night bite)
+    [ ] Desktop: message box sits in the middle; phone: at the bottom
+    [ ] "From your kitchen" cards: Use up … (only when something expires
+        within 2 days), Cook with what I have, Cook it again (latest saved)
+    [ ] Click a dish idea → it's sent as a message
+    [ ] After the first message the box moves to the bottom; "New chat" →
+        the empty layout comes back
+
+1.7 Conversations
+    [ ] New chats appear in the sidebar under Today
+    [ ] Search the sidebar → only matching chats show
+    [ ] ⋯ on a chat → rename, pin (moves to the top), delete
+    [ ] Click the title in the header → rename inline
+    [ ] "N messages" in the header → list of messages; click one to jump
+    [ ] Share → a public link; open it signed out → read-only chat
+    [ ] Open a chat that isn't yours (change the URL) → 404 page
+
+1.8 Signed out
+    [ ] Signed out, send one message → it works
+    [ ] Send a second → asked to sign in; after signing in, the typed message
+        is still in the box
+
+
+--------------------------------------------------------------------------------
+2. COOK MODE
+--------------------------------------------------------------------------------
+    [ ] Cook now on a recipe → full screen, step 1, step counter, progress bar
+    [ ] Next / previous move through the steps; the last step finishes
+    [ ] A step with a time ("simmer 10 minutes") → timer set; start, pause,
+        − / + work; it alerts at 0
+    [ ] Exit (×) → back to the chat where you were
+    [ ] Phone in landscape → everything fits, buttons reachable
+    [ ] Finishing cook mode counts as cooked (dashboard "Most cooked")
+
+
+--------------------------------------------------------------------------------
+3. MY RECIPES (COOKBOOK)  /cookbook/
+--------------------------------------------------------------------------------
+    [ ] Saved recipes are listed; search finds them; filters work
+    [ ] Open one → full card with scaler, units, nutrition, cook mode
+    [ ] Add tags → they show and can be filtered
+    [ ] Create a collection, add recipes, rename it, delete it
+    [ ] Share a recipe → /r/<code>/ opens signed out; Share a collection →
+        /c/<code>/ lists its recipes
+    [ ] Paste a share link into WhatsApp / Slack (live site only) → a preview
+        image appears
+    [ ] Revoke shared links (Settings → Privacy) → old links stop working
+    [ ] Remove a recipe → "Click again to confirm" → it's gone
+    [ ] Deleting the original chat doesn't delete the saved recipe
+
+
+--------------------------------------------------------------------------------
+4. SHOPPING LISTS  (sidebar → Lists)
+--------------------------------------------------------------------------------
+    [ ] New list → name it → it opens
+    [ ] Add items; adding one that's already unticked says "Already on the list"
+    [ ] Click an item to edit it; × deletes it
+    [ ] Tick items → they move down / count goes up; "Clear checked" removes them
+    [ ] ⋯ → Group by aisle → items sorted into store sections; unknown items
+        show "Sorting into aisles…" then land in a section (Plus)
+    [ ] In aisle view, move an item to another aisle
+    [ ] ⋯ → Ticked → pantry: On → ticking adds to the pantry; unticking takes
+        it back out
+    [ ] ⋯ → Copy as text; Rename; Delete ("Click again to delete")
+    [ ] Offline (DevTools → Offline): add / tick / delete → "📴 Offline · N
+        changes will sync"; back online → "Synced N offline changes"
+
+
+--------------------------------------------------------------------------------
+5. PANTRY  (sidebar → Pantry)
+--------------------------------------------------------------------------------
+    [ ] Add "6 eggs, 500 g rice, garlic" → three items with quantities
+    [ ] Add "6 eggs" again → eggs becomes 12
+    [ ] Tap a quantity → − / + and typing work; Escape cancels
+    [ ] Perishables get an estimated date (~); tap it → pick Today / 3 days /
+        a date / No date
+    [ ] Something due within 2 days shows under "Use soon"
+    [ ] "Cook with my pantry" → pantry recipe; "Use up what's expiring" →
+        recipe built around those items
+    [ ] Clear pantry → "Click again to clear" → empty
+    [ ] Reminders: give an item today's date, then run
+            uv run python manage.py send_notifications --kind expiring --user <email>
+        → a "Use up soon" notification (and email)
+
+
+--------------------------------------------------------------------------------
+6. HOUSEHOLD SHARING (PRO)  /household/
+--------------------------------------------------------------------------------
+Use account A (Pro) and account B (no plan) in two browsers side by side.
+
+    [ ] B (no plan) opens /household/ → "Households come with Pro", See Pro
+    [ ] A opens /household/ → names it → Start household → six seats,
+        A in seat 1, "Live"
+    [ ] A clicks an empty seat → link copied / share sheet; invite card flashes
+    [ ] B opens the link signed out → "Sign in to join" → signs in → banner on
+        the chat page "… invited you" → Review → Join household
+    [ ] B's pantry items merge into the household's (same items add up)
+    [ ] A creates a list → it shows the people icon; B sees it within a few
+        seconds without reloading
+    [ ] B adds "Bananas" → A sees it appear (highlighted, "B" bubble) in ~4 s
+    [ ] B ticks an item → A sees it ticked; it lands in the shared pantry
+    [ ] While A is typing in "Add an item…", B adds something → A's typing is
+        not lost
+    [ ] A list B made before joining stays private until B uses ⋯ → Share
+    [ ] B can't delete A's list ("Only Ann can delete or unshare this list")
+    [ ] A: "Make a new link" → the old link shows "doesn't work any more"
+    [ ] A removes B → B's own lists come back to B; the pantry stays with A
+    [ ] B leaves → same as above; A leaves with others in → the next person
+        becomes owner
+    [ ] A deletes the household → everyone's lists go back to whoever made them
+    [ ] Take A off Pro (admin) → "Paused" for B; B keeps own lists; back on
+        Pro → sharing returns
+    [ ] 7th person tries to join → "This household is full"
+
+
+--------------------------------------------------------------------------------
+7. PERSONALISATION, DIET & ALLERGIES
+--------------------------------------------------------------------------------
+    [ ] New account → welcome setup: name → preferences → theme (changes live)
+        → plan (only with billing on); "Skip" closes it
+    [ ] Set Vegetarian → ask "Chicken curry" → a vegetarian version or a clear
+        warning
+    [ ] Allergy: Peanuts → ask "Pad thai" → peanuts flagged / swapped
+    [ ] Avoid: coriander → recipes leave it out
+    [ ] Default servings 4 → new recipes start at 4
+    [ ] Privacy → "Use my recipe preferences" off → preferences are ignored
+
+
+--------------------------------------------------------------------------------
+8. ACCOUNTS & SIGN-IN
+--------------------------------------------------------------------------------
+    [ ] Email code: request → code arrives (terminal locally) → sign in
+    [ ] Wrong code → error; code older than 5 minutes → rejected; Resend timer
+    [ ] Sign in with Google (needs a real domain registered with Google;
+        IP-only servers are refused by Google)
+    [ ] Sign in with Apple (needs Apple keys)
+    [ ] Upload a profile photo → shows in the sidebar (round, also when the
+        sidebar is collapsed)
+    [ ] Change display name; change email (code sent to the new address)
+    [ ] Sign out of other sessions → the other browser is signed out
+    [ ] Delete account (type your email) → signed out, data gone; if in a
+        household, the others keep the pantry
+
+
+--------------------------------------------------------------------------------
+9. SETTINGS  /auth/settings/
+--------------------------------------------------------------------------------
+    [ ] General: theme light / dark / system; each font; language
+    [ ] Privacy: chat auto-delete (30 days) → run
+            uv run python manage.py purge_expired_chats
+        → older chats removed
+    [ ] Privacy: Export my data → a JSON file with chats, recipes, lists, pantry
+    [ ] Privacy: Delete all chats → sidebar empty
+    [ ] Account: plan shown, Manage billing opens the Stripe portal (billing on)
+    [ ] Tabs work on a 320 px phone
+
+
+--------------------------------------------------------------------------------
+10. NOTIFICATIONS
+--------------------------------------------------------------------------------
+    [ ] Bell shows the unread count; open → list; mark one / all as read
+    [ ] Force each kind for yourself:
+            uv run python manage.py send_notifications --kind digest      --user <email> --force
+            uv run python manage.py send_notifications --kind suggestions --user <email> --force
+            uv run python manage.py send_notifications --kind tips        --user <email> --force
+        → a notification each (and an email; console locally)
+    [ ] Announcement: Django admin → Authentication → Announcements → add →
+            uv run python manage.py send_notifications --kind announcements
+    [ ] Turn a kind off in Settings → it's no longer sent
+    [ ] Unsubscribe link in an email → that kind is switched off
+
+
+--------------------------------------------------------------------------------
+11. INTEGRATIONS (PRO)  /integrations/
+--------------------------------------------------------------------------------
+    [ ] Calendar: turn on → copy the .ics link → add to Google/Apple Calendar
+        (live site) → meal-plan days appear; on a lower plan the feed stops
+    [ ] Todoist: paste a Todoist API token → Connect → Send to Todoist on a
+        recipe → tasks appear; Disconnect
+    [ ] Webhook: save a URL (e.g. webhook.site) → Test → a POST arrives; a new
+        recipe also sends one
+    [ ] API token: create → call
+            curl -H "Authorization: Bearer <token>" http://localhost:8000/integrations/api/v1/recipes/
+        → JSON; a wrong token → 401
+
+
+--------------------------------------------------------------------------------
+12. PLANS & BILLING  /billing/   (Stripe test keys required)
+--------------------------------------------------------------------------------
+    [ ] New account = Free trial: banner when ≤ 2 days left; 11th recipe in a
+        day → limit message with "See plans"
+    [ ] Trial ended (set trial_started_at back 8 days in admin) → can't make
+        new recipes; saved recipes, lists and pantry still work
+    [ ] Choose Plus monthly → Stripe Checkout (4242…) → back on the app as Plus
+    [ ] Plus unlocks AI aisle sorting and meal plan → shopping list; Pro-only
+        things (household, integrations) still ask to upgrade
+    [ ] Upgrade to Pro, cancel in the portal → "Cancels on <date>"
+    [ ] Admin comp plan → plan changes without paying
+    [ ] With billing off → everyone has every feature, no plan banners
+
+
+--------------------------------------------------------------------------------
+13. REFERRALS  /billing/invite/
+--------------------------------------------------------------------------------
+    [ ] Copy your invite link → open it signed out → banner "… invited you"
+    [ ] Sign up as a new account from it → friend has Plus for a month
+    [ ] Friend makes their first recipe → you get a month (notification);
+        stats show joined / earned / waiting
+    [ ] Same link used by an old account, staff or yourself → no reward
+    [ ] Paying via Stripe → the month is credit on the next invoice
+    [ ] After 12 earned months → "maximum" message
+
+
+--------------------------------------------------------------------------------
+14. INSTALLABLE APP (PWA) & OFFLINE
+--------------------------------------------------------------------------------
+    [ ] Profile menu → Install app (Chrome/Edge) or iOS instructions (Safari)
+    [ ] Installed app opens without browser bars; shortcuts work
+    [ ] Offline → pages you haven't visited show the offline page; lists and
+        pantry still open and edit (section 4)
+
+
+--------------------------------------------------------------------------------
+15. DESIGN & ACCESSIBILITY
+--------------------------------------------------------------------------------
+    [ ] Every page at 320 px, 390 px, 768 px, 1024 px, 1440 px: no sideways
+        scrolling, nothing cut off
+    [ ] Collapse the sidebar → icon rail (New chat, My Recipes, Chats, Lists,
+        Pantry, Settings); hover → tooltip right away; profile photo round
+    [ ] Signed out, collapsed sidebar → no Settings icon
+    [ ] Tab through a page with the keyboard → focus is always visible
+    [ ] OS "reduce motion" on → no pulsing / floating animations
+    [ ] Dark mode on every page: text readable, no white boxes
+
+
+--------------------------------------------------------------------------------
+16. ADMIN
+--------------------------------------------------------------------------------
+    [ ] Account C: profile menu → Dashboard; non-staff get sent away
+    [ ] 7 / 30 / 90 days: signups, recipes per day, active cooks, conversion
+        funnel and cohorts, most cooked, most saved
+    [ ] Staff accounts aren't counted
+    [ ] Django admin /admin/: users, subscriptions (comp plan), referrals,
+        announcements, shopping lists
+
+
+--------------------------------------------------------------------------------
+17. DEPLOYMENT CHECKS (after every deploy)
+--------------------------------------------------------------------------------
+    ssh -i ~/Downloads/recipe-chef.pem ubuntu@52.64.45.87 'sudo bash /srv/recipe-chef/app/deploy/update.sh'
+    (if SSH times out, your IP changed: update the EC2 security group SSH rule)
+
+    [ ] update.sh ends with "Updated to <commit>" and no errors
+    [ ] http://52.64.45.87/chat/ loads; the CSS ?v= number is the new one
+    [ ] /household/ and /dashboard/ redirect to sign-in when signed out
+    [ ] Sign in and send one recipe end to end
+    [ ] Logs are clean: sudo journalctl -u recipe-chef --since "-10 min"
+
+Docker (optional)
+    [ ] docker compose up -d --build → http://localhost:8080 works
+    [ ] docker compose run --rm web python manage.py createsuperuser
+================================================================================
