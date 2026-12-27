@@ -197,7 +197,8 @@ def calendar_feed(request, token):
     if not integration or not can(integration.user, "integrations"):
         return HttpResponse("Not found", status=404, content_type="text/plain")
     messages = (ChatMessage.objects
-                .filter(chat__user_id=integration.user_id, sender="bot", raw_content__contains='"meal_plan"')
+                .filter(chat__user_id=integration.user_id, chat__is_locked=False, sender="bot",
+                        raw_content__contains='"meal_plan"')
                 .order_by("-timestamp")[:100])
     base_url = request.build_absolute_uri("/").rstrip("/")
     response = HttpResponse(build_meal_plan_calendar(messages, base_url), content_type="text/calendar; charset=utf-8")
@@ -235,6 +236,8 @@ def api_chats(request):
             "title":      chat.title,
             "is_pinned":  chat.is_pinned,
             "is_public":  chat.is_public,
+            "is_archived": chat.is_archived,
+            "is_locked":  chat.is_locked,
             "created_at": chat.created_at.isoformat(),
         }
         for chat in chats
@@ -247,6 +250,8 @@ def api_chat_detail(request, chat_id):
     chat = Chat.objects.filter(user=request.api_user, id=chat_id).first()
     if not chat:
         return JsonResponse({"error": "Chat not found"}, status=404)
+    if chat.is_locked:   # locked chats stay behind the passcode, which the API can't ask for
+        return JsonResponse({"error": "This chat is locked. Remove the lock in the app to read it here."}, status=423)
     messages = chat.messages.order_by("timestamp")
     return JsonResponse({
         "id":         str(chat.id),
@@ -260,7 +265,7 @@ def api_chat_detail(request, chat_id):
 @api_token_required
 def api_recipes(request):
     """Every recipe, pantry recipe and meal plan the user has generated, as structured JSON."""
-    messages = (ChatMessage.objects.filter(chat__user=request.api_user, sender="bot")
+    messages = (ChatMessage.objects.filter(chat__user=request.api_user, sender="bot", chat__is_locked=False)
                 .select_related("chat").order_by("-timestamp"))
     results = []
     for msg in messages:

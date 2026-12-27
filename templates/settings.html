@@ -416,6 +416,56 @@
                         </div>
                     </section>
 
+                    <!-- Archived chats -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Archived chats</h2>
+                            <p class="page-text-muted text-xs">Archived chats are hidden from the sidebar. Sending a new message in one brings it back.</p>
+                        </div>
+                        <div id="archived-card" class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            {% for chat in archived_chats %}
+                            <div class="archived-row flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4" data-chat-id="{{ chat.id }}" data-locked="{{ chat.is_locked|yesno:'true,false' }}">
+                                <div class="flex-1 min-w-0">
+                                    <a href="{% url 'chat-history' chat.id %}" class="flex items-center gap-1.5 text-sm font-medium hover:underline min-w-0">
+                                        {% if chat.is_locked %}<svg class="shrink-0 page-text-muted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% endif %}
+                                        <span class="truncate">{{ chat.title }}</span>
+                                    </a>
+                                    <p class="page-text-muted text-xs mt-0.5">Started {{ chat.created_at|date:"j M Y" }}</p>
+                                </div>
+                                <div class="flex gap-2 shrink-0">
+                                    <button type="button" class="unarchive-btn account-btn">Unarchive</button>
+                                    <button type="button" class="archived-delete-btn danger-btn">Delete</button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            <div id="archived-empty" class="px-5 py-6 text-center {% if archived_chats %}hidden{% endif %}">
+                                <p class="page-text-muted text-xs">No archived chats. Archive one from its ⋯ menu in the sidebar.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Chat lock -->
+                    <section>
+                        <div class="mb-5">
+                            <h2 class="text-base font-semibold mb-0.5">Chat lock</h2>
+                            <p class="page-text-muted text-xs">Lock chats from their ⋯ menu. A locked chat needs your 4-digit passcode to open.</p>
+                        </div>
+                        <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
+                                <div>
+                                    <p class="text-sm font-medium">Chat passcode</p>
+                                    <p id="chat-lock-status" class="page-text-muted text-xs mt-0.5">{% if chat_lock.has_passcode %}{{ locked_chat_count }} locked chat{{ locked_chat_count|pluralize }}.{% else %}No passcode set yet.{% endif %}</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2 shrink-0">
+                                    <button type="button" id="chat-passcode-btn" class="account-btn">{% if chat_lock.has_passcode %}Change passcode{% else %}Set passcode{% endif %}</button>
+                                    <button type="button" id="chat-passcode-reset-btn" class="account-btn {% if not chat_lock.has_passcode %}hidden{% endif %}">Forgot passcode</button>
+                                    <button type="button" id="chat-lock-now-btn" class="account-btn {% if not chat_lock.unlocked_until %}hidden{% endif %}">Lock now</button>
+                                </div>
+                            </div>
+                            <div id="chat-lock-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium"></div>
+                        </div>
+                    </section>
+
                     <!-- Chat history retention -->
                     <section>
                         <div class="mb-5">
@@ -427,7 +477,7 @@
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div>
                                         <p class="text-sm font-medium">Auto-delete chats</p>
-                                        <p class="page-text-muted text-xs mt-0.5">Deletes chats with no activity for this long. Pinned chats are kept.</p>
+                                        <p class="page-text-muted text-xs mt-0.5">Deletes chats with no activity for this long. Pinned and locked chats are kept.</p>
                                     </div>
                                     <select id="retention-select" data-saved="{{ user.history_retention_days }}"
                                         class="settings-input shrink-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
@@ -1217,6 +1267,64 @@ document.getElementById("revoke-all-links-btn")?.addEventListener("click", (e) =
             updateSharedLinksEmpty();
         } catch (err) { console.error("Failed to revoke links", err); }
     });
+});
+
+// Archived chats
+function updateArchivedEmpty() {
+    document.getElementById("archived-empty").classList.toggle("hidden", document.querySelectorAll(".archived-row").length > 0);
+}
+
+document.querySelectorAll(".archived-row").forEach((row) => {
+    row.querySelector(".unarchive-btn").addEventListener("click", (e) => {
+        withBusy(e.currentTarget, "Restoring…", async () => {
+            try {
+                await postJSON("{% url 'archive_chat' %}", { chat_id: row.dataset.chatId, archived: false });
+                window.location.reload();   // the chat goes back into the sidebar
+            } catch (err) { console.error("Failed to unarchive", err); }
+        });
+    });
+    row.querySelector(".archived-delete-btn").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        if (row.dataset.locked === "true" && !(await window.ChatLock?.ensureUnlocked())) return;
+        if (btn.dataset.confirm !== "1") {
+            btn.dataset.confirm = "1";
+            btn.textContent = "Delete for good?";
+            setTimeout(() => { btn.dataset.confirm = ""; btn.textContent = "Delete"; }, 4000);
+            return;
+        }
+        withBusy(btn, "Deleting…", async () => {
+            try {
+                await postJSON("{% url 'delete_chat' %}", { chat_id: row.dataset.chatId });
+                row.remove();
+                updateArchivedEmpty();
+            } catch (err) { console.error("Failed to delete chat", err); }
+        });
+    });
+});
+
+// Chat lock
+const chatLockMsg = document.getElementById("chat-lock-saved-msg");
+document.getElementById("chat-passcode-btn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const hadPasscode = window.ChatLock?.hasPasscode;
+    if (!(await window.ChatLock?.changePasscode())) return;
+    btn.textContent = "Change passcode";
+    document.getElementById("chat-passcode-reset-btn").classList.remove("hidden");
+    if (!hadPasscode) document.getElementById("chat-lock-status").textContent = "0 locked chats.";
+    chatLockMsg.textContent = hadPasscode ? "Passcode changed" : "Passcode set";
+    flash(chatLockMsg);
+});
+document.getElementById("chat-passcode-reset-btn")?.addEventListener("click", async () => {
+    if (!(await window.ChatLock?.resetPasscode())) return;
+    document.getElementById("chat-lock-now-btn").classList.remove("hidden");
+    chatLockMsg.textContent = "New passcode saved";
+    flash(chatLockMsg);
+});
+document.getElementById("chat-lock-now-btn")?.addEventListener("click", async (e) => {
+    await window.ChatLock?.lockNow();
+    e.currentTarget.classList.add("hidden");
+    chatLockMsg.textContent = "Locked chats are closed";
+    flash(chatLockMsg);
 });
 
 // History retention — turning auto-delete on deletes old chats immediately, so confirm first

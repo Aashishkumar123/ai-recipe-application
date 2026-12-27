@@ -7,6 +7,8 @@ class Chat(models.Model):
     title=models.CharField(max_length=255)
     is_public=models.BooleanField(default=False)
     is_pinned=models.BooleanField(default=False)
+    is_archived=models.BooleanField(default=False)   # hidden from the sidebar, listed in Settings → Privacy
+    is_locked=models.BooleanField(default=False)     # messages need the chat passcode (ai_recipe_app/chat_lock.py)
     created_at=models.DateTimeField(auto_now_add=True)
     updated_at=models.DateTimeField(auto_now=True)
     user=models.ForeignKey('authentication.User', on_delete=models.CASCADE, related_name='chats')

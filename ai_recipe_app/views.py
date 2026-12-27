@@ -12,6 +12,7 @@ from loguru import logger
 from .chat import stream_recipe, identify_dish_from_image
 from .importer import RecipeImportError, build_import_prompt, find_url
 from .importer import extract as extract_recipe
+from . import chat_lock
 from .models import ChatMessage, Chat
 from .utils import html_to_text, purge_expired_chats
 from .llm_models import DEFAULT_KEY, grouped_models, resolve
@@ -59,6 +60,8 @@ def chat(request, chat_id=None):
         except Exception:
             logger.warning("Chat not found or forbidden | chat_id={} user={}", chat_id, request.user)
             return render(request, "404.html")
+        if chat_lock.blocked(chat_obj, request):
+            return render(request, "chat_locked.html", {"chat_obj": chat_obj})
         chat_history = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")
         logger.debug("Loaded chat history | chat_id={} messages={}", chat_id, chat_history.count())
     else:
@@ -192,6 +195,10 @@ def chat_message(request):
     signin = anon_signin_required(request)
     if signin:
         return signin
+    if chat_id and request.user.is_authenticated:
+        target = Chat.objects.filter(id=chat_id, user=request.user).first()
+        if chat_lock.blocked(target, request):
+            return chat_lock.locked_response()
     limit = limit_reached(request)
     if limit:
         return JsonResponse(limit, status=429)
@@ -229,6 +236,9 @@ def chat_message(request):
             chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
             if chat_obj:
                 logger.debug("Resumed existing chat | chat_id={}", chat_id)
+                if chat_obj.is_archived:   # a new message brings an archived chat back to the sidebar
+                    chat_obj.is_archived = False
+                    chat_obj.save(update_fields=["is_archived"])
             else:
                 logger.warning("chat_id {} not found for user={} — creating new", chat_id, request.user)
 
@@ -288,6 +298,10 @@ def image_recipe(request):
     signin = anon_signin_required(request)
     if signin:
         return signin
+    if request.user.is_authenticated and request.POST.get("chat_id", "").strip():
+        target = Chat.objects.filter(id=request.POST["chat_id"].strip(), user=request.user).first()
+        if chat_lock.blocked(target, request):
+            return chat_lock.locked_response()
     limit = limit_reached(request)
     if limit:
         return JsonResponse(limit, status=429)
@@ -365,6 +379,8 @@ def rename_chat(request):
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
         return JsonResponse({"error": "Chat not found"}, status=404)
+    if chat_lock.blocked(chat_obj, request):
+        return chat_lock.locked_response()
 
     chat_obj.title = title[:255]
     chat_obj.save(update_fields=["title"])
@@ -389,6 +405,8 @@ def delete_chat(request):
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
         return JsonResponse({"error": "Chat not found"}, status=404)
+    if chat_lock.blocked(chat_obj, request):
+        return chat_lock.locked_response()
 
     chat_obj.delete()
     logger.info("Chat deleted | chat_id={} user={}", chat_id, request.user)
@@ -452,6 +470,8 @@ def save_bot_message(request):
     if not chat_obj:
         logger.warning("save_bot_message | chat not found chat_id={} user={}", chat_id, request.user)
         return JsonResponse({"error": "Chat not found"}, status=404)
+    if chat_lock.blocked(chat_obj, request):
+        return chat_lock.locked_response()
 
     msg = ChatMessage.objects.create(chat=chat_obj, sender="bot", content=html, raw_content=markdown)
     logger.success("Bot message saved | chat_id={} user={}", chat_id, request.user)
@@ -645,6 +665,9 @@ def share_chat(request):
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
         return JsonResponse({"error": "Chat not found"}, status=404)
+    if chat_obj.is_locked and make_public:
+        return JsonResponse({"error": "Locked chats can't be shared. Remove the lock first.", "locked": True},
+                            status=423)
 
     chat_obj.is_public = bool(make_public)
     chat_obj.save(update_fields=["is_public"])

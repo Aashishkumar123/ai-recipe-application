@@ -42,7 +42,7 @@ def context_processors(request):
         yesterday_start = today_start - timedelta(days=1)
         week_start      = today_start - timedelta(days=7)
 
-        chats = list(request.user.chats.order_by("-created_at"))
+        chats = list(request.user.chats.filter(is_archived=False).order_by("-created_at"))
         for chat in chats:
             if chat.is_pinned:
                 ctx["chats_pinned"].append(chat)
@@ -54,6 +54,12 @@ def context_processors(request):
                 ctx["chats_week"].append(chat)
             else:
                 ctx["chats_older"].append(chat)
+
+        # Locked chats (chat_lock.py): the lock modal needs to know whether a passcode exists,
+        # and the ⋯ menu whether locked chats are open in this session right now.
+        from ai_recipe_app import chat_lock
+        ctx["chat_lock"] = {"has_passcode": chat_lock.has_passcode(request.user),
+                            "unlocked_until": int(chat_lock.unlock_until(request))}
 
         from authentication.models import Notification
         ctx["unread_notifications_count"] = Notification.objects.filter(

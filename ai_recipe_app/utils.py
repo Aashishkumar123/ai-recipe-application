@@ -83,7 +83,7 @@ def purge_expired_chats(user) -> list:
     cutoff = timezone.now() - timedelta(days=user.history_retention_days)
     # updated_at isn't bumped by new messages, so last activity is the latest message
     expired_ids = list(
-        user.chats.filter(is_pinned=False)
+        user.chats.filter(is_pinned=False, is_locked=False)
         .annotate(last_activity=Greatest("updated_at", Coalesce(Max("messages__timestamp"), "updated_at")))
         .filter(last_activity__lt=cutoff)
         .values_list("id", flat=True)

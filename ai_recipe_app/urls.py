@@ -1,5 +1,6 @@
 from django.urls import path
 from .import views
+from . import chat_lock_views
 
 urlpatterns = [
     path("", views.chat, name="chat"),
@@ -17,4 +18,11 @@ urlpatterns = [
     path("api/step-detail/", views.step_detail, name="step_detail"),
     path("api/pin-chat/", views.pin_chat, name="pin_chat"),
     path("api/set-model/", views.set_model, name="set_model"),
+    path("api/archive-chat/", chat_lock_views.archive_chat, name="archive_chat"),
+    path("api/lock-chat/", chat_lock_views.lock_chat, name="lock_chat"),
+    path("api/unlock-chats/", chat_lock_views.unlock_chats, name="unlock_chats"),
+    path("api/lock-now/", chat_lock_views.lock_now, name="lock_now"),
+    path("api/chat-passcode/", chat_lock_views.change_passcode, name="change_chat_passcode"),
+    path("api/chat-passcode/reset/", chat_lock_views.request_passcode_reset, name="request_passcode_reset"),
+    path("api/chat-passcode/reset/verify/", chat_lock_views.verify_passcode_reset, name="verify_passcode_reset"),
 ]

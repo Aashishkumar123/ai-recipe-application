@@ -21,7 +21,15 @@ function getCsrf() {
     return document.querySelector("[name=csrfmiddlewaretoken]")?.value ?? "";
 }
 
+// Set when the dialog is opened from a sidebar ⋯ menu for a chat other than the open one
+let shareTargetId = null;
+
 function getActiveChatId() {
+    return shareTargetId || openChatId();
+}
+
+// The chat shown on this page
+function openChatId() {
     // Prefer the JS-tracked ID (chat.js sets currentChatId), fall back to URL
     if (typeof currentChatId !== "undefined" && currentChatId) return currentChatId;
     const parts = window.location.pathname.replace(/\/$/, "").split("/");
@@ -30,7 +38,6 @@ function getActiveChatId() {
 }
 
 function showShareState(isPublic, publicUrl) {
-    chatIsPublic = isPublic;
     shareStatePrivate.classList.toggle("hidden", isPublic);
     shareStatePublic.classList.toggle("hidden", !isPublic);
     if (isPublic && publicUrl) sharePublicUrl.textContent = publicUrl;
@@ -44,12 +51,27 @@ function openShareModal() {
     }
     // Reset copy button label
     if (shareCopyBtn) shareCopyBtn.textContent = "Copy";
-    showShareState(chatIsPublic, sharePublicUrl?.textContent || "");
+    showShareState(chatIsPublic, `${window.location.origin}/chat/public/${chatId}/`);
     shareModal?.classList.remove("hidden");
 }
 
 function closeShareModal() {
     shareModal?.classList.add("hidden");
+    shareTargetId = null;
+}
+
+// Sidebar ⋯ menu → Share (static/sidebar.js)
+window.openShareFor = function (chatId, isPublic) {
+    shareTargetId = chatId;
+    if (shareCopyBtn) shareCopyBtn.textContent = "Copy";
+    showShareState(isPublic, isPublic ? `${window.location.origin}/chat/public/${chatId}/` : "");
+    shareModal?.classList.remove("hidden");
+};
+
+// Arrived from the ⋯ menu on another page (/chat/<id>/#share)
+if (window.location.hash === "#share" && getActiveChatId()) {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    openShareModal();
 }
 
 shareBtn?.addEventListener("click", openShareModal);
@@ -75,7 +97,10 @@ async function toggleShare(makePublic) {
         });
         const data = await res.json();
         if (!res.ok) { alert(data.error || "Failed to update share settings."); return; }
+        if (chatId === openChatId()) chatIsPublic = data.is_public;
         showShareState(data.is_public, data.public_url);
+        document.querySelectorAll(`.chat-menu-btn[data-chat-id="${chatId}"]`)
+            .forEach((btn) => { btn.dataset.public = data.is_public ? "true" : "false"; });
     } catch (err) {
         console.error("Share toggle error", err);
         alert("Network error. Please try again.");

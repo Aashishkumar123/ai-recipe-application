@@ -315,9 +315,12 @@ document.addEventListener("click", (e) => {
         const isPinned = btn.dataset.pinned === "true";
         const pinLabel = document.getElementById("chat-menu-pin-label");
         if (pinLabel) pinLabel.textContent = isPinned ? "Unpin" : "Pin";
+        const lockLabel = document.getElementById("chat-menu-lock-label");
+        if (lockLabel) lockLabel.textContent = btn.dataset.locked === "true" ? "Remove lock" : "Lock";
         const rect  = btn.getBoundingClientRect();
-        const dropW = 176;
-        const dropH = 108;
+        chatMenuDropdown.classList.remove("hidden");   // measure the real height before placing it
+        const dropW = chatMenuDropdown.offsetWidth || 176;
+        const dropH = chatMenuDropdown.offsetHeight || 260;
         // Open to the right of the button so it never overlaps chat titles
         let left = rect.right + 4;
         let top  = rect.top;
@@ -421,10 +424,117 @@ document.getElementById("chat-menu-pin")?.addEventListener("click", async () => 
     }
 });
 
-document.getElementById("chat-menu-rename")?.addEventListener("click", () => {
+// Locked chats need the passcode (static/chat_lock.js) before they can be renamed or deleted
+function unlockedFor(menuBtn) {
+    if (menuBtn.dataset.locked !== "true" || !window.ChatLock) return Promise.resolve(true);
+    return window.ChatLock.ensureUnlocked();
+}
+
+function menuButtonFor(chatId) {
+    return document.querySelector(`.chat-menu-btn[data-chat-id="${chatId}"]`);
+}
+
+// Drop a chat row from the sidebar, and its date section if that was the last one
+function removeSidebarItem(item) {
+    const section = item.closest("[id^='sidebar-section-']");
+    item.remove();
+    if (section && !section.querySelector(".chat-item")) section.remove();
+}
+
+const lockIconSvg = `<svg class="chat-lock-icon shrink-0 text-zinc-600" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+
+function viewingChat(chatId) {
+    return window.location.pathname.includes(chatId);
+}
+
+document.getElementById("chat-menu-archive")?.addEventListener("click", async () => {
+    closeChatMenu();
+    const chatId = menuChatId;
+    const menuBtn = menuButtonFor(chatId);
+    const res = await fetch("/chat/api/archive-chat/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCSRF() },
+        body: JSON.stringify({ chat_id: chatId, archived: true }),
+    }).catch(console.error);
+    if (!res?.ok) { showSidebarToast("Could not archive the chat"); return; }
+    if (viewingChat(chatId)) { window.location.href = "/chat/"; return; }
+    const item = menuBtn?.closest(".chat-item");
+    if (item) removeSidebarItem(item);
+    showSidebarToast("Chat archived. Find it in Settings → Privacy.");
+});
+
+document.getElementById("chat-menu-lock")?.addEventListener("click", async () => {
+    closeChatMenu();
+    const chatId = menuChatId;
+    const menuBtn = menuButtonFor(chatId);
+    if (!menuBtn || !window.ChatLock) return;
+    const locking = menuBtn.dataset.locked !== "true";
+
+    const body = { chat_id: chatId, locked: locking };
+    if (locking && !window.ChatLock.hasPasscode) {
+        const passcode = await window.ChatLock.choosePasscode();
+        if (!passcode) return;
+        body.passcode = passcode;
+    }
+    if (!locking && !(await window.ChatLock.ensureUnlocked())) return;
+
+    const res = await fetch("/chat/api/lock-chat/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCSRF() },
+        body: JSON.stringify(body),
+    }).catch(console.error);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    if (!res?.ok) { showSidebarToast(data.error || "Could not change the lock"); return; }
+
+    document.querySelectorAll(`.chat-menu-btn[data-chat-id="${chatId}"]`).forEach((btn) => {
+        btn.dataset.locked = locking ? "true" : "false";
+        if (locking) btn.dataset.public = "false";
+        const item = btn.closest(".chat-item");
+        item?.querySelector(".chat-lock-icon")?.remove();
+        if (locking) btn.insertAdjacentHTML("beforebegin", lockIconSvg);
+    });
+    if (locking) {
+        window.ChatLock.setHasPasscode(true);
+        window.ChatLock.closeSession();
+        if (viewingChat(chatId)) { window.location.reload(); return; }
+        showSidebarToast("Chat locked. You'll need your passcode to open it.");
+    } else {
+        showSidebarToast("Lock removed");
+    }
+});
+
+document.getElementById("chat-menu-copy")?.addEventListener("click", async () => {
+    closeChatMenu();
+    const menuBtn = menuButtonFor(menuChatId);
+    const isPublic = menuBtn?.dataset.public === "true";
+    const url = `${window.location.origin}/chat/${isPublic ? "public/" : ""}${menuChatId}/`;
+    try {
+        await navigator.clipboard.writeText(url);
+        showSidebarToast(isPublic ? "Link copied" : "Private link copied. Only you can open it.");
+    } catch {
+        showSidebarToast("Could not copy the link");
+    }
+});
+
+document.getElementById("chat-menu-share")?.addEventListener("click", () => {
+    closeChatMenu();
+    const menuBtn = menuButtonFor(menuChatId);
+    if (menuBtn?.dataset.locked === "true") {
+        showSidebarToast("Locked chats can't be shared. Remove the lock first.");
+        return;
+    }
+    if (typeof window.openShareFor === "function") {
+        window.openShareFor(menuChatId, menuBtn?.dataset.public === "true");
+    } else {
+        window.location.href = `/chat/${menuChatId}/#share`;   // the Share dialog lives on the chat page
+    }
+});
+
+document.getElementById("chat-menu-rename")?.addEventListener("click", async () => {
     closeChatMenu();
     const menuBtn = document.querySelector(`.chat-menu-btn[data-chat-id="${menuChatId}"]`);
     if (!menuBtn) return;
+    if (!(await unlockedFor(menuBtn))) return;
     const item = menuBtn.closest(".chat-item");
     const link = item?.querySelector("a");
     if (!link) return;
@@ -474,6 +584,7 @@ document.getElementById("chat-menu-delete")?.addEventListener("click", async () 
     const menuBtn = document.querySelector(`.chat-menu-btn[data-chat-id="${menuChatId}"]`);
     const item = menuBtn?.closest(".chat-item");
     if (!item) return;
+    if (!(await unlockedFor(menuBtn))) return;
 
     // Replace item content with a mini confirm row
     const savedHTML = item.innerHTML;

@@ -334,6 +334,8 @@ def settings_page(request):
         "auth_method_label": AUTH_METHOD_LABELS.get(request.session.get("auth_method"), ""),
         "chat_count":   Chat.objects.filter(user=request.user).count(),
         "shared_chats": Chat.objects.filter(user=request.user, is_public=True).order_by("-updated_at"),
+        "archived_chats": Chat.objects.filter(user=request.user, is_archived=True).order_by("-updated_at"),
+        "locked_chat_count": Chat.objects.filter(user=request.user, is_locked=True).count(),
         "retention_choices": User.RETENTION_CHOICES,
         "integrations": integrations,
         "calendar_urls": calendar_urls(request, integrations),
@@ -705,6 +707,8 @@ def revoke_shared_links(request):
 def export_data(request):
     user = request.user
     chats = Chat.objects.filter(user=user).prefetch_related("messages").order_by("created_at")
+    from ai_recipe_app import chat_lock
+    open_locked = chat_lock.is_unlocked(request)   # locked chats' messages only when the passcode was entered
     data = {
         "exported_at": timezone.now().isoformat(),
         "account": {
@@ -737,8 +741,10 @@ def export_data(request):
                 "title":      chat.title,
                 "is_public":  chat.is_public,
                 "is_pinned":  chat.is_pinned,
+                "is_archived": chat.is_archived,
+                "is_locked":  chat.is_locked,
                 "created_at": chat.created_at.isoformat(),
-                "messages": [
+                "messages": [] if chat.is_locked and not open_locked else [
                     {
                         "sender":    msg.sender,
                         "content":   msg.content if msg.sender == "user" else (msg.raw_content or html_to_text(msg.content)),

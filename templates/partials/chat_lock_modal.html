@@ -1,0 +1,41 @@
+<!-- Chat passcode dialog (static/chat_lock.js): unlock locked chats, create / change the passcode, reset it by email -->
+<div id="chat-lock-modal" class="hidden fixed inset-0 z-[310] flex items-center justify-center p-4"
+     data-has-passcode="{{ chat_lock.has_passcode|yesno:'true,false' }}"
+     data-unlocked-until="{{ chat_lock.unlocked_until|default:0 }}"
+     role="dialog" aria-modal="true" aria-labelledby="chat-lock-title">
+    <div class="chat-lock-backdrop absolute inset-0" data-lock-close></div>
+    <form class="chat-lock-card relative w-full max-w-xs rounded-2xl p-6" novalidate>
+        <button type="button" class="chat-lock-close" data-lock-close aria-label="Close">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="chat-lock-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        </div>
+        <h2 id="chat-lock-title" class="chat-lock-title"></h2>
+        <p id="chat-lock-desc" class="chat-lock-desc"></p>
+
+        <div class="chat-lock-fields">
+            <label class="chat-lock-field" data-field="current">
+                <span>Current passcode</span>
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" name="current">
+            </label>
+            <label class="chat-lock-field" data-field="code">
+                <span>Code from your email</span>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" name="code">
+            </label>
+            <label class="chat-lock-field" data-field="passcode">
+                <span data-label-for="passcode">Passcode</span>
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" name="passcode">
+            </label>
+            <label class="chat-lock-field" data-field="confirm">
+                <span>Type it again</span>
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" name="confirm">
+            </label>
+        </div>
+
+        <p id="chat-lock-error" class="chat-lock-error hidden" role="alert"></p>
+
+        <button type="submit" id="chat-lock-submit" class="chat-lock-submit"></button>
+        <button type="button" id="chat-lock-forgot" class="chat-lock-link">Forgot passcode?</button>
+    </form>
+</div>

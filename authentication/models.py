@@ -71,6 +71,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 	tip_sent_at         = models.DateTimeField(null=True, blank=True)
 	personalization_enabled  = models.BooleanField(default=True)
 	history_retention_days   = models.PositiveSmallIntegerField(default=0, choices=RETENTION_CHOICES)  # 0 = keep forever
+	chat_passcode            = models.CharField(max_length=128, blank=True, default='')  # hashed 4-digit code for locked chats; '' = none set
 	is_staff = models.BooleanField(
 		'staff status',
 		default=False,
