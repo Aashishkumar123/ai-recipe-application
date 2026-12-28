@@ -2056,6 +2056,13 @@ select.settings-input::-ms-expand { display: none; }
 .sidebar-more-btn:hover { color: var(--color-zinc-200); background: var(--color-zinc-800); }
 #sidebar-history.is-searching #sidebar-more { display: none; }
 
+/* "Show N more" under long shopping lists / the pantry (lists.js draws the rest on click or scroll) */
+#sidebar .sl-show-more {
+    display: block; width: 100%; margin: 0.25rem 0 0.5rem; padding: 0.4rem; border-radius: 0.5rem;
+    font-size: 11px; color: var(--color-zinc-500); text-align: center; transition: color .15s, background-color .15s;
+}
+#sidebar .sl-show-more:hover { color: var(--color-zinc-200); background: var(--color-zinc-800); }
+
 /* Collapsed rail: the icon for the current page / open sidebar tab */
 #sidebar .rail-btn.is-active { background: var(--color-zinc-800); color: var(--color-white); }
 #sidebar .rail-btn.is-active:hover { background: var(--color-zinc-700); }

@@ -22,6 +22,12 @@
     let household = null;        // {id, name, version, paused, members: [{name, initial, me}]} when in one
     let householdKnown = false;  // a lists or pantry response has told us either way
     const flashIds = new Set();  // items someone else just added: highlighted once
+    // Long lists draw only the first rows; "Show more" (or scrolling to it) draws the rest
+    const LIST_CARDS = 15;       // list cards in the Lists tab
+    const TICKED_SHOWN = 20;     // ticked items per open list
+    const PANTRY_ROWS = 60;      // pantry items
+    let listsShowAll = false;
+    const tickedShowAll = new Set();   // list ids
 
     // ── Utilities ──────────────────────────────────────────────
     function readJSON(key, fallback) {
@@ -378,7 +384,7 @@
     function openListsTab(listId) {
         if (typeof window.setSidebarCollapsed === "function" && window.innerWidth >= 768) window.setSidebarCollapsed(false);
         if (typeof window.openSidebar === "function" && window.innerWidth < 768) window.openSidebar();
-        if (listId) { expanded.add(listId); saveExpanded(); }
+        if (listId) { expanded.add(listId); saveExpanded(); }   // open lists are always drawn
         showTab("lists");
     }
 
@@ -431,6 +437,14 @@
     function renderList(list) {
         const done = list.items.filter((i) => i.checked).length;
         const isOpen = expanded.has(list.id);
+        // A long run of ticked items is cut short; the items still to buy are always all there
+        let hiddenTicked = 0;
+        let shown = list;
+        if (isOpen && done > TICKED_SHOWN && !tickedShowAll.has(list.id)) {
+            let ticked = 0;
+            shown = { ...list, items: list.items.filter((i) => !i.checked || ++ticked <= TICKED_SHOWN || editing?.id === i.id) };
+            hiddenTicked = list.items.length - shown.items.length;
+        }
         const isRenaming = editing?.type === "list" && editing.id === list.id;
         const menuOpen = openMenuId === list.id;
         return `<div class="sl-card${isOpen ? " is-open" : ""}" data-list-id="${list.id}">
@@ -460,13 +474,22 @@
                 ${!list.items.length
                     ? `<p class="sl-muted sl-empty-items">No items yet.</p>`
                     : list.group_by_aisle
-                        ? renderGrouped(list)
-                        : `<ul class="sl-items">${list.items.map((i) => renderItem(i)).join("")}</ul>`}
+                        ? renderGrouped(shown)
+                        : `<ul class="sl-items">${shown.items.map((i) => renderItem(i)).join("")}</ul>`}
+                ${hiddenTicked ? `<button type="button" class="sl-show-more" data-show="ticked" data-list-id="${list.id}">Show ${hiddenTicked} more ticked item${hiddenTicked === 1 ? "" : "s"}</button>` : ""}
                 <form class="sl-add-form">
                     <input class="sl-input sl-add-input" placeholder="Add an item…" maxlength="300" aria-label="Add an item">
                 </form>
             </div>` : ""}
         </div>`;
+    }
+
+    // Lists newest-first; after the first LIST_CARDS only open ones, until "Show more lists"
+    function visibleLists() {
+        return listsShowAll ? lists : lists.filter((l, i) => i < LIST_CARDS || expanded.has(l.id));
+    }
+    function hiddenLists() {
+        return lists.length - visibleLists().length;
     }
 
     function render() {
@@ -485,7 +508,7 @@
                     : `<button type="button" id="sl-new-btn" class="sl-new-btn">${ICONS.plus} New list</button>`}
             </div>
             ${lists.length
-                ? lists.map(renderList).join("")
+                ? visibleLists().map(renderList).join("") + (hiddenLists() ? `<button type="button" class="sl-show-more" data-show="lists" data-auto>Show ${hiddenLists()} more list${hiddenLists() === 1 ? "" : "s"}</button>` : "")
                 : `<div class="sl-empty"><div class="sl-empty-icon">🛒</div><p>No shopping lists yet.</p><p class="sl-muted">Create one, or use “Add to shopping list” on any recipe.</p></div>`}`;
 
         typed.forEach((value, listId) => {
@@ -503,6 +526,7 @@
             if (input) { input.focus(); input.select(); }
         }
         if (keepAddFocus) panel.querySelector(`.sl-card[data-list-id="${keepAddFocus}"] .sl-add-input`)?.focus();
+        watchShowMore(panel);
         sortPendingAisles();
     }
 
@@ -841,7 +865,8 @@
     document.getElementById("message-list")?.addEventListener("scroll", positionPicker, { passive: true });
 
     // ── Pantry tab ─────────────────────────────────────────────
-    const pantry = { items: [], loaded: false, loading: null, confirmClear: false, editingExpiryId: null, editingQtyId: null };
+    const pantry = { items: [], loaded: false, loading: null, confirmClear: false, editingExpiryId: null, editingQtyId: null,
+                     showAll: false, keepNames: new Set() };   // keepNames: just added here, always drawn
 
     // ── Quantities ──
     // Plain counts ("6") and counts with a unit ("2 cans") can be stepped with − / +
@@ -913,6 +938,17 @@
                 ...a, items: pantry.items.filter((i) => !isUseSoon(i) && (i.aisle || "other") === a.key),
             })),
         ].filter((g) => g.items.length);
+        // Big pantry: draw the first PANTRY_ROWS rows (in group order), plus anything just added or being edited
+        let hiddenPantry = 0;
+        if (count > PANTRY_ROWS && !pantry.showAll) {
+            let budget = PANTRY_ROWS;
+            groups.forEach((g) => {
+                g.items = g.items.filter((i) => budget-- > 0 || i.pending || pantry.keepNames.has(i.name.toLowerCase())
+                    || pantry.editingQtyId === i.id || pantry.editingExpiryId === i.id);
+            });
+            hiddenPantry = count - groups.reduce((n, g) => n + g.items.length, 0);
+            groups.splice(0, groups.length, ...groups.filter((g) => g.items.length));
+        }
         const itemRow = (i) => {
             const chip = expiryChip(i);
             const editing = pantry.editingExpiryId === i.id;
@@ -952,6 +988,7 @@
                 `<li class="sl-group-title${g.cls || ""}"><span>${g.emoji}</span>${esc(g.label)}</li>` +
                 g.items.map(itemRow).join("")
             ).join("")}</ul>
+            ${hiddenPantry ? `<button type="button" class="sl-show-more" data-show="pantry" data-auto>Show ${hiddenPantry} more item${hiddenPantry === 1 ? "" : "s"}</button>` : ""}
             <div class="pantry-footer">
                 <p class="sl-muted">Ticked shopping-list items are added here automatically. Dates marked ~ are estimates — tap one to set the real date.</p>
                 <button type="button" id="pantry-clear-btn" class="pantry-clear">${pantry.confirmClear ? "Click again to clear" : "Clear pantry"}</button>
@@ -961,6 +998,7 @@
         pantry.rendering = false;
         if (typedAdd) document.getElementById("pantry-add-input").value = typedAdd;
         if (focusAdd) document.getElementById("pantry-add-input")?.focus();
+        watchShowMore(pantryPanel);
         if (pantry.editingQtyId !== null) {
             const qtyInput = pantryPanel.querySelector(".pantry-qty-input");
             qtyInput?.focus();
@@ -998,6 +1036,7 @@
         const items = input.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
         if (!items.length) return;
         input.value = "";
+        items.forEach((name) => pantry.keepNames.add(name.toLowerCase()));   // stay visible in a long pantry
         pantryMutate("add/", { items }).then((data) => {
             if (data.updated?.length) toast(`Updated ${data.updated.join(", ")}`);
             else if (!data.added.length) toast("Already in your pantry");
@@ -1111,6 +1150,30 @@
     function reloadPantry() {
         pantry.loaded = false;
         if (pantryPanel && !pantryPanel.classList.contains("hidden")) loadPantry(true).then(renderPantry).catch(() => {});
+    }
+
+    // "Show more" rows: a click draws the rest; [data-auto] ones also do it when scrolled into view
+    function showMore(btn) {
+        const kind = btn.dataset.show;
+        if (kind === "lists") { listsShowAll = true; render(); }
+        else if (kind === "pantry") { pantry.showAll = true; renderPantry(); }
+        else if (kind === "ticked") { tickedShowAll.add(Number(btn.dataset.listId)); render(); }
+    }
+    [panel, pantryPanel].forEach((root) => root?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".sl-show-more");
+        if (btn) showMore(btn);
+    }));
+    const showMoreObserver = "IntersectionObserver" in window
+        ? new IntersectionObserver((entries) => {
+            entries.forEach((e) => { if (e.isIntersecting && e.target.isConnected) showMore(e.target); });
+        }, { rootMargin: "0px 0px 200px 0px" })
+        : null;
+    const watched = new Map();   // panel → its observed "Show more" row (replaced on every render)
+    function watchShowMore(root) {
+        if (!showMoreObserver || !root) return;
+        if (watched.has(root)) showMoreObserver.unobserve(watched.get(root));
+        const el = root.querySelector(".sl-show-more[data-auto]");
+        if (el) { showMoreObserver.observe(el); watched.set(root, el); } else watched.delete(root);
     }
 
     window.ShoppingLists = { openPicker, openListsTab, showTab, getPantry, getExpiring, reloadPantry };

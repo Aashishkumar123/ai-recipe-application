@@ -170,7 +170,7 @@ All templates are in the root `templates/` directory (not inside apps). All stat
 
 - `static/sidebar.js` — loaded on every page via `base.html`; handles sidebar toggle/collapse, profile dropdown, sign-in modal, language selection, and the 3-dot chat context menu (rename/delete)
 - `static/chat.js` — loaded only on the chat page; handles message submission, SSE streaming, markdown rendering, copy buttons, and sidebar updates for new chats
-- `static/lists.js` — loaded on every page for signed-in users; renders the sidebar Chats/Lists tabs and the "Add to shopping list" picker. Wrapped in an IIFE and exposes only `window.ShoppingLists`
+- `static/lists.js` — loaded on every page for signed-in users; renders the sidebar Chats/Lists tabs and the "Add to shopping list" picker. Wrapped in an IIFE and exposes only `window.ShoppingLists`. Lists and pantry are loaded whole (offline mode, household sync and "Cook with my pantry" need all of it) but long ones are drawn in part: `LIST_CARDS` (15) list cards, `TICKED_SHOWN` (20) ticked items per open list, `PANTRY_ROWS` (60) pantry rows, then a "Show N more" row (lists and pantry also draw the rest when it scrolls into view). Items still to buy, open lists, and pantry items just added are always drawn
 
 All of these are classic scripts sharing one global scope: a top-level `const`/`let` with the same name in two of them (or in a template's inline `<script>`) is a SyntaxError that silently kills the whole later script. Prefer an IIFE for new page-wide scripts.
 
