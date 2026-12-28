@@ -56,19 +56,115 @@ sidebarSearch?.addEventListener("input", () => {
     const q = sidebarSearch.value.trim().toLowerCase();
     sidebarSearchClear?.classList.toggle("hidden", !q);
     filterSidebarChats(q);
+    window.SidebarChats?.search(q);
 });
 
 sidebarSearchClear?.addEventListener("click", () => {
     if (sidebarSearch) { sidebarSearch.value = ""; sidebarSearch.focus(); }
     sidebarSearchClear.classList.add("hidden");
     filterSidebarChats("");
+    window.SidebarChats?.search("");
 });
 
 // Clear search when starting a new chat
 document.getElementById("new-chat-btn")?.addEventListener("click", () => {
     if (sidebarSearch) { sidebarSearch.value = ""; sidebarSearchClear?.classList.add("hidden"); }
     filterSidebarChats("");
+    window.SidebarChats?.search("");
 });
+
+// --- Older sidebar chats ---
+// The sidebar starts with pinned chats + the newest page (context_processors.SIDEBAR_PAGE_SIZE).
+// Reaching #sidebar-more loads the next page; a search also asks the server, so chats that
+// aren't loaded yet still turn up (under "More results").
+window.SidebarChats = (function () {
+    const historyEl = document.getElementById("sidebar-history");
+    const LABELS = { today: "Today", yesterday: "Yesterday", week: "Last 7 days", older: "Older", search: "More results" };
+    let loading = null;
+    let searchTimer = null;
+    let searchSeq = 0;
+
+    // The list for a date section, made (in date order, above "Show more") if it isn't there yet
+    function listFor(key) {
+        let list = document.getElementById(`sidebar-list-${key}`);
+        if (list) return list;
+        const section = document.createElement("div");
+        section.id = `sidebar-section-${key}`;
+        section.innerHTML = `<p class="text-zinc-600 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1.5">${LABELS[key]}</p>` +
+            `<div id="sidebar-list-${key}" class="space-y-0.5"></div>`;
+        const more = document.getElementById("sidebar-more");
+        const search = document.getElementById("sidebar-section-search");
+        historyEl.insertBefore(section, key === "search" ? more : (search || more));
+        return section.lastElementChild;
+    }
+
+    function append(items, key) {
+        let added = 0;
+        items.forEach((it) => {
+            if (document.querySelector(`.chat-menu-btn[data-chat-id="${it.id}"]`)) return;   // already listed
+            const tpl = document.createElement("template");
+            tpl.innerHTML = it.html.trim();
+            listFor(key || it.bucket).appendChild(tpl.content);
+            added++;
+        });
+        return added;
+    }
+
+    function currentQuery() {
+        return sidebarSearch?.value.trim().toLowerCase() || "";
+    }
+
+    function loadMore() {
+        const more = document.getElementById("sidebar-more");
+        if (loading || !more) return loading || Promise.resolve();
+        const btn = document.getElementById("sidebar-more-btn");
+        if (btn) btn.textContent = "Loading…";
+        loading = fetch(`/chat/api/sidebar-chats/?before=${encodeURIComponent(more.dataset.before)}`)
+            .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+            .then((data) => {
+                // Rows already shown as search results move to their date section
+                data.items.forEach((it) => document.querySelector(`#sidebar-section-search .chat-menu-btn[data-chat-id="${it.id}"]`)?.closest(".chat-item")?.remove());
+                append(data.items);
+                if (data.has_more && data.before) more.dataset.before = data.before;
+                else { observer?.disconnect(); more.remove(); }
+                if (currentQuery()) filterSidebarChats(currentQuery());
+                if (btn) btn.textContent = "Show more chats";
+            })
+            .catch((err) => {
+                console.error("sidebar chats", err);
+                if (btn) btn.textContent = "Couldn't load more. Try again";
+            })
+            .finally(() => { loading = null; });
+        return loading;
+    }
+
+    function search(q) {
+        clearTimeout(searchTimer);
+        const seq = ++searchSeq;
+        document.getElementById("sidebar-section-search")?.remove();
+        if (!q || !document.getElementById("sidebar-more")) return;   // everything is loaded: the page filter is enough
+        searchTimer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/chat/api/sidebar-chats/?q=${encodeURIComponent(q)}`);
+                if (!res.ok || seq !== searchSeq) return;
+                const data = await res.json();
+                if (seq !== searchSeq) return;
+                if (append(data.items, "search")) filterSidebarChats(currentQuery());
+            } catch (err) { console.error("sidebar search", err); }
+        }, 250);
+    }
+
+    const more = document.getElementById("sidebar-more");
+    const observer = more && historyEl && "IntersectionObserver" in window
+        ? new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) loadMore();
+        }, { root: historyEl, rootMargin: "0px 0px 300px 0px" })
+        : null;
+    if (observer) observer.observe(more);
+    document.getElementById("sidebar-more-btn")?.addEventListener("click", () => loadMore());
+
+    return { loadMore, search };
+})();
 
 // --- Sidebar toggle (mobile) ---
 const sidebar        = document.getElementById("sidebar");

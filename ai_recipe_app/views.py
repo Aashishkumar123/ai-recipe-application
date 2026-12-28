@@ -424,8 +424,36 @@ def older_messages(request):
     page = list(older.order_by("-timestamp", "-id")[:CHAT_PAGE_SIZE + 1])
     has_more = len(page) > CHAT_PAGE_SIZE
     messages = page[:CHAT_PAGE_SIZE][::-1]
-    html = render_to_string("partials/chat_messages.html", {"messages": messages, "chat_obj": chat_obj}, request=request)
+    html = render_to_string("partials/chat_messages.html", {"messages": messages, "chat_obj": chat_obj})
     return JsonResponse({"html": html, "has_more": has_more, "count": len(messages)})
+
+
+@require_http_methods(["GET"])
+def sidebar_chats(request):
+    """More sidebar rows: the next page after chat `before`, or (with `q`) chats whose title matches.
+    Pinned chats are always on the page already, so they're left out."""
+    from context_processors import SIDEBAR_PAGE_SIZE, bucket_starts, chat_bucket
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+    chats = Chat.objects.filter(user=request.user, is_archived=False, is_pinned=False)
+    q = request.GET.get("q", "").strip()[:100]
+    if q:
+        chats = chats.filter(title__icontains=q)
+    elif request.GET.get("before"):
+        cursor = chats.filter(id=_uuid_or_none(request.GET["before"])).first()
+        if not cursor:
+            return JsonResponse({"error": "Unknown chat"}, status=400)
+        chats = chats.filter(Q(created_at__lt=cursor.created_at) | Q(created_at=cursor.created_at, id__lt=cursor.id))
+    page = list(chats.order_by("-created_at", "-id")[:SIDEBAR_PAGE_SIZE + 1])
+    has_more = len(page) > SIDEBAR_PAGE_SIZE
+    page = page[:SIDEBAR_PAGE_SIZE]
+    starts = bucket_starts()
+    items = []
+    for chat in page:
+        bucket = chat_bucket(chat, starts)
+        items.append({"id": str(chat.id), "bucket": bucket,
+                      "html": render_to_string("partials/sidebar_chat_item.html", {"chat": chat, "bucket": bucket})})
+    return JsonResponse({"items": items, "has_more": has_more, "before": items[-1]["id"] if items else None})
 
 
 def _uuid_or_none(value):

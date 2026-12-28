@@ -3,6 +3,25 @@ from datetime import timedelta
 
 VALID_LANGUAGES = ("English", "Hindi", "Spanish", "French", "Japanese")
 
+SIDEBAR_PAGE_SIZE = 30   # unpinned chats in the sidebar before "Show more chats"
+SIDEBAR_SECTIONS = (("today", "Today"), ("yesterday", "Yesterday"), ("week", "Last 7 days"), ("older", "Older"))
+
+
+def bucket_starts():
+    """Start of today, yesterday and seven days ago, for grouping sidebar chats by date."""
+    today = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    return today, today - timedelta(days=1), today - timedelta(days=7)
+
+
+def chat_bucket(chat, starts) -> str:
+    today, yesterday, week = starts
+    if chat.created_at >= today:
+        return "today"
+    if chat.created_at >= yesterday:
+        return "yesterday"
+    return "week" if chat.created_at >= week else "older"
+
+
 def context_processors(request):
     ctx = {
         "theme": request.session.get("theme", "light"),
@@ -37,23 +56,19 @@ def context_processors(request):
     if request.user.is_authenticated and not request.user.onboarded:
         ctx["onboarding"] = onboarding_context()
     if request.user.is_authenticated:
-        now = timezone.now()
-        today_start     = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        yesterday_start = today_start - timedelta(days=1)
-        week_start      = today_start - timedelta(days=7)
-
-        chats = list(request.user.chats.filter(is_archived=False).order_by("-created_at"))
-        for chat in chats:
-            if chat.is_pinned:
-                ctx["chats_pinned"].append(chat)
-            elif chat.created_at >= today_start:
-                ctx["chats_today"].append(chat)
-            elif chat.created_at >= yesterday_start:
-                ctx["chats_yesterday"].append(chat)
-            elif chat.created_at >= week_start:
-                ctx["chats_week"].append(chat)
-            else:
-                ctx["chats_older"].append(chat)
+        # Every pinned chat, then only the newest SIDEBAR_PAGE_SIZE others: the sidebar loads
+        # older ones as it scrolls (/chat/api/sidebar-chats/), so a long history stays cheap.
+        visible = request.user.chats.filter(is_archived=False)
+        ctx["chats_pinned"] = list(visible.filter(is_pinned=True).order_by("-created_at"))
+        recent = list(visible.filter(is_pinned=False).order_by("-created_at", "-id")[:SIDEBAR_PAGE_SIZE + 1])
+        if len(recent) > SIDEBAR_PAGE_SIZE:
+            recent = recent[:SIDEBAR_PAGE_SIZE]
+            ctx["sidebar_more_before"] = str(recent[-1].id)
+        starts = bucket_starts()
+        for chat in recent:
+            ctx[f"chats_{chat_bucket(chat, starts)}"].append(chat)
+        ctx["sidebar_sections"] = [{"key": key, "label": label, "chats": ctx[f"chats_{key}"]}
+                                   for key, label in SIDEBAR_SECTIONS]
 
         # Locked chats (chat_lock.py): the lock modal needs to know whether a passcode exists,
         # and the ⋯ menu whether locked chats are open in this session right now.

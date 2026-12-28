@@ -96,3 +96,61 @@ class HistoryForModelTests(_Base):
         self.assertEqual(len(history), 10)
         self.assertEqual(history[0].content, "q20")    # oldest of the last 10, in order
         self.assertEqual(history[-1].content, "a24")
+
+
+class SidebarPagingTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from context_processors import SIDEBAR_PAGE_SIZE
+        self.size = SIDEBAR_PAGE_SIZE
+        self.user = User.objects.create_user(email="sidebar@example.com")
+        self.client.force_login(self.user)
+        now = timezone.now()
+        self.chats = []
+        for i in range(SIDEBAR_PAGE_SIZE + 12):   # chat 0 is the newest
+            c = Chat.objects.create(user=self.user, title=f"Dish number {i}")
+            Chat.objects.filter(pk=c.pk).update(created_at=now - timedelta(days=i))
+            self.chats.append(c)
+        self.pinned = Chat.objects.create(user=self.user, title="Pinned old one", is_pinned=True)
+        Chat.objects.filter(pk=self.pinned.pk).update(created_at=now - timedelta(days=400))
+
+    def sidebar_ids(self, page):
+        return [c.id for s in page.context["sidebar_sections"] for c in s["chats"]]
+
+    def test_page_shows_pinned_and_newest(self):
+        page = self.client.get(reverse("chat"))
+        self.assertEqual(self.sidebar_ids(page), [c.id for c in self.chats[:self.size]])
+        self.assertIn(self.pinned, page.context["chats_pinned"])
+        self.assertEqual(page.context["sidebar_more_before"], str(self.chats[self.size - 1].id))
+        self.assertContains(page, 'id="sidebar-more"')
+        self.assertNotContains(page, f"Dish number {self.size + 5}<")
+
+    def test_load_more(self):
+        res = self.client.get(reverse("sidebar_chats"), {"before": str(self.chats[self.size - 1].id)}).json()
+        self.assertEqual([i["id"] for i in res["items"]], [str(c.id) for c in self.chats[self.size:]])
+        self.assertFalse(res["has_more"])
+        self.assertTrue(all(i["bucket"] == "older" for i in res["items"]))
+        self.assertIn(f"Dish number {self.size + 11}", res["items"][-1]["html"])
+
+    def test_search_finds_unloaded_chats(self):
+        res = self.client.get(reverse("sidebar_chats"), {"q": f"number {self.size + 7}"}).json()
+        self.assertEqual([i["id"] for i in res["items"]], [str(self.chats[self.size + 7].id)])
+
+    def test_only_own_unarchived_unpinned(self):
+        other = User.objects.create_user(email="o@example.com")
+        Chat.objects.create(user=other, title="Dish number from someone else")
+        Chat.objects.filter(pk=self.chats[3].pk).update(is_archived=True)
+        res = self.client.get(reverse("sidebar_chats"), {"q": "dish number"}).json()
+        ids = {i["id"] for i in res["items"]}
+        self.assertNotIn(str(self.chats[3].id), ids)
+        self.assertFalse(any("someone else" in i["html"] for i in res["items"]))
+        res = self.client.get(reverse("sidebar_chats"), {"q": "pinned"}).json()
+        self.assertEqual(res["items"], [])
+
+    def test_bad_cursor_and_signed_out(self):
+        self.assertEqual(self.client.get(reverse("sidebar_chats"), {"before": "nope"}).status_code, 400)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("sidebar_chats")).status_code, 401)

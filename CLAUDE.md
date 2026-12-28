@@ -156,7 +156,7 @@ Bot messages are stored as **rendered HTML** (output of `marked.parse()` + `appl
 
 ### Context processor
 
-`context_processors.context_processors` (registered in `settings.py`) runs on every request. For authenticated users it queries all `Chat` rows and buckets them into `chats_today / chats_yesterday / chats_week / chats_older` — these drive the sidebar history without any extra view code.
+`context_processors.context_processors` (registered in `settings.py`) runs on every request. For authenticated users it loads every pinned chat plus the newest `SIDEBAR_PAGE_SIZE` (30) others and buckets them into `chats_today / chats_yesterday / chats_week / chats_older` (also as `sidebar_sections`) — these drive the sidebar history without any extra view code. Rows come from `partials/sidebar_chat_item.html`; `GET /chat/api/sidebar-chats/?before=<chat id>` returns the next page and `?q=` searches titles, so `window.SidebarChats` in `static/sidebar.js` loads more when `#sidebar-more` scrolls into view and shows search matches that aren't loaded yet under "More results".
 
 ### Session-stored preferences
 

@@ -2046,6 +2046,16 @@ select.settings-input::-ms-expand { display: none; }
 [data-theme="light"] #profile-dropdown .plan-chip-pro { color: var(--color-brand-600); }
 [data-theme="light"] #profile-dropdown .text-brand-400 { color: var(--color-brand-600); }
 
+/* "Show more chats" under the sidebar history (sidebar.js loads the next page when it comes into
+   view). Zinc variables, so "Sidebar light mode" flips it. Hidden while searching: search asks the server. */
+.sidebar-more { display: flex; justify-content: center; padding: 0.25rem 0 0.75rem; }
+.sidebar-more-btn {
+    font-size: 11px; color: var(--color-zinc-500); padding: 0.3rem 0.75rem; border-radius: 999px;
+    transition: color .15s, background-color .15s;
+}
+.sidebar-more-btn:hover { color: var(--color-zinc-200); background: var(--color-zinc-800); }
+#sidebar-history.is-searching #sidebar-more { display: none; }
+
 /* Collapsed rail: the icon for the current page / open sidebar tab */
 #sidebar .rail-btn.is-active { background: var(--color-zinc-800); color: var(--color-white); }
 #sidebar .rail-btn.is-active:hover { background: var(--color-zinc-700); }
