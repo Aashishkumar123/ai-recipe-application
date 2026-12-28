@@ -128,7 +128,7 @@
     let activeFilter = "all";
     let activeCollection = null;     // id of the collection being viewed
     let selecting = null;            // Set of recipe ids while adding/removing recipes
-    const PAGE_SIZE = 12;            // 4 rows of the 3-column grid
+    const PAGE_SIZE = 9;             // 3 rows of the 3-column grid
     const pager = document.getElementById("cb-pager");
     let page = Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1);
 
