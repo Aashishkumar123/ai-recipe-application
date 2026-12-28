@@ -709,6 +709,35 @@ body {
 [data-theme="dark"] .welcome-hello { color: #a1a1aa; }
 [data-theme="dark"] .welcome-title { color: #fafafa; }
 
+/* ── Temporary chat (chat.js: .page-chat.is-temporary) ── */
+.temp-chat-btn {
+    display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.6rem; border-radius: 0.6rem;
+    font-size: 0.75rem; font-weight: 500; color: #52525b; border: 1px dashed transparent;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.temp-chat-btn:hover { background: #f4f4f5; color: #18181b; }
+.temp-chat-btn[aria-pressed="true"] { color: #18181b; background: #f4f4f5; border-color: #a1a1aa; }
+.temp-chat-label { display: none; }
+@media (min-width: 640px) { .temp-chat-label { display: inline; } }
+[data-theme="dark"] .temp-chat-btn { color: #a1a1aa; }
+[data-theme="dark"] .temp-chat-btn:hover { background: #27272a; color: #f4f4f5; }
+[data-theme="dark"] .temp-chat-btn[aria-pressed="true"] { color: #f4f4f5; background: #27272a; border-color: #71717a; }
+
+.welcome-temp-note {
+    display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.85rem; padding: 0.45rem 0.75rem;
+    border-radius: 0.75rem; border: 1px dashed #d4d4d8; font-size: 0.78rem; color: #52525b; background: #fafafa;
+}
+.welcome-temp-note[hidden] { display: none; }
+[data-theme="dark"] .welcome-temp-note { border-color: #3f3f46; color: #a1a1aa; background: #18181b; }
+
+/* The message box goes dashed and neutral, so it's clear nothing here is kept */
+.page-chat.is-temporary .chat-input-box { border-style: dashed; border-color: #a1a1aa; }
+.page-chat.is-temporary .chat-input-box:focus-within {
+    border-color: #52525b; box-shadow: 0 2px 16px rgb(0 0 0 / 0.06), 0 0 0 3px rgb(113 113 122 / 0.12);
+}
+[data-theme="dark"] .page-chat.is-temporary .chat-input-box { border-color: #52525b; }
+[data-theme="dark"] .page-chat.is-temporary .chat-input-box:focus-within { border-color: #a1a1aa; box-shadow: 0 0 0 3px rgb(161 161 170 / 0.15); }
+
 .welcome-below { display: none; }
 .page-chat.is-empty .welcome-below { display: block; flex: 1.35 1 0; min-height: 0; overflow-y: auto; padding: 0.25rem 0 1.5rem; }
 .page-chat.is-empty .chat-input-area { padding-bottom: 0.75rem; }

@@ -60,6 +60,14 @@
                 </svg>
                 <span class="hidden sm:inline">New Chat</span>
             </button>
+            {% if user.is_authenticated %}
+            <!-- Temporary chat switch (chat.js): only on an empty chat, or while a temporary one is open -->
+            <button id="temp-chat-btn" type="button" class="temp-chat-btn{% if chat_obj %} hidden{% endif %}" aria-pressed="false"
+                    title="Temporary chat: not saved to your history" aria-label="Temporary chat">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="temp-chat-label">Temporary</span>
+            </button>
+            {% endif %}
             {% include "partials/notif_bell.html" %}
             <button id="share-btn" class="p-2 rounded-lg transition-colors{% if not chat_obj %} hidden{% endif %}" title="Share">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -92,6 +100,10 @@
             <div class="welcome-inner">
                 <p class="welcome-hello" id="welcome-hello" data-name="{{ welcome_name }}">Hi{% if welcome_name %} {{ welcome_name }}{% endif %}</p>
                 <h1 class="welcome-title" id="welcome-title">What are we cooking?</h1>
+                <p class="welcome-temp-note" id="welcome-temp-note" hidden>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    Temporary chat. It won't be saved to your history, and it's gone when you leave or refresh.
+                </p>
             </div>
         </div>
 
@@ -464,10 +476,11 @@
 <script>
 window.TODOIST_CONNECTED   = {{ todoist_connected|yesno:"true,false" }};
 window.USER_AUTHENTICATED  = {{ user.is_authenticated|yesno:"true,false" }};
+window.START_TEMPORARY     = {{ start_temporary|yesno:"true,false" }};   // /chat/?temporary=1
 window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=47"></script>
+<script src="{% static 'chat.js' %}?v=48"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

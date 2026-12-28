@@ -86,6 +86,7 @@ def chat(request, chat_id=None):
         "welcome_name": (request.user.name or "").split(" ")[0] if request.user.is_authenticated else "",
         "welcome_ideas": WELCOME_IDEAS,
         "max_message_chars": MAX_MESSAGE_CHARS,
+        "start_temporary": bool(request.user.is_authenticated and not chat_obj and request.GET.get("temporary") == "1"),
     })
 
 
@@ -174,6 +175,27 @@ def record_anon_message(request) -> None:
         ip_count_add(request, "anon-messages")
 
 
+TEMP_HISTORY_TURNS = 10
+
+
+def temporary_history(raw) -> list:
+    """The earlier turns of a temporary chat, as sent by the page: [{"role": "user"|"bot", "content": "..."}].
+
+    Same limits as stored history: the last TEMP_HISTORY_TURNS messages, each cut to MAX_HISTORY_CHARS.
+    """
+    if not isinstance(raw, list):
+        return []
+    history = []
+    for item in raw[-TEMP_HISTORY_TURNS:]:
+        if not isinstance(item, dict) or not isinstance(item.get("content"), str):
+            continue
+        text = item["content"][:MAX_HISTORY_CHARS]
+        if not text.strip():
+            continue
+        history.append(HumanMessage(content=text) if item.get("role") == "user" else AIMessage(content=text))
+    return history
+
+
 @csrf_protect
 @require_http_methods(["POST"])
 def chat_message(request):
@@ -182,7 +204,11 @@ def chat_message(request):
         data = json.loads(request.body)
         dish_name = data.get("message", "").strip()
         chat_id   = data.get("chat_id")
-    except json.JSONDecodeError:
+        # Temporary chat: nothing is stored; the page sends the earlier turns itself
+        temporary = bool(data.get("temporary")) and request.user.is_authenticated
+        if temporary:
+            chat_id = None
+    except (json.JSONDecodeError, AttributeError):
         logger.warning("chat_message | invalid JSON from user={}", request.user)
         return JsonResponse({"error": "Invalid JSON"}, status=400)
 
@@ -223,15 +249,20 @@ def chat_message(request):
     # Models above the user's plan fall back to the default.
     model_option = resolve(data.get("model") or request.session.get("llm_model"), effective_plan(request.user))
     request.session["llm_model"] = model_option.key
-    logger.info(
-        "chat_message | user={} dish={!r} chat_id={} language={} model={}",
-        request.user, dish_name, chat_id, language, model_option.key,
-    )
+    if temporary:   # don't write what was asked to the logs either
+        logger.info("chat_message | user={} temporary language={} model={}", request.user, language, model_option.key)
+    else:
+        logger.info(
+            "chat_message | user={} dish={!r} chat_id={} language={} model={}",
+            request.user, dish_name, chat_id, language, model_option.key,
+        )
 
     # Resolve or create the Chat row (authenticated users only)
     chat_obj = None
     lc_history = []
-    if request.user.is_authenticated:
+    if temporary:
+        lc_history = temporary_history(data.get("history"))
+    elif request.user.is_authenticated:
         if chat_id:
             chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
             if chat_obj:
@@ -276,7 +307,8 @@ def chat_message(request):
                 done_payload["chat_title"] = chat_obj.title
             yield f"data: {json.dumps(done_payload)}\n\n"
         except Exception as e:
-            logger.error("event_stream error | dish={!r} model={} error={}", dish_name, model_option.key, e)
+            logger.error("event_stream error | dish={!r} model={} error={}",
+                         "(temporary)" if temporary else dish_name, model_option.key, e)
             message = str(e) if model_option.key == DEFAULT_KEY else f"{model_option.label} couldn't answer: {e}"
             yield f"data: {json.dumps({'error': message[:300]})}\n\n"
 
@@ -318,7 +350,7 @@ def image_recipe(request):
     logger.info("image_recipe | dish={!r} user={}", dish_name, request.user)
 
     chat_obj = None
-    if request.user.is_authenticated:
+    if request.user.is_authenticated and not request.POST.get("temporary"):
         chat_id = request.POST.get("chat_id", "").strip()
         if chat_id:
             chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()

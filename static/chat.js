@@ -104,6 +104,10 @@ let currentChatId = (function () {
 // AbortController for the active stream (null when idle)
 let abortController = null;
 
+// Temporary chat: nothing is saved on the server, so the page keeps the turns and sends them back
+let temporaryChat = window.START_TEMPORARY === true;
+let tempHistory   = [];   // [{role: "user"|"bot", content}]
+
 // Image-to-recipe mode state (set by initImageRecipeMode)
 let imageActive      = false;
 let imagePendingFile = null;
@@ -182,6 +186,50 @@ function setEmptyLayout(empty) {
     document.querySelector(".page-chat")?.classList.toggle("is-empty", empty);
 }
 
+// ── Temporary chat ──
+const tempChatBtn = document.getElementById("temp-chat-btn");
+
+function rememberTempTurn(userText, botText) {
+    tempHistory.push({ role: "user", content: userText }, { role: "bot", content: botText });
+    tempHistory = tempHistory.slice(-10);   // the server only uses the last 10 anyway
+}
+
+// The switch shows on an empty chat, and stays while a temporary chat is open (to leave it)
+function refreshTempToggle() {
+    if (!tempChatBtn) return;
+    tempChatBtn.classList.toggle("hidden", hasMessages && !temporaryChat);
+    tempChatBtn.setAttribute("aria-pressed", String(temporaryChat));
+    tempChatBtn.title = temporaryChat
+        ? (hasMessages ? "Leave temporary chat (it will be cleared)" : "Turn off temporary chat")
+        : "Temporary chat: not saved to your history";
+}
+
+function setTemporary(on) {
+    temporaryChat = on;
+    if (!on) tempHistory = [];
+    document.querySelector(".page-chat")?.classList.toggle("is-temporary", on);
+    const note = document.getElementById("welcome-temp-note");
+    if (note) note.hidden = !on;
+    if (!currentChatId && tempChatBtn) {
+        history.replaceState(null, "", on ? "/chat/?temporary=1" : "/chat/");
+    }
+    refreshTempToggle();
+}
+
+tempChatBtn?.addEventListener("click", () => {
+    if (abortController) return;   // wait for the reply to finish
+    if (temporaryChat && hasMessages) {
+        // Leaving a temporary chat throws it away: start a fresh, normal chat
+        if (!confirm("Leave this temporary chat? It will be cleared.")) return;
+        newChatBtn?.click();
+        return;
+    }
+    setTemporary(!temporaryChat);
+    input?.focus();
+});
+
+if (temporaryChat) setTemporary(true);
+
 document.getElementById("use-up-welcome-btn")?.addEventListener("click", () => startPantryCooking({ useUp: true }));
 
 // Suggestion chip clicks
@@ -209,6 +257,7 @@ newChatBtn?.addEventListener("click", () => {
     hasMessages = false;
     currentChatId = null;
     history.pushState(null, "", "/chat/");
+    setTemporary(false);
     updateHeaderTitle("");
     // Clear active highlight from sidebar
     document.querySelectorAll("#sidebar-history a").forEach((a) => {
@@ -2218,7 +2267,8 @@ function showPantryUsePanel(title, data) {
 }
 
 function showMessages() {
-    if (!hasMessages) { hasMessages = true; setEmptyLayout(false); if (welcomeScreen) welcomeScreen.style.display = "none"; document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
+    if (!hasMessages) { hasMessages = true; setEmptyLayout(false); if (welcomeScreen) welcomeScreen.style.display = "none"; if (!temporaryChat) document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
+    refreshTempToggle();
     const bgFloaters = document.getElementById("chat-bg-floaters");
     if (bgFloaters) bgFloaters.hidden = false;
 }
@@ -2415,7 +2465,8 @@ async function streamImageRecipe(file) {
 
     const formData = new FormData();
     formData.append("image", file);
-    if (currentChatId) formData.append("chat_id", currentChatId);
+    if (temporaryChat) formData.append("temporary", "1");
+    else if (currentChatId) formData.append("chat_id", currentChatId);
 
     try {
         const response = await fetch("/chat/api/image-recipe/", {
@@ -2500,7 +2551,9 @@ async function streamResponse(userMessage) {
         const response = await fetch("/chat/api/message/", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
-            body: JSON.stringify({ message: userMessage, chat_id: currentChatId, model: selectedModel }),
+            body: JSON.stringify(temporaryChat
+                ? { message: userMessage, model: selectedModel, temporary: true, history: tempHistory }
+                : { message: userMessage, chat_id: currentChatId, model: selectedModel }),
             signal: abortController.signal,
         });
         if (!response.ok) { await showRequestError(bubble, response, "Error generating recipe."); return; }
@@ -2538,6 +2591,7 @@ async function streamResponse(userMessage) {
                             applyRecipeStyles(bubble);
                         }
                         updateMsgCount();
+                        if (temporaryChat) rememberTempTurn(userMessage, fullText);
                         streamChatId = data.chat_id || streamChatId;
                         if (data.chat_id && !currentChatId) {
                             currentChatId = data.chat_id;
@@ -2579,6 +2633,7 @@ async function streamResponse(userMessage) {
                     bubble.innerHTML = `<p class="text-sm text-gray-400">Response was stopped before completion.</p>`;
                 }
             }
+            if (temporaryChat && fullText.trim()) rememberTempTurn(userMessage, fullText);
             const saveId = streamChatId || currentChatId;
             if (saveId && bubble.innerHTML) {
                 fetch("/chat/api/save-bot-message/", {
