@@ -266,6 +266,9 @@ document.getElementById("header-new-chat-btn")?.addEventListener("click", () => 
 // New chat — reset to welcome screen
 newChatBtn?.addEventListener("click", () => {
     messageList?.querySelectorAll(".chat-msg").forEach((el) => el.remove());
+    document.getElementById("older-messages")?.remove();
+    olderCount = 0;
+    chatPrompts = [];
     if (welcomeScreen) welcomeScreen.style.display = "";
     setEmptyLayout(true);
     const bgFloaters = document.getElementById("chat-bg-floaters");
@@ -304,10 +307,14 @@ const msgCountBadge   = document.getElementById("msg-count-badge");
 const msgCountText    = document.getElementById("msg-count-text");
 const msgNavDropdown  = document.getElementById("msg-nav-dropdown");
 let   _liveMsgCounter = 0;
+// Messages of this chat not on the page yet (earlier pages), and every question asked in it
+let   olderCount = Math.max(0, (window.CHAT_TOTAL || 0) - (messageList?.querySelectorAll(".chat-msg").length ?? 0));
+let   chatPrompts = [];
+try { chatPrompts = JSON.parse(document.getElementById("chat-prompts")?.textContent || "[]"); } catch { /* none */ }
 
 function updateMsgCount() {
     if (!msgCountBadge || !msgCountText) return;
-    const n = messageList?.querySelectorAll(".chat-msg").length ?? 0;
+    const n = (messageList?.querySelectorAll(".chat-msg").length ?? 0) + olderCount;
     if (n === 0) { msgCountBadge.classList.add("hidden"); return; }
     msgCountText.textContent = `${n} message${n === 1 ? "" : "s"}`;
     msgCountBadge.classList.remove("hidden");
@@ -317,7 +324,25 @@ function buildMsgNav() {
     if (!msgNavDropdown) return;
     msgNavDropdown.innerHTML = "";
     const userMsgs = messageList?.querySelectorAll(".chat-msg:has(.user-bubble)") ?? [];
-    if (!userMsgs.length) {
+    // Questions from earlier pages that aren't loaded yet: picking one loads pages until it's there
+    const notLoaded = chatPrompts.filter((p) => !document.getElementById(`user-msg-${currentChatId}-${p.id}`));
+    notLoaded.forEach((p) => {
+        const btn  = document.createElement("button");
+        btn.className   = "msg-nav-item";
+        btn.textContent = p.text.length > 55 ? p.text.slice(0, 55) + "…" : p.text;
+        btn.setAttribute("role", "menuitem");
+        btn.addEventListener("click", async () => {
+            closeMsgNav();
+            const id = `user-msg-${currentChatId}-${p.id}`;
+            while (!document.getElementById(id) && document.getElementById("older-messages")) {
+                if (!(await loadOlderMessages())) break;
+            }
+            // Straight there: a smooth scroll would pass (and load photos for) every recipe on the way
+            document.getElementById(id)?.scrollIntoView({ behavior: "instant", block: "center" });
+        });
+        msgNavDropdown.appendChild(btn);
+    });
+    if (!userMsgs.length && !notLoaded.length) {
         const empty = document.createElement("p");
         empty.className = "msg-nav-empty";
         empty.textContent = "No messages yet";
@@ -1059,7 +1084,34 @@ function applyRecipeStyles(bubble) {
     injectMealPlanListButton(bubble);   // needs the .meal-plan-scroll wrapper from styleMealPlanTable
     injectSaveButtons(bubble);
     animateInstructions(bubble);
+    if (bubble.dataset.saved) observeRecipeMedia(bubble);   // photos + videos once it scrolls into view
+    else injectRecipeImage(bubble);
+}
+
+// Saved replies fetch their photos and videos only when they come near the screen, so opening
+// a long chat doesn't look up media for every recipe in it.
+const recipeMediaObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            recipeMediaObserver.unobserve(entry.target);
+            loadRecipeMedia(entry.target);
+        });
+    }, { root: document.getElementById("message-list"), rootMargin: "400px 0px" })
+    : null;
+
+function observeRecipeMedia(bubble) {
+    if (bubble.dataset.mediaWatched) return;
+    bubble.dataset.mediaWatched = "1";
+    if (recipeMediaObserver) recipeMediaObserver.observe(bubble);
+    else loadRecipeMedia(bubble);
+}
+
+function loadRecipeMedia(bubble) {
     injectRecipeImage(bubble);
+    const blocks = bubble.querySelectorAll(".recipe-block");
+    if (blocks.length) blocks.forEach((b) => injectYouTubeVideos(b, { quiet: true }));
+    else injectYouTubeVideos(bubble, { quiet: true });
 }
 
 // Videos per dish for this tab, so reopening a saved chat shows them straight away
@@ -2346,17 +2398,67 @@ function showMessages() {
 
 // Apply to any history bubbles already in the DOM.
 // First strip any stale placeholders that were accidentally persisted before this fix.
-document.querySelectorAll(".bot-bubble .recipe-hero-placeholder").forEach(el => el.remove());
-document.querySelectorAll(".bot-bubble").forEach(bubble => {
-    bubble.dataset.saved = "1";   // already on screen: no entrance animation or loading placeholders
-    applyRecipeStyles(bubble);
-    const ytBlocks = bubble.querySelectorAll(".recipe-block");
-    if (ytBlocks.length) {
-        ytBlocks.forEach(b => injectYouTubeVideos(b, { quiet: true }));
-    } else {
-        injectYouTubeVideos(bubble, { quiet: true });
-    }
-});
+function hydrateSavedBubbles(root) {
+    root.querySelectorAll(".bot-bubble .recipe-hero-placeholder").forEach(el => el.remove());
+    root.querySelectorAll(".bot-bubble").forEach(bubble => {
+        bubble.dataset.saved = "1";   // already on screen: no entrance animation or loading placeholders
+        applyRecipeStyles(bubble);    // photos + videos load when it scrolls into view
+    });
+}
+hydrateSavedBubbles(document);
+
+// ── Earlier messages ────────────────────────────────────────
+// A chat opens with its newest messages (CHAT_PAGE_SIZE in views.py); scrolling near the top
+// loads the page before them from /chat/api/older-messages/, keeping the view where it was.
+const olderBox = document.getElementById("older-messages");
+let olderLoading = null;
+
+function loadOlderMessages() {
+    if (olderLoading) return olderLoading;
+    if (!olderBox?.isConnected || !currentChatId) return Promise.resolve(false);
+    const btn = document.getElementById("older-messages-btn");
+    olderBox.classList.add("is-loading");
+    if (btn) btn.textContent = "Loading earlier messages…";
+    olderLoading = (async () => {
+        try {
+            const res = await fetch(`/chat/api/older-messages/?chat_id=${encodeURIComponent(currentChatId)}&before=${encodeURIComponent(olderBox.dataset.before)}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            // Keep the first visible message where it is on screen while the older ones go in above it
+            const anchor = [...messageList.querySelectorAll(".chat-msg")].find((el) => el.getBoundingClientRect().bottom > messageList.getBoundingClientRect().top);
+            const anchorTop = anchor?.getBoundingClientRect().top;
+            const tpl = document.createElement("template");
+            tpl.innerHTML = data.html;
+            const added = [...tpl.content.querySelectorAll(".chat-msg")];
+            olderBox.after(tpl.content);
+            added.forEach(hydrateSavedBubbles);
+            if (anchor) messageList.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+            olderCount = Math.max(0, olderCount - added.length);
+            if (added.length) olderBox.dataset.before = added[0].dataset.msgId;
+            if (!data.has_more || !added.length) { olderObserver?.disconnect(); olderBox.remove(); olderCount = 0; }
+            updateMsgCount();
+            return true;
+        } catch (err) {
+            console.error("older messages", err);
+            if (btn) btn.textContent = "Couldn't load earlier messages. Try again";
+            return false;
+        } finally {
+            olderBox.classList.remove("is-loading");
+            if (btn && olderBox.isConnected && !btn.textContent.startsWith("Couldn't")) btn.textContent = "Show earlier messages";
+            olderLoading = null;
+        }
+    })();
+    return olderLoading;
+}
+
+const olderObserver = olderBox && "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) loadOlderMessages();
+    }, { root: messageList, rootMargin: "600px 0px 0px 0px" })
+    : null;
+// Start watching after the page has opened at the bottom, so it doesn't fire straight away
+if (olderObserver) requestAnimationFrame(() => requestAnimationFrame(() => olderBox.isConnected && olderObserver.observe(olderBox)));
+document.getElementById("older-messages-btn")?.addEventListener("click", () => loadOlderMessages());
 
 const copyIconSvg     = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 const checkIconSvg    = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;

@@ -441,6 +441,22 @@ body {
 }
 
 /* ── Header message count badge + nav dropdown ── */
+/* Long chats: off-screen messages skip layout and paint until they come near the screen.
+   "auto" makes the browser remember each message's real height once it has been drawn. */
+#message-list > .chat-msg { content-visibility: auto; contain-intrinsic-size: auto 280px; }
+
+/* "Show earlier messages" at the top of a long chat (chat.js loads them as it scrolls into view) */
+.older-messages { display: flex; justify-content: center; padding: 1rem 1rem 0.25rem; }
+.older-messages-btn {
+    font-size: 0.75rem; font-weight: 500; color: #6b7280;
+    padding: 0.4rem 0.9rem; border-radius: 999px; border: 1px solid #e5e7eb; background: #fff;
+    transition: color .15s, border-color .15s;
+}
+.older-messages-btn:hover { color: var(--color-brand-600); border-color: var(--color-brand-300); }
+.older-messages.is-loading .older-messages-btn { pointer-events: none; opacity: .7; }
+[data-theme="dark"] .older-messages-btn { color: #a1a1aa; border-color: #3f3f46; background: #18181b; }
+[data-theme="dark"] .older-messages-btn:hover { color: var(--color-brand-300); border-color: var(--color-brand-700); }
+
 .msg-count-badge {
     display: flex;
     align-items: center;

@@ -1,9 +1,12 @@
 import re
 import json
+import uuid
 from io import BytesIO
 from django.conf import settings
 from django.http import JsonResponse, StreamingHttpResponse, HttpResponse
+from django.db.models import Q
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
@@ -33,6 +36,8 @@ MAX_RECIPE_TITLE_CHARS = 200
 # model as history
 MAX_SAVED_REPLY_CHARS = 400_000
 MAX_HISTORY_CHARS = 8000
+# A chat page opens with its newest messages; older ones load as you scroll up (older_messages)
+CHAT_PAGE_SIZE = 20
 
 logger.debug("Importing ai_recipe_app.views")
 
@@ -62,10 +67,15 @@ def chat(request, chat_id=None):
             return render(request, "404.html")
         if chat_lock.blocked(chat_obj, request):
             return render(request, "chat_locked.html", {"chat_obj": chat_obj})
-        chat_history = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")
-        logger.debug("Loaded chat history | chat_id={} messages={}", chat_id, chat_history.count())
+        all_messages = ChatMessage.objects.filter(chat=chat_obj)
+        chat_total = all_messages.count()
+        chat_history = list(all_messages.order_by("-timestamp", "-id")[:CHAT_PAGE_SIZE])[::-1]
+        # Every question in the chat, for the header's message list (older ones load on demand)
+        chat_prompts = [{"id": m_id, "text": text[:80]} for m_id, text in
+                        all_messages.filter(sender="user").order_by("timestamp", "id").values_list("id", "content")]
+        logger.debug("Loaded chat history | chat_id={} messages={} shown={}", chat_id, chat_total, len(chat_history))
     else:
-        chat_history = []
+        chat_history, chat_total, chat_prompts = [], 0, []
     todoist_connected = (request.user.is_authenticated and UserIntegrations.objects
                          .filter(user=request.user).exclude(todoist_token="").exists())
     # Recipes from this chat already in the cookbook, so their Save buttons start as "Saved"
@@ -77,6 +87,7 @@ def chat(request, chat_id=None):
     current_model = resolve(request.session.get("llm_model"), plan)
     return render(request, "chat.html", {
         "chat_history": chat_history, "chat_obj": chat_obj, "todoist_connected": todoist_connected,
+        "chat_total": chat_total, "chat_has_older": chat_total > len(chat_history), "chat_prompts": chat_prompts,
         "saved_recipes": saved_recipes,
         "llm_models": grouped_models(plan),
         "llm_model": current_model,
@@ -277,7 +288,8 @@ def chat_message(request):
             chat_obj = Chat.objects.create(title=chat_title[:255], user=request.user)
             logger.info("New Chat created | id={} title={!r} user={}", chat_obj.id, chat_obj.title, request.user)
         else:
-            past = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")[:10]
+            # The newest 10 messages, oldest first (not the first 10 of a long chat)
+            past = list(ChatMessage.objects.filter(chat=chat_obj).order_by("-timestamp", "-id")[:10])[::-1]
             for msg in past:
                 if msg.sender == "user":
                     lc_history.append(HumanMessage(content=msg.content[:MAX_HISTORY_CHARS]))
@@ -391,6 +403,36 @@ def image_recipe(request):
     response["Cache-Control"] = "no-cache"
     response["X-Accel-Buffering"] = "no"
     return response
+
+
+@require_http_methods(["GET"])
+def older_messages(request):
+    """The CHAT_PAGE_SIZE messages before message `before` in a chat, as rendered HTML for the chat page."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+    chat_obj = Chat.objects.filter(id=_uuid_or_none(request.GET.get("chat_id")), user=request.user).first()
+    if not chat_obj:
+        return JsonResponse({"error": "Chat not found"}, status=404)
+    if chat_lock.blocked(chat_obj, request):
+        return chat_lock.locked_response()
+    try:
+        cursor = ChatMessage.objects.get(chat=chat_obj, id=int(request.GET.get("before", "")))
+    except (ValueError, ChatMessage.DoesNotExist):
+        return JsonResponse({"error": "Unknown message"}, status=400)
+    older = ChatMessage.objects.filter(chat=chat_obj).filter(
+        Q(timestamp__lt=cursor.timestamp) | Q(timestamp=cursor.timestamp, id__lt=cursor.id))
+    page = list(older.order_by("-timestamp", "-id")[:CHAT_PAGE_SIZE + 1])
+    has_more = len(page) > CHAT_PAGE_SIZE
+    messages = page[:CHAT_PAGE_SIZE][::-1]
+    html = render_to_string("partials/chat_messages.html", {"messages": messages, "chat_obj": chat_obj}, request=request)
+    return JsonResponse({"html": html, "has_more": has_more, "count": len(messages)})
+
+
+def _uuid_or_none(value):
+    try:
+        return uuid.UUID(str(value))
+    except (TypeError, ValueError):
+        return None
 
 
 @csrf_protect

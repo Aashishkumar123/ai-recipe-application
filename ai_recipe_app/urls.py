@@ -9,6 +9,7 @@ urlpatterns = [
     path("api/message/", views.chat_message, name="message"),
     path("api/image-recipe/", views.image_recipe, name="image_recipe"),
     path("api/save-bot-message/", views.save_bot_message, name="save_bot_message"),
+    path("api/older-messages/", views.older_messages, name="older_messages"),
     path("api/rename-chat/", views.rename_chat, name="rename_chat"),
     path("api/delete-chat/", views.delete_chat, name="delete_chat"),
     path("api/download-pdf/", views.download_pdf, name="download_pdf"),

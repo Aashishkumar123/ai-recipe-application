@@ -47,7 +47,7 @@
             </div>
             <div id="msg-nav-container">
                 <button id="msg-count-badge" class="msg-count-badge{% if not chat_history %} hidden{% endif %}" aria-haspopup="true" aria-expanded="false">
-                    <span id="msg-count-text">{{ chat_history|length }} message{{ chat_history|length|pluralize }}</span>
+                    <span id="msg-count-text">{{ chat_total }} message{{ chat_total|pluralize }}</span>
                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                 </button>
             </div>
@@ -107,42 +107,13 @@
             </div>
         </div>
 
-        {% for msg in chat_history %}
-            {% if msg.sender == "user" %}
-            <div id="user-msg-{{ chat_obj.id }}-{{ msg.id }}" class="chat-msg group flex justify-end items-end gap-2 px-4 md:px-6 py-3 max-w-4xl mx-auto w-full">
-                <button class="user-copy-btn opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0 p-1.5 rounded-lg transition-all" title="Copy message">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-                    </svg>
-                </button>
-                <div class="user-bubble">
-                    {% if msg.image %}
-                    <img src="{{ msg.image.url }}" class="user-msg-img" alt="Uploaded image">
-                    {% endif %}
-                    <span>{{ msg.content }}</span>
-                </div>
-            </div>
-            {% else %}
-            <div class="chat-msg group flex gap-3 md:gap-4 px-4 md:px-6 py-4 max-w-4xl mx-auto w-full">
-                <div class="bot-avatar shrink-0 mt-0.5">🍳</div>
-                <div class="flex-1 min-w-0">
-                    <div class="bot-bubble">{{ msg.content|safe }}</div>
-                    <div class="mt-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button class="bot-copy-btn p-1.5 rounded-lg transition-all" title="Copy response">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-                            </svg>
-                        </button>
-                        <button class="bot-download-btn p-1.5 rounded-lg transition-all" title="Download as PDF">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            {% endif %}
-        {% endfor %}
+        {% if chat_has_older %}
+        <!-- Earlier messages load when this scrolls into view (chat.js: loadOlderMessages) -->
+        <div id="older-messages" class="older-messages" data-before="{{ chat_history.0.id }}">
+            <button type="button" id="older-messages-btn" class="older-messages-btn">Show earlier messages</button>
+        </div>
+        {% endif %}
+        {% include "partials/chat_messages.html" with messages=chat_history %}
 
     </div>
     {% if chat_history %}
@@ -486,7 +457,9 @@ window.START_TEMPORARY     = {{ start_temporary|yesno:"true,false" }};   // /cha
 window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=51"></script>
+{{ chat_prompts|json_script:"chat-prompts" }}
+<script>window.CHAT_TOTAL = {{ chat_total|default:0 }};   // all messages in this chat, loaded or not</script>
+<script src="{% static 'chat.js' %}?v=52"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible
