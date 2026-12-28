@@ -2007,6 +2007,29 @@ select.settings-input::-ms-expand { display: none; }
 [data-theme="light"] #chat-menu-dropdown > #chat-menu-delete { color: #dc2626; }
 [data-theme="light"] #chat-menu-dropdown > #chat-menu-delete:hover { background: #fef2f2; color: #b91c1c; }
 
+/* Profile menu (partials/profile_dropdown.html) is also outside #sidebar and written with dark
+   zinc classes: flip the zinc scale inside it, the same way as "Sidebar light mode" */
+[data-theme="light"] #profile-dropdown {
+    --color-zinc-950: #f4f4f5;
+    --color-zinc-900: #fff;
+    --color-zinc-800: #f4f4f5;
+    --color-zinc-700: #e4e4e7;
+    --color-zinc-600: #8b8b94;
+    --color-zinc-500: #71717a;
+    --color-zinc-400: #52525b;
+    --color-zinc-300: #3f3f46;
+    --color-zinc-200: #27272a;
+    --color-white: #18181b;
+    border-color: #e4e4e7;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+}
+[data-theme="light"] #profile-dropdown .border-zinc-800\/60 { border-color: #e4e4e7; }
+[data-theme="light"] #profile-dropdown #logout-btn { color: #dc2626; }
+[data-theme="light"] #profile-dropdown #logout-btn:hover { background: #fef2f2; color: #b91c1c; }
+[data-theme="light"] #profile-dropdown .plan-chip-plus { color: #0284c7; }
+[data-theme="light"] #profile-dropdown .plan-chip-pro { color: var(--color-brand-600); }
+[data-theme="light"] #profile-dropdown .text-brand-400 { color: var(--color-brand-600); }
+
 /* Collapsed rail: the icon for the current page / open sidebar tab */
 #sidebar .rail-btn.is-active { background: var(--color-zinc-800); color: var(--color-white); }
 #sidebar .rail-btn.is-active:hover { background: var(--color-zinc-700); }
@@ -3663,6 +3686,26 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 .cb-chip-tag { @apply text-gray-500; }
 [data-theme="dark"] .cb-chip { @apply bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-zinc-100 hover:border-zinc-600; }
 [data-theme="dark"] .cb-chip.is-active { background: var(--color-brand-600); border-color: var(--color-brand-600); color: #fff; }
+
+/* Pages under the recipe grid (cookbook.html) */
+.cb-pager { @apply flex flex-col sm:flex-row items-center justify-between gap-3 mt-6; }
+.cb-pager[hidden] { display: none; }
+.cb-pager-info { @apply text-xs text-gray-500 tabular-nums; }
+.cb-pager-pages { @apply flex items-center gap-1; }
+.cb-page-btn {
+    @apply min-w-8 h-8 px-2 inline-flex items-center justify-center rounded-lg text-xs font-medium tabular-nums
+           border border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors;
+}
+.cb-page-btn.is-arrow { @apply border-gray-200 bg-white hover:border-gray-300; }
+.cb-page-btn.is-current { background: var(--color-brand-500); border-color: var(--color-brand-500); color: #fff; }
+.cb-page-btn:disabled { @apply opacity-40 pointer-events-none; }
+.cb-page-btn:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+.cb-page-gap { @apply min-w-6 text-center text-xs text-gray-400 select-none; }
+[data-theme="dark"] .cb-pager-info { @apply text-zinc-500; }
+[data-theme="dark"] .cb-page-btn { @apply text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100; }
+[data-theme="dark"] .cb-page-btn.is-arrow { @apply bg-zinc-900 border-zinc-700 hover:border-zinc-600; }
+[data-theme="dark"] .cb-page-btn.is-current { background: var(--color-brand-600); border-color: var(--color-brand-600); color: #fff; }
+[data-theme="dark"] .cb-page-gap { @apply text-zinc-600; }
 
 .cb-card { @apply relative block overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-md; }
 .cb-card-link { @apply absolute inset-0 z-[1] rounded-2xl; }

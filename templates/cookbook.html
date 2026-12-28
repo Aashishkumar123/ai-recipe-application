@@ -94,6 +94,8 @@
                 </article>
                 {% endfor %}
             </div>
+            <!-- Pages (filled by the script below; hidden when everything fits on one page) -->
+            <nav id="cb-pager" class="cb-pager" aria-label="Recipe pages" hidden></nav>
             <div id="cb-no-results" class="hidden text-center py-16">
                 <p class="text-sm font-medium" id="cb-no-results-title">No recipes match</p>
                 <p class="page-text-muted text-xs mt-1" id="cb-no-results-hint">Try a different search or filter.</p>
@@ -126,6 +128,9 @@
     let activeFilter = "all";
     let activeCollection = null;     // id of the collection being viewed
     let selecting = null;            // Set of recipe ids while adding/removing recipes
+    const PAGE_SIZE = 12;            // 4 rows of the 3-column grid
+    const pager = document.getElementById("cb-pager");
+    let page = Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1);
 
     // ── Collections ──
     const csrf = () => document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
@@ -321,16 +326,57 @@
         return card.dataset[field] === value;
     }
 
-    function apply() {
-        const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-        let shown = 0;
-        const coll = selecting ? null : current();
-        cards.forEach((card) => {
-            const inCollection = !coll || coll.recipe_ids.includes(Number(card.dataset.id));
-            const visible = inCollection && matchesFilter(card) && terms.every((t) => card.dataset.search.includes(t));
-            card.hidden = !visible;
-            if (visible) shown++;
+    // Page numbers to show: always the first and last, the current one and its neighbours, "…" between
+    function pageNumbers(total) {
+        const want = new Set([1, total, page - 1, page, page + 1].filter((n) => n >= 1 && n <= total));
+        const out = [];
+        [...want].sort((a, b) => a - b).forEach((n, i, arr) => {
+            if (i && n - arr[i - 1] > 1) out.push(n - arr[i - 1] === 2 ? n - 1 : "…");
+            out.push(n);
         });
+        return out;
+    }
+
+    function renderPager(total, count) {
+        pager.hidden = total <= 1;
+        if (total <= 1) { pager.innerHTML = ""; return; }
+        const from = (page - 1) * PAGE_SIZE + 1;
+        const to = Math.min(page * PAGE_SIZE, count);
+        const arrow = (dir) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg>`;
+        pager.innerHTML =
+            `<p class="cb-pager-info">${from}–${to} of ${count}</p>` +
+            `<div class="cb-pager-pages">` +
+            `<button type="button" class="cb-page-btn is-arrow" data-page="${page - 1}"${page === 1 ? " disabled" : ""} aria-label="Previous page">${arrow("prev")}</button>` +
+            pageNumbers(total).map((n) => n === "…"
+                ? `<span class="cb-page-gap" aria-hidden="true">…</span>`
+                : `<button type="button" class="cb-page-btn${n === page ? " is-current" : ""}" data-page="${n}"${n === page ? ' aria-current="page"' : ""} aria-label="Page ${n}">${n}</button>`).join("") +
+            `<button type="button" class="cb-page-btn is-arrow" data-page="${page + 1}"${page === total ? " disabled" : ""} aria-label="Next page">${arrow("next")}</button>` +
+            `</div>`;
+    }
+
+    // Keep ?page= in the address so Back from a recipe returns to the same page
+    function rememberPage() {
+        const url = new URL(location.href);
+        if (page > 1) url.searchParams.set("page", page); else url.searchParams.delete("page");
+        history.replaceState(history.state, "", url);
+    }
+
+    // keepPage: only a page click keeps the current page; a new search / filter / collection starts at page 1
+    function apply({ keepPage = false } = {}) {
+        if (!keepPage) page = 1;
+        const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        const coll = selecting ? null : current();
+        const matching = cards.filter((card) => {
+            const inCollection = !coll || coll.recipe_ids.includes(Number(card.dataset.id));
+            return inCollection && matchesFilter(card) && terms.every((t) => card.dataset.search.includes(t));
+        });
+        const shown = matching.length;
+        const total = Math.max(1, Math.ceil(shown / PAGE_SIZE));
+        page = Math.min(page, total);
+        const onPage = new Set(matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
+        cards.forEach((card) => { card.hidden = !onPage.has(card); });
+        renderPager(total, shown);
+        rememberPage();
         noResults.classList.toggle("hidden", shown > 0);
         const empty = coll && !coll.recipe_ids.length;
         document.getElementById("cb-no-results-title").textContent = empty ? "This collection is empty" : "No recipes match";
@@ -345,8 +391,22 @@
         document.querySelectorAll(".cb-chip").forEach((c) => c.classList.toggle("is-active", c === chip));
         apply();
     });
-    search.addEventListener("input", apply);
-    refresh();
+    search.addEventListener("input", () => apply());
+    pager.addEventListener("click", (e) => {
+        const btn = e.target.closest(".cb-page-btn");
+        if (!btn || btn.disabled) return;
+        page = Number(btn.dataset.page);
+        apply({ keepPage: true });
+        // Back to the top of the grid for the new page
+        const scroller = grid.closest(".settings-body");
+        const top = grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
+        if (scroller.scrollTop > top) scroller.scrollTo({ top, behavior: "smooth" });
+    });
+    // First load keeps the ?page= from the address
+    renderBar();
+    renderHead();
+    renderSelecting();
+    apply({ keepPage: true });
 })();
 </script>
 {% endblock %}
