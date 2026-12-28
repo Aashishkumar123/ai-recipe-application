@@ -198,9 +198,28 @@
 
     {% if user.is_authenticated %}
     <!-- Shopping lists (Lists tab) — rendered by lists.js -->
-    <div id="sidebar-lists" class="sc-hide hidden flex-1 overflow-y-auto px-2 py-2"></div>
+    <div id="sidebar-lists" data-owner="{{ user.pk }}" class="sc-hide hidden flex-1 overflow-y-auto px-2 py-2"></div>
     <!-- Pantry (Pantry tab) — rendered by lists.js -->
     <div id="sidebar-pantry" class="sc-hide hidden flex-1 overflow-y-auto px-2 py-2"></div>
+    <script>
+    // Open the last-used tab before the first paint, so a refresh doesn't flash the chat list
+    // (lists.js then loads the tab's content). Same storage key as TAB_KEY in lists.js.
+    (function () {
+        var tab;
+        try { tab = localStorage.getItem("sidebarTab"); } catch (e) { return; }
+        if (tab !== "lists" && tab !== "pantry") return;
+        document.querySelectorAll("[data-sidebar-tab]").forEach(function (btn) {
+            var on = btn.dataset.sidebarTab === tab;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-selected", on);
+        });
+        ["sidebar-history", "sidebar-search-wrap"].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.add("hidden");
+        });
+        document.getElementById(tab === "lists" ? "sidebar-lists" : "sidebar-pantry").classList.remove("hidden");
+    })();
+    </script>
     {% endif %}
 
     <!-- Collapsed icon rail (shown only when collapsed) -->

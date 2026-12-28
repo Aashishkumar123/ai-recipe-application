@@ -264,6 +264,16 @@
 
     document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleSync(0); else scheduleSync(); });
 
+    // Last copy of the Lists / Pantry tabs for this browser tab, shown right away after a refresh
+    // while the fresh copy loads (instead of a skeleton). Keyed by account so a shared tab never mixes them.
+    const SNAPSHOT_KEY = `sidebar-snapshot:${panel.dataset.owner || ""}:`;
+    function saveSnapshot(kind, data) {
+        try { sessionStorage.setItem(SNAPSHOT_KEY + kind, JSON.stringify(data)); } catch { /* storage full or unavailable */ }
+    }
+    function readSnapshot(kind) {
+        try { return JSON.parse(sessionStorage.getItem(SNAPSHOT_KEY + kind)); } catch { return null; }
+    }
+
     async function load(force = false) {
         if (loaded && !force) return lists;
         if (!loading) {
@@ -271,6 +281,7 @@
                 const before = new Set(lists.flatMap((l) => l.items.map((i) => i.id)));
                 lists = data.lists;
                 aisles = data.aisles || [];
+                saveSnapshot("lists", { lists: data.lists, aisles: aisles, household: data.household });
                 if (loaded) lists.forEach((l) => l.items.forEach((i) => { if (!before.has(i.id)) flashIds.add(i.id); }));
                 loaded = true;
                 setHousehold(data.household);
@@ -320,13 +331,27 @@
         searchWrap?.classList.toggle("hidden", isLists || isPantry);
         try { localStorage.setItem(TAB_KEY, tab); } catch { /* storage unavailable */ }
         if (isPantry) {
-            if (!pantry.loaded) pantryPanel.innerHTML = skeleton("pantry");
+            const snap = !pantry.loaded && readSnapshot("pantry");
+            if (snap) {
+                pantry.items = snap.items || [];
+                if (snap.aisles?.length) aisles = snap.aisles;
+                setHousehold(snap.household);
+                queue.forEach(applyLocal);
+                renderPantry();
+            } else if (!pantry.loaded) pantryPanel.innerHTML = skeleton("pantry");
             loadPantry().then(renderPantry).catch(() => {
                 pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load your pantry.</p>`;
             });
         }
         if (isLists) {
-            if (!loaded) panel.innerHTML = skeleton("lists");
+            const snap = !loaded && readSnapshot("lists");
+            if (snap) {
+                lists = snap.lists || [];
+                aisles = snap.aisles || [];
+                setHousehold(snap.household);
+                queue.forEach(applyLocal);
+                render();
+            } else if (!loaded) panel.innerHTML = skeleton("lists");
             load().then(render).catch(() => {
                 panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load lists.</p>`;
             });
@@ -866,6 +891,7 @@
             pantry.loading = api("pantry/").then((data) => {
                 pantry.items = data.items;
                 if (data.aisles?.length) aisles = data.aisles;
+                saveSnapshot("pantry", { items: data.items, aisles: aisles, household: data.household });
                 pantry.loaded = true;
                 setHousehold(data.household);
                 queue.forEach(applyLocal);

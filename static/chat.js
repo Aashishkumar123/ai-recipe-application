@@ -1062,7 +1062,17 @@ function applyRecipeStyles(bubble) {
     injectRecipeImage(bubble);
 }
 
-async function injectYouTubeVideos(bubble) {
+// Videos per dish for this tab, so reopening a saved chat shows them straight away
+const VIDEO_CACHE_PREFIX = "yt-videos:";
+function cachedVideos(dish) {
+    try { return JSON.parse(sessionStorage.getItem(VIDEO_CACHE_PREFIX + dish)); } catch { return null; }
+}
+function cacheVideos(dish, videos) {
+    try { sessionStorage.setItem(VIDEO_CACHE_PREFIX + dish, JSON.stringify(videos)); } catch { /* storage full or unavailable */ }
+}
+
+// quiet: no skeleton (saved messages on page load: the videos just appear when they arrive)
+async function injectYouTubeVideos(bubble, { quiet = false } = {}) {
     if (bubble.dataset.ytState || bubble.querySelector(".recipe-videos")) return;
     if (bubble.classList.contains("meal-plan-bubble")) return;
     bubble.dataset.ytState = "loading";
@@ -1082,11 +1092,16 @@ async function injectYouTubeVideos(bubble) {
         `<div class="recipe-videos-grid">` +
         `<div class="rv-skel-card"><span class="skel rv-skel-thumb"></span><span class="skel skel-line" style="width:90%"></span><span class="skel skel-line" style="width:55%"></span></div>`.repeat(3) +
         `</div>`;
-    bubble.appendChild(skeleton);
+    const cached = cachedVideos(dishName);
+    if (!quiet && !cached) bubble.appendChild(skeleton);
 
     try {
-        const res  = await fetch(`/chat/api/youtube-videos/?q=${encodeURIComponent(dishName)}`);
-        const data = await res.json();
+        let data = cached ? { videos: cached } : null;
+        if (!data) {
+            const res = await fetch(`/chat/api/youtube-videos/?q=${encodeURIComponent(dishName)}`);
+            data = await res.json();
+            if (res.ok && Array.isArray(data.videos)) cacheVideos(dishName, data.videos);
+        }
         skeleton.remove();
         if (!data.videos?.length || !bubble.isConnected) return;
 
@@ -1237,7 +1252,8 @@ function animateInstructions(bubble) {
             const recipeName = bubble.querySelector("h1")?.textContent.replace(/\p{Emoji}/gu, "").trim() ?? "";
             el.querySelectorAll("li").forEach((li, i) => {
                 li.style.animationDelay = `${i * 0.09}s`;
-                li.classList.add("instruction-step-animated", "instruction-expandable");
+                li.classList.add("instruction-expandable");
+                if (!bubble.dataset.saved) li.classList.add("instruction-step-animated");
                 // Store plain step text before we append any children
                 li.dataset.stepText = li.textContent.trim();
                 li.addEventListener("click", () => expandStep(li, recipeName));
@@ -1770,6 +1786,9 @@ function bubbleHtmlForSave(bubble) {
     return clone.innerHTML;
 }
 
+// Photos per dish for this tab, so reopening a saved chat shows them straight away
+const IMAGE_CACHE_PREFIX = "food-images:";
+
 async function injectRecipeImage(bubble) {
     if (bubble.dataset.imgState || bubble.querySelector(".recipe-hero-img, .recipe-image-grid, .recipe-images-section")) return;
     bubble.dataset.imgState = "loading";
@@ -1778,13 +1797,24 @@ async function injectRecipeImage(bubble) {
     const label = bubble.querySelector("h1") ? recipeTitleOf(bubble) : "";
     if (!label) { delete bubble.dataset.imgState; return; }
 
+    // Saved replies get no placeholder: the photos just appear at the top when they arrive
+    const quiet = !!bubble.dataset.saved;
     const placeholder = document.createElement("div");
     placeholder.className = "recipe-hero-placeholder";
-    bubble.insertBefore(placeholder, bubble.firstChild);
+    let cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(IMAGE_CACHE_PREFIX + label)); } catch { /* storage unavailable */ }
+    if (!quiet && !cached) bubble.insertBefore(placeholder, bubble.firstChild);
+    else bubble.insertBefore(placeholder, bubble.firstChild).hidden = true;
 
     try {
-        const res  = await fetch(`/chat/api/food-images/?q=${encodeURIComponent(label)}`);
-        const data = await res.json();
+        let data = cached ? { images: cached } : null;
+        if (!data) {
+            const res = await fetch(`/chat/api/food-images/?q=${encodeURIComponent(label)}`);
+            data = await res.json();
+            if (res.ok && Array.isArray(data.images)) {
+                try { sessionStorage.setItem(IMAGE_CACHE_PREFIX + label, JSON.stringify(data.images)); } catch { /* storage full */ }
+            }
+        }
 
         if (!placeholder.isConnected || !data.images?.length) {
             placeholder.remove();
@@ -1811,8 +1841,10 @@ async function injectRecipeImage(bubble) {
             img.className = "recipe-hero-img";
             img.loading   = "lazy";
             img.onerror   = () => card.remove();
-            card.classList.add("is-loading");   // skeleton tile until the photo arrives
-            img.onload    = () => card.classList.remove("is-loading");
+            if (!quiet && !cached) {
+                card.classList.add("is-loading");   // skeleton tile until the photo arrives
+                img.onload = () => card.classList.remove("is-loading");
+            }
 
             const overlay = document.createElement("div");
             overlay.className = "recipe-image-overlay";
@@ -2316,12 +2348,13 @@ function showMessages() {
 // First strip any stale placeholders that were accidentally persisted before this fix.
 document.querySelectorAll(".bot-bubble .recipe-hero-placeholder").forEach(el => el.remove());
 document.querySelectorAll(".bot-bubble").forEach(bubble => {
+    bubble.dataset.saved = "1";   // already on screen: no entrance animation or loading placeholders
     applyRecipeStyles(bubble);
     const ytBlocks = bubble.querySelectorAll(".recipe-block");
     if (ytBlocks.length) {
-        ytBlocks.forEach(b => injectYouTubeVideos(b));
+        ytBlocks.forEach(b => injectYouTubeVideos(b, { quiet: true }));
     } else {
-        injectYouTubeVideos(bubble);
+        injectYouTubeVideos(bubble, { quiet: true });
     }
 });
 

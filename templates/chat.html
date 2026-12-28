@@ -145,6 +145,12 @@
         {% endfor %}
 
     </div>
+    {% if chat_history %}
+    <script>
+        // Open at the latest message before the first paint, instead of showing the top and jumping down
+        (function () { var ml = document.getElementById("message-list"); if (ml) ml.scrollTop = ml.scrollHeight; })();
+    </script>
+    {% endif %}
     </div>
 
     <!-- Message nav dropdown — must live outside any transformed ancestor so position:fixed works correctly -->
@@ -480,7 +486,7 @@ window.START_TEMPORARY     = {{ start_temporary|yesno:"true,false" }};   // /cha
 window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=49"></script>
+<script src="{% static 'chat.js' %}?v=51"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible
