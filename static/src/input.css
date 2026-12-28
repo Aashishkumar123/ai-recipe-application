@@ -1009,6 +1009,71 @@ body {
 }
 [data-theme="dark"] .recipe-loading-text { color: #6b7280; }
 
+/* ── Skeleton loaders ──
+   .skel is one grey shape with a soft sweep; the layouts below arrange them to match what's coming.
+   Used for the recipe reply, sidebar Lists / Pantry, notifications, step tips, dish photos and videos. */
+:root { --skel-base: #ededf0; --skel-shine: #f7f7f8; }
+[data-theme="dark"] { --skel-base: #232327; --skel-shine: #2e2e33; }
+.skel {
+    display: block; border-radius: 6px;
+    background: linear-gradient(90deg, var(--skel-base) 0%, var(--skel-shine) 50%, var(--skel-base) 100%);
+    background-size: 200% 100%;
+    animation: skel-sweep 1.6s ease-in-out infinite;
+}
+@keyframes skel-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel, .recipe-hero-placeholder, .recipe-image-card.is-loading { animation: none; } }
+.skel-line { height: 0.6rem; }
+.skel-circle { border-radius: 999px; flex-shrink: 0; }
+
+/* Recipe reply: title, meta chips, ingredients, steps */
+.recipe-loading.recipe-skeleton { display: block; padding: 4px 0 2px; }
+.recipe-skeleton .recipe-loading-text { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.recipe-skeleton .recipe-loading-dots span { width: 5px; height: 5px; }
+.rs-title { height: 1.35rem; width: 58%; border-radius: 8px; }
+.rs-sub { width: 82%; margin-top: 0.7rem; }
+.rs-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.rs-chip { height: 2.1rem; width: 5.5rem; border-radius: 0.65rem; }
+.rs-head { height: 0.8rem; width: 7.5rem; margin-top: 1.5rem; margin-bottom: 0.85rem; }
+.rs-ing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem 1.25rem; }
+.rs-step { display: flex; gap: 0.65rem; align-items: flex-start; margin-bottom: 0.8rem; }
+.rs-step .skel-circle { width: 1.35rem; height: 1.35rem; }
+.rs-step-lines { flex: 1; display: flex; flex-direction: column; gap: 0.45rem; padding-top: 0.2rem; }
+@media (max-width: 520px) { .rs-ing { grid-template-columns: 1fr; } }
+
+/* Sidebar Lists / Pantry (the sidebar flips the zinc scale in light mode, so use its own tones) */
+.sl-skel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.25rem 0.25rem 0; }
+.sl-skel-card { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.65rem; border-radius: 0.6rem; border: 1px solid var(--skel-base); }
+.sl-skel-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.45rem; }
+.sl-skel-box { width: 0.9rem; height: 0.9rem; border-radius: 4px; flex-shrink: 0; }
+.sl-skel-pill { width: 2.6rem; height: 1rem; border-radius: 999px; margin-left: auto; flex-shrink: 0; }
+.sl-skel-btn { height: 2rem; border-radius: 0.55rem; margin-bottom: 0.35rem; }
+#sidebar .skel { --skel-base: #1f1f23; --skel-shine: #2a2a2f; }
+[data-theme="light"] #sidebar .skel { --skel-base: #ececef; --skel-shine: #f6f6f7; }
+
+/* Notifications dropdown */
+.notif-skel { display: flex; gap: 0.7rem; padding: 0.75rem 1rem; }
+.notif-skel .skel-circle { width: 1.9rem; height: 1.9rem; }
+.notif-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.15rem; }
+html:not([data-theme="dark"]) #notif-dropdown .skel { --skel-base: #ededf0; --skel-shine: #f7f7f8; }
+[data-theme="dark"] #notif-dropdown .skel { --skel-base: #303036; --skel-shine: #3a3a41; }
+
+/* Step tip */
+.step-loader.step-skel { display: flex; align-items: flex-start; gap: 0.6rem; }
+.step-skel .skel-circle { width: 1.1rem; height: 1.1rem; margin-top: 1px; }
+.step-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.15rem; }
+.step-skel .skel { --skel-base: color-mix(in srgb, var(--color-brand-500) 12%, transparent); --skel-shine: color-mix(in srgb, var(--color-brand-500) 5%, transparent); }
+
+/* Videos: header + three cards while YouTube results load */
+.recipe-videos-skel .rv-skel-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+.recipe-videos-skel .rv-skel-head .skel-circle { width: 1.9rem; height: 1.9rem; border-radius: 0.6rem; }
+.rv-skel-card { display: flex; flex-direction: column; gap: 0.5rem; }
+.rv-skel-thumb { aspect-ratio: 16 / 9; border-radius: 0.875rem; }
+
+/* Dish photos fade in over a skeleton tile */
+.recipe-image-card.is-loading { background: linear-gradient(90deg, var(--skel-base) 0%, var(--skel-shine) 50%, var(--skel-base) 100%); background-size: 200% 100%; animation: skel-sweep 1.6s ease-in-out infinite; }
+.recipe-image-card .recipe-hero-img { transition: opacity 0.3s; }
+.recipe-image-card.is-loading .recipe-hero-img { opacity: 0; }
+
 /* ── Recipe title (h1) ── */
 .bot-bubble h1 {
     font-size: 1.25rem;
@@ -2329,19 +2394,15 @@ aside ::-webkit-scrollbar-thumb { @apply bg-zinc-700 rounded-full; }
     height: 220px;
     border-radius: 12px;
     margin-bottom: 1rem;
-    background: linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%);
+    background: linear-gradient(90deg, var(--skel-base) 0%, var(--skel-shine) 50%, var(--skel-base) 100%);
     background-size: 200% 100%;
-    animation: shimmer 1.4s infinite;
+    animation: skel-sweep 1.6s ease-in-out infinite;
 }
 @keyframes shimmer {
     0%   { background-position: 200% 0; }
     100% { background-position: -200% 0; }
 }
-[data-theme="dark"] .recipe-hero-placeholder {
-    background: linear-gradient(90deg, #27272a 25%, #3f3f46 50%, #27272a 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.4s infinite;
-}
+
 
 .recipe-images-section {
     margin-bottom: 1.5rem;

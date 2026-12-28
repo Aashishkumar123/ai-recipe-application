@@ -286,6 +286,19 @@
     const history = document.getElementById("sidebar-history");
     const searchWrap = document.getElementById("sidebar-search-wrap");
 
+    // Placeholder rows while the Lists / Pantry tab loads (CSS: "Skeleton loaders")
+    function skeleton(kind) {
+        const line = (w) => `<span class="skel skel-line" style="width:${w}"></span>`;
+        if (kind === "lists") {
+            const card = (w, n) => `<div class="sl-skel-card"><span class="skel sl-skel-box"></span>${line(w)}<span class="skel sl-skel-pill" style="width:${n}"></span></div>`;
+            return `<div class="sl-skel" role="status" aria-label="Loading lists"><span class="skel sl-skel-btn"></span>` +
+                card("55%", "1.4rem") + card("42%", "1.6rem") + card("62%", "1.3rem") + `</div>`;
+        }
+        const row = (w, pill) => `<div class="sl-skel-row"><span class="skel sl-skel-box" style="border-radius:999px"></span>${line(w)}${pill ? '<span class="skel sl-skel-pill"></span>' : ""}</div>`;
+        return `<div class="sl-skel" role="status" aria-label="Loading pantry"><span class="skel sl-skel-btn"></span>` +
+            row("48%", true) + row("62%", false) + row("38%", true) + row("55%", true) + row("44%", false) + `</div>`;
+    }
+
     function showTab(tab) {
         document.querySelectorAll("[data-sidebar-tab]").forEach((btn) => {
             const active = btn.dataset.sidebarTab === tab;
@@ -307,13 +320,13 @@
         searchWrap?.classList.toggle("hidden", isLists || isPantry);
         try { localStorage.setItem(TAB_KEY, tab); } catch { /* storage unavailable */ }
         if (isPantry) {
-            if (!pantry.loaded) pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Loading…</p>`;
+            if (!pantry.loaded) pantryPanel.innerHTML = skeleton("pantry");
             loadPantry().then(renderPantry).catch(() => {
                 pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load your pantry.</p>`;
             });
         }
         if (isLists) {
-            if (!loaded) panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Loading…</p>`;
+            if (!loaded) panel.innerHTML = skeleton("lists");
             load().then(render).catch(() => {
                 panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load lists.</p>`;
             });

@@ -480,7 +480,7 @@ window.START_TEMPORARY     = {{ start_temporary|yesno:"true,false" }};   // /cha
 window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free messages left when signed out
 </script>
 {{ diet_config|json_script:"diet-config" }}
-<script src="{% static 'chat.js' %}?v=48"></script>
+<script src="{% static 'chat.js' %}?v=49"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

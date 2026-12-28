@@ -94,7 +94,7 @@
                                         {% else %}
                                         <div id="avatar-preview-initials"
                                             class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-2xl font-bold select-none ring-2 ring-brand-200">
-                                            {% if user.is_authenticated %}{{ user.get_short_name|first|upper }}{% else %}?{% endif %}
+                                            {% if user.is_authenticated %}{{ user.name|default:user.email|first|upper }}{% else %}?{% endif %}
                                         </div>
                                         <img id="avatar-preview" src="" class="hidden w-16 h-16 rounded-full object-cover ring-2 ring-brand-200" alt="Profile photo">
                                         {% endif %}

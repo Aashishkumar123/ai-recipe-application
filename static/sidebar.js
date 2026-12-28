@@ -883,10 +883,20 @@ function timeAgo(isoString) {
     return `${Math.floor(diff / 86400)}d ago`;
 }
 
+// Placeholder rows the first time the dropdown opens, until the list arrives
+function showNotifSkeleton() {
+    if (!notifList || notifList.querySelector(".notif-item, .notif-skel")) return;
+    notifEmpty?.classList.add("hidden");
+    const row = (a, b) => `<div class="notif-skel" aria-hidden="true"><span class="skel skel-circle"></span>` +
+        `<span class="notif-skel-lines"><span class="skel skel-line" style="width:${a}"></span>` +
+        `<span class="skel skel-line" style="width:${b};height:.5rem"></span></span></div>`;
+    notifList.insertAdjacentHTML("beforeend", row("72%", "48%") + row("60%", "38%") + row("80%", "52%"));
+}
+
 function renderNotifications(notifications) {
     if (!notifList) return;
-    // Remove all items (leave empty state element in place)
-    notifList.querySelectorAll(".notif-item").forEach((el) => el.remove());
+    // Remove all items and placeholders (leave empty state element in place)
+    notifList.querySelectorAll(".notif-item, .notif-skel").forEach((el) => el.remove());
 
     if (notifications.length === 0) {
         notifEmpty?.classList.remove("hidden");
@@ -935,6 +945,8 @@ async function fetchNotifications() {
         updateBadge(data.unread_count || 0);
     } catch (e) {
         console.error("Failed to fetch notifications:", e);
+        notifList?.querySelectorAll(".notif-skel").forEach((el) => el.remove());
+        if (!notifList?.querySelector(".notif-item")) notifEmpty?.classList.remove("hidden");
     }
 }
 
@@ -960,6 +972,7 @@ function openNotifDropdown() {
     notifDropdown.style.left = Math.max(8, rect.right - 320) + "px";
     notifDropdown.classList.remove("hidden");
     notifOpen = true;
+    showNotifSkeleton();
     fetchNotifications();
 }
 

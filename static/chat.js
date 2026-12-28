@@ -182,6 +182,22 @@ input?.addEventListener("keydown", (e) => {
     document.querySelectorAll(".idea-chip[data-meal]").forEach((chip) => { chip.hidden = chip.dataset.meal !== meal; });
 })();
 
+// Grey placeholder recipe card shown while a reply is being written (CSS: "Skeleton loaders")
+function recipeSkeleton(label) {
+    const line = (w, extra = "") => `<span class="skel skel-line${extra}" style="width:${w}"></span>`;
+    const step = (a, b) => `<div class="rs-step"><span class="skel skel-circle"></span><div class="rs-step-lines">${line(a)}${line(b)}</div></div>`;
+    return `<div class="recipe-loading recipe-skeleton" role="status" aria-label="${escHtml(label)}">` +
+        `<p class="recipe-loading-text"><span class="recipe-loading-dots"><span></span><span></span><span></span></span>${escHtml(label)}</p>` +
+        `<span class="skel rs-title"></span>` +
+        line("82%", " rs-sub") +
+        `<div class="rs-chips">${'<span class="skel rs-chip"></span>'.repeat(4)}</div>` +
+        `<span class="skel rs-head"></span>` +
+        `<div class="rs-ing">${["78%", "64%", "86%", "58%", "72%", "66%"].map((w) => line(w)).join("")}</div>` +
+        `<span class="skel rs-head"></span>` +
+        step("94%", "70%") + step("88%", "52%") + step("91%", "63%") +
+        `</div>`;
+}
+
 function setEmptyLayout(empty) {
     document.querySelector(".page-chat")?.classList.toggle("is-empty", empty);
 }
@@ -1055,9 +1071,23 @@ async function injectYouTubeVideos(bubble) {
         .replace(/\p{Emoji}/gu, "").trim();
     if (!dishName) { delete bubble.dataset.ytState; return; }
 
+    // Skeleton where the videos will go, replaced (or removed) once YouTube answers
+    const skeleton = document.createElement("div");
+    skeleton.className = "recipe-videos recipe-videos-skel";
+    skeleton.setAttribute("role", "status");
+    skeleton.setAttribute("aria-label", "Finding video tutorials");
+    skeleton.innerHTML =
+        `<div class="rv-skel-head"><span class="skel skel-circle"></span>` +
+        `<span style="flex:1;display:flex;flex-direction:column;gap:.4rem"><span class="skel skel-line" style="width:7rem"></span><span class="skel skel-line" style="width:10rem;height:.5rem"></span></span></div>` +
+        `<div class="recipe-videos-grid">` +
+        `<div class="rv-skel-card"><span class="skel rv-skel-thumb"></span><span class="skel skel-line" style="width:90%"></span><span class="skel skel-line" style="width:55%"></span></div>`.repeat(3) +
+        `</div>`;
+    bubble.appendChild(skeleton);
+
     try {
         const res  = await fetch(`/chat/api/youtube-videos/?q=${encodeURIComponent(dishName)}`);
         const data = await res.json();
+        skeleton.remove();
         if (!data.videos?.length || !bubble.isConnected) return;
 
         const section = document.createElement("div");
@@ -1107,6 +1137,7 @@ async function injectYouTubeVideos(bubble) {
         section.appendChild(grid);
         bubble.appendChild(section);
     } catch {
+        skeleton.remove();
         // silently skip if API unavailable or key not set
     } finally {
         delete bubble.dataset.ytState;
@@ -1243,10 +1274,16 @@ async function expandStep(li, recipeName) {
     li.classList.add("step-loading");
 
     const loader = document.createElement("div");
-    loader.className = "step-loader";
+    loader.className = "step-loader step-skel";
+    loader.setAttribute("role", "status");
+    loader.setAttribute("aria-label", "Getting cooking tips");
     loader.innerHTML = `
-        <span class="step-spinner"></span>
-        <span class="step-loader-text">Getting cooking tips…</span>
+        <span class="skel skel-circle"></span>
+        <span class="step-skel-lines">
+            <span class="skel skel-line" style="width:96%"></span>
+            <span class="skel skel-line" style="width:88%"></span>
+            <span class="skel skel-line" style="width:54%"></span>
+        </span>
     `;
     li.appendChild(loader);
 
@@ -1774,6 +1811,8 @@ async function injectRecipeImage(bubble) {
             img.className = "recipe-hero-img";
             img.loading   = "lazy";
             img.onerror   = () => card.remove();
+            card.classList.add("is-loading");   // skeleton tile until the photo arrives
+            img.onload    = () => card.classList.remove("is-loading");
 
             const overlay = document.createElement("div");
             overlay.className = "recipe-image-overlay";
@@ -2458,7 +2497,7 @@ async function streamImageRecipe(file) {
 
     const bubble = appendBotMessage();
     bubble.classList.add("streaming");
-    bubble.innerHTML = `<div class="recipe-loading"><div class="recipe-loading-dots"><span></span><span></span><span></span></div><p class="recipe-loading-text">Analysing your image…</p></div>`;
+    bubble.innerHTML = recipeSkeleton("Analysing your image…");
 
     let fullText    = "";
     let streamChatId = null;
@@ -2543,7 +2582,7 @@ async function streamResponse(userMessage) {
 
     const bubble = appendBotMessage();
     bubble.classList.add("streaming");
-    bubble.innerHTML = `<div class="recipe-loading"><div class="recipe-loading-dots"><span></span><span></span><span></span></div><p class="recipe-loading-text">Crafting your recipe…</p></div>`;
+    bubble.innerHTML = recipeSkeleton("Crafting your recipe…");
     let fullText = "";
     let streamChatId = null; // received from server before first token
 
