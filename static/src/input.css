@@ -2123,6 +2123,20 @@ select.settings-input::-ms-expand { display: none; }
 [data-theme="light"] #profile-dropdown .plan-chip-pro { color: var(--color-brand-600); }
 [data-theme="light"] #profile-dropdown .text-brand-400 { color: var(--color-brand-600); }
 
+/* Sidebar text: near-white in dark mode, near-black in light mode (zinc is flipped in light, see above)
+   instead of the grey zinc-400/500 tones. Section labels and hints stay a step softer. */
+#sidebar .chat-item > a,
+#sidebar .text-zinc-400,
+#sidebar .text-zinc-500 { color: var(--color-zinc-100); font-weight: 400; }
+#sidebar .text-zinc-600 { color: var(--color-zinc-300); }
+#sidebar .chat-item > a:hover,
+#sidebar .chat-item:hover > a,
+#sidebar .hover\:text-white:hover,
+#sidebar .hover\:text-zinc-200:hover,
+#sidebar .group:hover .group-hover\:text-white,
+#sidebar .group:hover .group-hover\:text-zinc-200,
+#sidebar .group:hover .group-hover\:text-zinc-400 { color: var(--color-white); }
+
 /* "Show more chats" under the sidebar history (sidebar.js loads the next page when it comes into
    view). Zinc variables, so "Sidebar light mode" flips it. Hidden while searching: search asks the server. */
 .sidebar-more { display: flex; justify-content: center; padding: 0.25rem 0 0.75rem; }
