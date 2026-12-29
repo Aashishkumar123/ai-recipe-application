@@ -72,6 +72,7 @@ class DailyMeals(models.Model):
     language   = models.CharField(max_length=40, default="English")
     meals      = models.JSONField(default=list)   # [{meal, emoji, title, why, minutes, uses, backup}]
     shuffles   = models.PositiveSmallIntegerField(default=0)
+    translations = models.JSONField(default=dict, blank=True)   # language → the same meals translated (switching language)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

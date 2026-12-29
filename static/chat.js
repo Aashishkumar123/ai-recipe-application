@@ -197,7 +197,7 @@ input?.addEventListener("keydown", (e) => {
 
     const pad = (n) => String(n).padStart(2, "0");
     const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-    const cacheKey = (day) => `todays-meals:${section.dataset.owner}:${day}`;
+    const cacheKey = (day) => `todays-meals:${section.dataset.owner}:${day}:${window._lang || "en"}`;   // per language
     function mealNow() {
         const h = new Date().getHours();
         return h >= 5 && h < 11 ? "breakfast" : h >= 11 && h < 15 ? "lunch" : h >= 15 && h < 18 ? "snack" : h >= 18 && h < 22 ? "dinner" : "";

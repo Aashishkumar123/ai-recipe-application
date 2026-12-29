@@ -421,14 +421,15 @@ def todays_meals(request):
     language = request.session.get("language", "English")
     try:
         if request.method == "POST":
-            row = daily_meals.shuffle(request.user, day, language)
-            if row is None:
+            result = daily_meals.shuffle(request.user, day, language)
+            if result is None:
                 return JsonResponse({"error": _t("That's all the new ideas for today. Come back tomorrow.")}, status=429)
         else:
-            row = daily_meals.todays_menu(request.user, day, language)
+            result = daily_meals.todays_menu(request.user, day, language)
+        row, meals = result
     except daily_meals.MealsUnavailable:
         return JsonResponse({"error": _t("Couldn't make today's menu. Try again in a moment.")}, status=503)
-    return JsonResponse({"day": row.day.isoformat(), "meals": row.meals,
+    return JsonResponse({"day": row.day.isoformat(), "meals": meals,
                          "shuffles_left": max(0, daily_meals.MAX_SHUFFLES - row.shuffles)})
 
 

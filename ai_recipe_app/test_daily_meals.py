@@ -82,15 +82,45 @@ class TodaysMealsTests(TestCase):
         res = self.client.get(self.url, {"day": "2001-01-01"}).json()
         self.assertEqual(res["day"], self.day.isoformat())
 
-    def test_language_change_remakes(self, mock_llm):
+    def set_language(self, language):
+        session = self.client.session
+        session["language"] = language
+        session.save()
+
+    def test_language_change_translates_the_same_dishes(self, mock_llm):
         invoke = self.answer(mock_llm, reply("Poha", "Dal rice", "Chaat", "Pulao"))
         self.client.get(self.url)
-        session = self.client.session
-        session["language"] = "Hindi"
-        session.save()
-        self.client.get(self.url)
+        invoke.return_value = json.dumps({"meals": [
+            {"meal": m, "title": t, "why": "हल्का और जल्दी", "backup": t + " 2"}
+            for m, t in zip(["breakfast", "lunch", "snack", "dinner"], ["पोहा", "दाल चावल", "चाट", "पुलाव"])]})
+        self.set_language("Hindi")
+        res = self.client.get(self.url).json()
         self.assertEqual(invoke.call_count, 2)
-        self.assertIn("Write in Hindi", invoke.call_args.args[0][0].content)
+        self.assertIn("Translate this day's meal ideas into Hindi", invoke.call_args.args[0][0].content)
+        self.assertEqual([m["title"] for m in res["meals"]], ["पोहा", "दाल चावल", "चाट", "पुलाव"])
+        self.assertEqual(res["meals"][0]["minutes"], 15)            # numbers and pantry names stay
+        self.assertEqual(res["meals"][0]["uses"], ["eggs"])
+        # back and forth: both languages are kept, no more AI calls
+        self.client.get(self.url)
+        self.set_language("English")
+        self.assertEqual(self.client.get(self.url).json()["meals"][0]["title"], "Poha")
+        self.assertEqual(invoke.call_count, 2)
+
+    def test_failed_translation_shows_the_menu_as_made(self, mock_llm):
+        invoke = self.answer(mock_llm, reply("Poha", "Dal rice", "Chaat", "Pulao"))
+        self.client.get(self.url)
+        invoke.return_value = "not json"
+        self.set_language("French")
+        self.assertEqual(self.client.get(self.url).json()["meals"][0]["title"], "Poha")
+        self.assertEqual(DailyMeals.objects.get().translations, {})   # tried again next time
+
+    def test_new_ideas_drop_old_translations(self, mock_llm):
+        invoke = self.answer(mock_llm, reply("Poha", "Dal rice", "Chaat", "Pulao"))
+        self.client.get(self.url)
+        DailyMeals.objects.update(translations={"Hindi": [{"meal": "breakfast", "title": "पोहा"}]})
+        self.client.post(self.url)
+        self.assertEqual(DailyMeals.objects.get().translations, {})
+        self.assertEqual(invoke.call_count, 2)
 
     def test_signed_out(self, mock_llm):
         self.client.logout()

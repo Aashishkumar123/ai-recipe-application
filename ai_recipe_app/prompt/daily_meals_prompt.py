@@ -25,3 +25,11 @@ Return ONLY this JSON object:
  {"meal": "breakfast", "emoji": "🍳", "title": "...", "why": "...", "minutes": 15, "uses": [], "backup": "..."},
  {"meal": "lunch", ...}, {"meal": "snack", ...}, {"meal": "dinner", ...}
 ]}""")
+
+DAILY_MEALS_TRANSLATE_PROMPT = Template("""Translate this day's meal ideas into $language. Keep the same dishes — translate the words only.
+Dish names: use the name people use for that dish in $language (keep well-known names like "Pad Thai" if that's what they're called).
+Keep "meal" values exactly as they are. Keep each "why" short (max 12 words).
+
+$meals
+
+Return ONLY a JSON object with the same structure: {"meals": [{"meal": "...", "title": "...", "why": "...", "backup": "..."}, ...]}""")

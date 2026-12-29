@@ -127,19 +127,68 @@ def generate(user, day: date, language: str, avoid: list[str] | None = None) -> 
     return meals
 
 
-def todays_menu(user, day: date, language: str) -> DailyMeals:
-    """The stored menu for the day, made now if there isn't one (or it's in another language)."""
+def _translate(meals: list[dict], language: str) -> list[dict] | None:
+    """The same dishes in another language: only the words change (times, emoji and pantry names stay)."""
+    import json
+
+    from langchain_core.messages import HumanMessage
+
+    from integrations.services import parse_bot_json
+
+    from .chat import _parser, llm
+    from .prompt import DAILY_MEALS_TRANSLATE_PROMPT
+
+    source = [{"meal": m["meal"], "title": m.get("title", ""), "why": m.get("why", ""), "backup": m.get("backup", "")}
+              for m in meals]
+    try:
+        data = parse_bot_json((llm | _parser).invoke([HumanMessage(content=DAILY_MEALS_TRANSLATE_PROMPT.substitute(
+            language=language, meals=json.dumps({"meals": source}, ensure_ascii=False)))]))
+    except Exception:
+        logger.exception("daily meals translation failed | language={}", language)
+        return None
+    raw = (data or {}).get("meals") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return None
+    by_meal = {str(m.get("meal", "")).lower(): m for m in raw if isinstance(m, dict)}
+    out = []
+    for m in meals:
+        t = by_meal.get(m["meal"])
+        if not t or not str(t.get("title", "")).strip():
+            return None   # incomplete: don't keep a half-translated menu
+        out.append({**m, "title": str(t["title"]).strip()[:60], "why": str(t.get("why", "")).strip()[:120],
+                    "backup": str(t.get("backup", "")).strip()[:60] if m.get("backup") else ""})
+    return out
+
+
+def meals_for(row: DailyMeals, language: str) -> list[dict]:
+    """The day's meals in this language: the menu as made, or its saved translation (translated now if new).
+    Switching language keeps the same dishes; if the translation fails, the menu shows as made."""
+    if row.language == language:
+        return row.meals
+    if language in (row.translations or {}):
+        return row.translations[language]
+    translated = _translate(row.meals, language)
+    if translated is None:
+        return row.meals
+    row.translations = {**(row.translations or {}), language: translated}
+    row.save(update_fields=["translations", "updated_at"])
+    logger.info("daily meals translated | user={} day={} language={}", row.user_id, row.day, language)
+    return translated
+
+
+def todays_menu(user, day: date, language: str) -> tuple[DailyMeals, list[dict]]:
+    """The day's menu (made now if there isn't one) and its meals in this language."""
     row = DailyMeals.objects.filter(user=user, day=day).first()
-    if row and row.language == language and row.meals:
-        return row
-    meals = generate(user, day, language)
-    row, _ = DailyMeals.objects.update_or_create(user=user, day=day,
-                                                 defaults={"meals": meals, "language": language})
-    return row
+    if not row or not row.meals:
+        meals = generate(user, day, language)
+        row, _ = DailyMeals.objects.update_or_create(user=user, day=day,
+                                                     defaults={"meals": meals, "language": language, "translations": {}})
+        return row, meals
+    return row, meals_for(row, language)
 
 
-def shuffle(user, day: date, language: str) -> DailyMeals | None:
-    """A fresh set for the day; None once MAX_SHUFFLES are used."""
+def shuffle(user, day: date, language: str) -> tuple[DailyMeals, list[dict]] | None:
+    """A fresh set for the day (older translations are dropped); None once MAX_SHUFFLES are used."""
     row = DailyMeals.objects.filter(user=user, day=day).first()
     if row and row.shuffles >= MAX_SHUFFLES:
         return None
@@ -147,5 +196,5 @@ def shuffle(user, day: date, language: str) -> DailyMeals | None:
     meals = generate(user, day, language, avoid=shown)
     row, _ = DailyMeals.objects.update_or_create(
         user=user, day=day,
-        defaults={"meals": meals, "language": language, "shuffles": (row.shuffles if row else 0) + 1})
-    return row
+        defaults={"meals": meals, "language": language, "translations": {}, "shuffles": (row.shuffles if row else 0) + 1})
+    return row, meals
