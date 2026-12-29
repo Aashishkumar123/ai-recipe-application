@@ -838,11 +838,12 @@ body {
 }
 .meal-card.is-loading { gap: 0.55rem; min-height: 7.5rem; }
 .meal-card:not(.is-loading):hover, .meal-card:focus-within { border-color: #a1a1aa; }
-.meal-card.is-now { border-color: var(--color-brand-300); background: var(--color-brand-50); }
-.meal-card.is-now:hover, .meal-card.is-now:focus-within { border-color: var(--color-brand-400); }
+/* The meal for now: a stronger outline (not a tint, which read as "selected") plus the dot and "now" */
+.meal-card.is-now { border-color: #71717a; box-shadow: inset 0 0 0 1px #71717a; }
+.meal-card.is-now:hover, .meal-card.is-now:focus-within { border-color: #3f3f46; box-shadow: inset 0 0 0 1px #3f3f46; }
+.meal-card-now-label { font-weight: 500; color: var(--color-brand-600); }
 .meal-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.72rem; color: #71717a; }
 .meal-card-meal { font-weight: 600; color: #52525b; }
-.meal-card.is-now .meal-card-meal { color: var(--color-brand-700); }
 .meal-card-now { display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: 0.3rem; border-radius: 999px; background: var(--color-brand-500); vertical-align: 0.1em; }
 .meal-card-go { all: unset; cursor: pointer; display: block; }
 .meal-card-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* whole card opens the dish */
@@ -850,7 +851,7 @@ body {
 .meal-card-title { display: block; font-size: 0.9rem; font-weight: 650; line-height: 1.25; color: #18181b; }
 .meal-card-emoji { margin-right: 0.3rem; }
 .meal-card-why { font-size: 0.75rem; line-height: 1.35; color: #71717a; }
-.meal-card-uses { font-size: 0.72rem; color: #047857; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meal-card-uses { font-size: 0.72rem; line-height: 1.35; color: #047857; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .meal-card-alt {
     position: relative; z-index: 1; align-self: flex-start; margin-top: auto; padding-top: 0.15rem;
     font-size: 0.72rem; color: #71717a; text-decoration: underline; text-decoration-color: #d4d4d8; text-underline-offset: 2px;
@@ -860,15 +861,31 @@ body {
 .today-menu-note { margin-top: 0.5rem; font-size: 0.75rem; color: #71717a; }
 .today-menu-note[hidden] { display: none; }
 .today-menu[hidden] { display: none; }
+/* Phones: the menu is one swipeable row (starting at the meal for now) and the kitchen cards
+   shrink to one compact row, so the message box isn't pushed off the screen */
+@media (max-width: 639px) {
+    .today-menu { margin-bottom: 1rem; }
+    .today-menu-grid {
+        display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+        margin: 0 -1rem; padding: 0 1rem 0.15rem; scroll-padding: 0 1rem;
+    }
+    .today-menu-grid::-webkit-scrollbar { display: none; }
+    .today-menu-grid > .meal-card { flex: 0 0 72%; scroll-snap-align: start; }
+    .kitchen-row { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem 1rem; padding: 0 1rem; }
+    .kitchen-row::-webkit-scrollbar { display: none; }
+    .kitchen-row > .kitchen-card { flex: 0 0 auto; max-width: 78%; padding: 0.5rem 0.75rem 0.5rem 0.55rem; }
+    .kitchen-row .kitchen-card-icon { width: 1.75rem; height: 1.75rem; font-size: 0.95rem; }
+}
 /* The fixed dish chips are the fallback when the menu can't load */
 .ideas.has-menu .ideas-title, .ideas.has-menu .idea-chip[data-meal] { display: none !important; }
 [data-theme="dark"] .today-menu-shuffle { color: #a1a1aa; }
 [data-theme="dark"] .today-menu-shuffle:hover, [data-theme="dark"] .today-menu-shuffle:focus-visible { background: #27272a; color: #f4f4f5; }
 [data-theme="dark"] .meal-card { border-color: #27272a; background: #18181b; }
 [data-theme="dark"] .meal-card:not(.is-loading):hover, [data-theme="dark"] .meal-card:focus-within { border-color: #52525b; }
-[data-theme="dark"] .meal-card.is-now { border-color: color-mix(in srgb, var(--color-brand-500) 45%, transparent); background: color-mix(in srgb, var(--color-brand-500) 8%, #18181b); }
+[data-theme="dark"] .meal-card.is-now { border-color: #a1a1aa; box-shadow: inset 0 0 0 1px #a1a1aa; }
+[data-theme="dark"] .meal-card.is-now:hover, [data-theme="dark"] .meal-card.is-now:focus-within { border-color: #e4e4e7; box-shadow: inset 0 0 0 1px #e4e4e7; }
+[data-theme="dark"] .meal-card-now-label { color: var(--color-brand-300); }
 [data-theme="dark"] .meal-card-meal { color: #d4d4d8; }
-[data-theme="dark"] .meal-card.is-now .meal-card-meal { color: var(--color-brand-300); }
 [data-theme="dark"] .meal-card-title { color: #fafafa; }
 [data-theme="dark"] .meal-card-why, [data-theme="dark"] .meal-card-top, [data-theme="dark"] .meal-card-alt { color: #a1a1aa; }
 [data-theme="dark"] .meal-card-alt { text-decoration-color: #52525b; }
@@ -2343,14 +2360,14 @@ select.settings-input::-ms-expand { display: none; }
 .pantry-head > span { @apply py-1; }
 .pantry-items .sl-item { @apply relative p-0 gap-0 rounded-none items-stretch; }
 /* Names and amounts wrap between words; a single very long word breaks rather than spilling out */
-.pantry-item .sl-text { cursor: default; overflow-wrap: anywhere; word-break: normal; hyphens: manual; line-height: 1.35; }
+.pantry-item .sl-text { cursor: default; overflow-wrap: break-word; word-break: normal; hyphens: auto; line-height: 1.35; }
 .pantry-item .pantry-qty {
     max-width: 100%; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip;
     overflow-wrap: break-word; text-align: left; line-height: 1.3;
 }
 @media (max-width: 767px) { .sl-items.pantry-items { grid-template-columns: minmax(0, 1fr) 5.75rem 5rem; } }
 .pantry-item .pantry-expiry { max-width: 100%; }
-.pantry-items .sl-group-title { @apply px-2 pt-2 pb-1 bg-zinc-900/40; }
+.pantry-items .sl-group-title { @apply px-2 pt-2 pb-1 bg-zinc-900/40 normal-case tracking-normal text-[11px]; }
 .pantry-items .pantry-expiry-editor { @apply px-2 pt-1.5; }
 /* Remove: appears over the end of the row on hover; on touch it's in the date panel instead */
 .pantry-row-delete {
@@ -4695,7 +4712,19 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 /* Plan chips: profile menu, model picker */
 .plan-chip { @apply px-1.5 py-px rounded-md text-[10px] font-semibold whitespace-nowrap; }
 /* Settings → Integrations without Pro: start/connect buttons and fields are disabled */
-#panel-integrations button:disabled, #panel-integrations input:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+/* Locked, not broken: neutral grey with a lock, instead of a faded brand button */
+#panel-integrations button:disabled {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+    background: #f4f4f5 !important; color: #71717a !important; border-color: #e4e4e7 !important; cursor: not-allowed; box-shadow: none;
+}
+#panel-integrations button:disabled::before {
+    content: ""; width: 0.75rem; height: 0.75rem; flex-shrink: 0; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#panel-integrations input:disabled { cursor: not-allowed; opacity: 0.6; }
+[data-theme="dark"] #panel-integrations button:disabled { background: #27272a !important; color: #a1a1aa !important; border-color: #3f3f46 !important; }
+.integrations-pro-chip { display: inline-flex; align-items: center; gap: 0.2rem; }
 .plan-chip-free { @apply bg-zinc-700 text-zinc-300; }
 .plan-chip-plus { @apply bg-sky-500/15 text-sky-600; }
 .plan-chip-pro  { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-600); }
@@ -5167,8 +5196,9 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     #share-btn, #header-new-chat-btn, .notif-bell { min-width: 2.5rem; min-height: 2.5rem; justify-content: center; }
     .bot-copy-btn, .bot-download-btn, .user-copy-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
     .msg-count-badge { min-height: 1.75rem; }
-    .pantry-qty, .pantry-expiry { min-height: 2rem; min-width: 2rem; }
-    .pantry-expiry { display: inline-flex; align-items: center; justify-content: center; }
+    /* bigger tap area without making the chips (and so the rows) taller */
+    .pantry-qty, .pantry-expiry { position: relative; }
+    .pantry-qty::after, .pantry-expiry::after { content: ""; position: absolute; inset: -0.55rem -0.4rem; }
     .sl-input { min-height: 2.5rem; }
     .pantry-clear { padding: 0.5rem 0; }
     .sl-name { min-height: 2rem; }

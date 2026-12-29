@@ -522,7 +522,7 @@
                 <div id="panel-integrations" class="settings-panel hidden space-y-10">
                     {% if integrations_locked %}
                     <div class="billing-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <span>🔒 Integrations — calendar feed, Todoist, webhooks and API access — are part of <strong>Pro</strong>.</span>
+                        <span class="inline-flex items-start gap-2"><svg class="lock-icon shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Integrations (calendar feed, Todoist, webhooks and API access) are part of <strong>Pro</strong>.</span></span>
                         <a href="{% url 'billing' %}" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0 text-center">Upgrade to Pro</a>
                     </div>
                     {% endif %}
@@ -530,7 +530,7 @@
                     <!-- Calendar feed -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Calendar {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Calendar {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">Subscribe to your meal plans in Google, Apple or Outlook Calendar.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -565,7 +565,7 @@
                     <!-- Todoist -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Todoist {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Todoist {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">Send a recipe's ingredients to Todoist as a shopping list.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -594,7 +594,7 @@
                     <!-- Webhook -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Webhook {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Webhook {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">Send every new recipe and meal plan to Zapier, Make or your own server.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -635,7 +635,7 @@
                     <!-- API token -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">API access {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">API access {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">A personal token for reading your chats and recipes from scripts. Read-only.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">

@@ -208,7 +208,7 @@ input?.addEventListener("keydown", (e) => {
         grid.innerHTML = data.meals.map((m) => `
             <div class="meal-card${m.meal === now ? " is-now" : ""}">
                 <span class="meal-card-top">
-                    <span class="meal-card-meal">${m.meal === now ? '<span class="meal-card-now" aria-hidden="true"></span>' : ""}${escHtml(LABELS[m.meal] || m.meal)}</span>
+                    <span class="meal-card-meal">${m.meal === now ? '<span class="meal-card-now" aria-hidden="true"></span>' : ""}${escHtml(LABELS[m.meal] || m.meal)}${m.meal === now ? '<span class="meal-card-now-label"> · now</span>' : ""}</span>
                     ${m.minutes ? `<span>${m.minutes} min</span>` : ""}
                 </span>
                 <button type="button" class="meal-card-go" data-dish="${escHtml(m.title)}" aria-label="${escHtml(`${LABELS[m.meal] || m.meal}: ${m.title}. Get the recipe`)}">
@@ -219,6 +219,9 @@ input?.addEventListener("keydown", (e) => {
                 ${m.backup ? `<button type="button" class="meal-card-alt" data-dish="${escHtml(m.backup)}">or ${escHtml(m.backup)}</button>` : ""}
             </div>`).join("");
         grid.removeAttribute("aria-busy");
+        // Phones show the cards as a swipeable row: start it at the meal for now
+        const current = grid.querySelector(".meal-card.is-now");
+        if (current && grid.scrollWidth > grid.clientWidth) grid.scrollLeft = current.offsetLeft - grid.offsetLeft;
         shownDay = data.day;
         shuffleBtn.hidden = !(data.shuffles_left > 0);
         section.hidden = false;
