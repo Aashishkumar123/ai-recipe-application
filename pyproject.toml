@@ -24,6 +24,7 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "scrapetube>=2.6.0",
     "stripe>=17.1.0",
+    "uharfbuzz>=0.57.0",
     "whitenoise>=6.12.0",
 ]
 

@@ -905,7 +905,7 @@ class DownloadPDFViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         disposition = response["Content-Disposition"]
         self.assertNotIn("!!", disposition)
-        filename = disposition.split('filename="')[1].rstrip('"')
+        filename = disposition.split('filename="')[1].split('"')[0]
         self.assertRegex(filename, r"^[a-z0-9\-]+\.pdf$")
 
     def test_empty_title_uses_recipe_fallback(self):

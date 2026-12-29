@@ -2607,12 +2607,16 @@ messageList?.addEventListener("click", async (e) => {
             body:    JSON.stringify({ html: clone.innerHTML, title }),
         });
 
-        if (!res.ok) throw new Error(await res.text());
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.error || "Couldn't make the PDF. Try again in a moment.");
+        }
 
         const blob     = await res.blob();
         const url      = URL.createObjectURL(blob);
         const anchor   = document.createElement("a");
-        const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".pdf";
+        // Letters from any language stay in the name ("パニール-ラップ.pdf"); emoji and symbols go
+        const filename = (title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 80) || "recipe") + ".pdf";
         anchor.href     = url;
         anchor.download = filename;
         document.body.appendChild(anchor);
@@ -2621,6 +2625,7 @@ messageList?.addEventListener("click", async (e) => {
         URL.revokeObjectURL(url);
     } catch (err) {
         console.error("PDF download error", err);
+        window.showSidebarToast?.(err.message === "Failed to fetch" ? "You're offline — the PDF needs a connection." : err.message);
     } finally {
         btn.innerHTML = originalHTML;
         btn.disabled  = false;
