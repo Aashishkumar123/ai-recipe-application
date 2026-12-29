@@ -263,3 +263,23 @@ class SettingsPageTests(IntegrationTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="panel-integrations"')
         self.assertEqual(response.context["calendar_urls"], {})
+
+    def test_without_pro_the_start_buttons_are_disabled(self):
+        from django.test import override_settings
+        with override_settings(STRIPE_SECRET_KEY="sk_test_x"):   # billing on, user on the free trial
+            response = self.client.get(reverse("settings"))
+        self.assertTrue(response.context["integrations_locked"])
+        html = response.content.decode()
+        for el in ('id="calendar-enable-btn"', 'id="todoist-connect-btn"', 'id="todoist-token"', 'id="webhook-url"',
+                   'id="webhook-save-btn"', 'id="webhook-test-btn"', 'id="api-token-generate-btn"'):
+            tag = html[html.index(el):html.index(">", html.index(el))]
+            self.assertIn("disabled", tag, el)
+        # turning things off still works after a downgrade
+        tag = html[html.index('id="api-token-revoke-btn"'):]
+        self.assertNotIn("disabled", tag[:tag.index(">")])
+        self.assertContains(response, "Upgrade to Pro")
+
+    def test_pro_or_billing_off_is_not_locked(self):
+        response = self.client.get(reverse("settings"))   # billing off in tests: everyone has every feature
+        self.assertFalse(response.context["integrations_locked"])
+        self.assertNotContains(response, 'title="Part of Pro"')

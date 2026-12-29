@@ -23,6 +23,7 @@ from django.shortcuts import redirect, render
 from ai_recipe_app.models import Chat, ChatMessage
 from ai_recipe_app.utils import delete_chats, html_to_text, purge_expired_chats
 from context_processors import VALID_LANGUAGES
+from billing.plans import can
 from integrations.models import UserIntegrations
 from integrations.views import calendar_urls
 from .models import EmailOTP, Notification
@@ -324,6 +325,7 @@ CUISINE_OPTIONS = [
 
 AUTH_METHOD_LABELS = {"email": "Email code", "google": "Google", "apple": "Apple"}
 
+
 @login_required()
 def settings_page(request):
     integrations = UserIntegrations.for_user(request.user)
@@ -338,6 +340,9 @@ def settings_page(request):
         "locked_chat_count": Chat.objects.filter(user=request.user, is_locked=True).count(),
         "retention_choices": User.RETENTION_CHOICES,
         "integrations": integrations,
+        # Integrations are Pro: without it the buttons that turn something on are disabled
+        # (turning things off still works, so someone who downgraded can tidy up)
+        "integrations_locked": not can(request.user, "integrations"),
         "calendar_urls": calendar_urls(request, integrations),
         "api_base_url": request.build_absolute_uri("/integrations/api/v1/"),
         "recipe_count": ChatMessage.objects.filter(chat__user=request.user, sender="bot").count(),

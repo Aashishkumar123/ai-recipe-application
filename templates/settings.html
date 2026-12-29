@@ -520,7 +520,7 @@
 
                 <!-- ── Integrations ── -->
                 <div id="panel-integrations" class="settings-panel hidden space-y-10">
-                    {% if billing_enabled and user_plan != "pro" %}
+                    {% if integrations_locked %}
                     <div class="billing-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <span>🔒 Integrations — calendar feed, Todoist, webhooks and API access — are part of <strong>Pro</strong>.</span>
                         <a href="{% url 'billing' %}" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0 text-center">Upgrade to Pro</a>
@@ -530,7 +530,7 @@
                     <!-- Calendar feed -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Calendar</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Calendar {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">Subscribe to your meal plans in Google, Apple or Outlook Calendar.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -539,7 +539,7 @@
                                     <p class="text-sm font-medium">Meal plan calendar feed</p>
                                     <p class="page-text-muted text-xs mt-0.5">Each meal plan day appears as an all-day event. New plans show up automatically.</p>
                                 </div>
-                                <button id="calendar-enable-btn" type="button" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Turn on</button>
+                                <button id="calendar-enable-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Turn on</button>
                             </div>
                             <div id="calendar-on" class="px-5 py-4 space-y-3 {% if not calendar_urls %}hidden{% endif %}">
                                 <div>
@@ -555,7 +555,7 @@
                                     <a id="calendar-google-link" target="_blank" rel="noopener" class="account-btn"
                                        href="https://calendar.google.com/calendar/r?cid={{ calendar_urls.webcal|urlencode:'' }}">Add to Google Calendar</a>
                                     <a id="calendar-webcal-link" class="account-btn" href="{{ calendar_urls.webcal }}">Add to Apple / Outlook</a>
-                                    <button id="calendar-regenerate-btn" type="button" class="account-btn">Regenerate link</button>
+                                    <button id="calendar-regenerate-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="account-btn">Regenerate link</button>
                                     <button id="calendar-disable-btn" type="button" class="danger-btn">Turn off</button>
                                 </div>
                             </div>
@@ -565,7 +565,7 @@
                     <!-- Todoist -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Todoist</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Todoist {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">Send a recipe's ingredients to Todoist as a shopping list.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -575,9 +575,9 @@
                                     <p class="page-text-muted text-xs mt-0.5">In Todoist, open Settings → Integrations → Developer and copy your API token.</p>
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2">
-                                    <input id="todoist-token" type="password" autocomplete="off" placeholder="Todoist API token"
+                                    <input id="todoist-token" type="password"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} autocomplete="off" placeholder="Todoist API token"
                                         class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
-                                    <button id="todoist-connect-btn" type="button" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Connect</button>
+                                    <button id="todoist-connect-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Connect</button>
                                 </div>
                                 <p id="todoist-error" class="account-error text-xs hidden"></p>
                             </div>
@@ -594,7 +594,7 @@
                     <!-- Webhook -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Webhook</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Webhook {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">Send every new recipe and meal plan to Zapier, Make or your own server.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -604,9 +604,9 @@
                                     <p class="page-text-muted text-xs mt-0.5">We POST JSON events (<code>recipe.created</code>, <code>pantry.created</code>, <code>meal_plan.created</code>). Must be a public https URL.</p>
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2">
-                                    <input id="webhook-url" type="url" placeholder="https://hooks.zapier.com/…" value="{{ integrations.webhook_url }}"
+                                    <input id="webhook-url" type="url"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} placeholder="https://hooks.zapier.com/…" value="{{ integrations.webhook_url }}"
                                         class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
-                                    <button id="webhook-save-btn" type="button" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Save</button>
+                                    <button id="webhook-save-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Save</button>
                                 </div>
                                 <p id="webhook-error" class="account-error text-xs hidden"></p>
                             </div>
@@ -624,7 +624,7 @@
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <button id="webhook-test-btn" type="button" class="account-btn">Send test event</button>
+                                    <button id="webhook-test-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="account-btn">Send test event</button>
                                     <button id="webhook-delete-btn" type="button" class="danger-btn">Remove webhook</button>
                                     <span id="webhook-status" class="page-text-muted text-xs">{% if integrations.webhook_last_status %}Last delivery: {{ integrations.webhook_last_status }} · {{ integrations.webhook_last_delivery_at|timesince }} ago{% endif %}</span>
                                 </div>
@@ -635,7 +635,7 @@
                     <!-- API token -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">API access</h2>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">API access {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip">🔒 Pro</span>{% endif %}</h2>
                             <p class="page-text-muted text-xs">A personal token for reading your chats and recipes from scripts. Read-only.</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
@@ -645,7 +645,7 @@
                                     <p id="api-token-summary" class="page-text-muted text-xs mt-0.5">{% if integrations.api_token_prefix %}<code>{{ integrations.api_token_prefix }}…</code> · created {{ integrations.api_token_created_at|date:"M j, Y" }}{% else %}No token yet{% endif %}</p>
                                 </div>
                                 <div class="flex gap-2 shrink-0">
-                                    <button id="api-token-generate-btn" type="button" class="account-btn">{% if integrations.api_token_prefix %}Regenerate{% else %}Generate token{% endif %}</button>
+                                    <button id="api-token-generate-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="account-btn">{% if integrations.api_token_prefix %}Regenerate{% else %}Generate token{% endif %}</button>
                                     <button id="api-token-revoke-btn" type="button" class="danger-btn {% if not integrations.api_token_prefix %}hidden{% endif %}">Revoke</button>
                                 </div>
                             </div>

@@ -4694,6 +4694,8 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 
 /* Plan chips: profile menu, model picker */
 .plan-chip { @apply px-1.5 py-px rounded-md text-[10px] font-semibold whitespace-nowrap; }
+/* Settings → Integrations without Pro: start/connect buttons and fields are disabled */
+#panel-integrations button:disabled, #panel-integrations input:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
 .plan-chip-free { @apply bg-zinc-700 text-zinc-300; }
 .plan-chip-plus { @apply bg-sky-500/15 text-sky-600; }
 .plan-chip-pro  { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-600); }
