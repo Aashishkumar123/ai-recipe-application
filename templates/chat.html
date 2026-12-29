@@ -261,7 +261,7 @@
                         <button type="button" id="model-picker-btn" class="model-picker-btn"
                             aria-haspopup="listbox" aria-expanded="false" aria-controls="model-picker-menu" title="{% t "Choose the AI model" %}">
                             <span class="model-picker-spark" aria-hidden="true">✦</span>
-                            <span id="model-picker-label" class="model-picker-label">{{ llm_model.label }}</span>
+                            <span id="model-picker-label" class="model-picker-label">{{ llm_model.label|t }}</span>
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
                         </button>
                         <div id="model-picker-menu" class="model-picker-menu hidden" role="listbox" aria-label="{% t "AI model" %}">
@@ -274,7 +274,7 @@
                                 {% if not m.available %}aria-disabled="true" title="{% t 'Add {key} to .env to use this model' key=group.key_setting %}"
                                 {% elif m.locked %}data-locked="{{ m.tier }}" title="{% t 'Part of {plan} — see plans' plan=m.tier|title|t %}"{% endif %}>
                                 <span class="model-picker-option-text">
-                                    <span class="model-picker-option-label">{{ m.label }}</span>
+                                    <span class="model-picker-option-label">{{ m.label|t }}</span>
                                     {% if not m.available %}<span class="model-picker-option-note">{% t "Needs API key" %}</span>
                                     {% elif m.note %}<span class="model-picker-option-note">{{ m.note|t }}</span>{% endif %}
                                 </span>
@@ -476,7 +476,7 @@ window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free m
 {{ diet_config|json_script:"diet-config" }}
 {{ chat_prompts|json_script:"chat-prompts" }}
 <script>window.CHAT_TOTAL = {{ chat_total|default:0 }};   // all messages in this chat, loaded or not</script>
-<script src="{% static 'chat.js' %}?v=56"></script>
+<script src="{% static 'chat.js' %}?v=60"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible
@@ -489,5 +489,5 @@ window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free m
 // Initial share state from server (populated when viewing an existing chat)
 var _chatIsPublic = {% if chat_obj and chat_obj.is_public %}true{% else %}false{% endif %};
 </script>
-<script src="{% static 'share.js' %}?v=2"></script>
+<script src="{% static 'share.js' %}?v=3"></script>
 {% endblock %}

@@ -83,8 +83,8 @@
     }
 
     function checkNew(v) {
-        if (!/^\d{4}$/.test(v.passcode || "")) return "Choose a 4-digit passcode.";
-        if ("confirm" in v && v.passcode !== v.confirm) return "The two passcodes don't match.";
+        if (!/^\d{4}$/.test(v.passcode || "")) return _t("Choose a 4-digit passcode.");
+        if ("confirm" in v && v.passcode !== v.confirm) return _t("The two passcodes don't match.");
         return "";
     }
 
@@ -98,13 +98,13 @@
         if (!current || submitBtn.disabled) return;
         showError("");
         submitBtn.disabled = true;
-        submitBtn.textContent = "Please wait…";
+        submitBtn.textContent = _t("Please wait…");
         let outcome;
         try {
             outcome = await current.onSubmit(values());
         } catch (err) {
             console.error("chat lock", err);
-            outcome = { error: "Network error. Please try again." };
+            outcome = { error: _t("Network error. Please try again.") };
         }
         if (!current) return;
         if (outcome && "result" in outcome) { finish(outcome.result); return; }
@@ -126,16 +126,16 @@
 
     function unlockConfig() {
         return {
-            title: "Enter chat passcode",
-            desc: "Locked chats stay open in this browser for 15 minutes.",
+            title: _t("Enter chat passcode"),
+            desc: _t("Locked chats stay open in this browser for 15 minutes."),
             show: ["passcode"], submit: "Unlock", forgot: true,
         };
     }
 
     async function submitUnlock(v) {
-        if (!/^\d{4}$/.test(v.passcode)) return { error: "Enter your 4-digit passcode." };
+        if (!/^\d{4}$/.test(v.passcode)) return { error: _t("Enter your 4-digit passcode.") };
         const { ok, data } = await post("/chat/api/unlock-chats/", { passcode: v.passcode });
-        if (!ok) { fields.passcode.input.value = ""; return { error: data.error || "Wrong passcode." }; }
+        if (!ok) { fields.passcode.input.value = ""; return { error: data.error || _t("Wrong passcode.") }; }
         state.until = data.until;
         return { result: true };
     }
@@ -147,9 +147,9 @@
 
     function choosePasscode() {
         return open({
-            title: "Create a chat passcode",
-            desc: "You'll need these 4 digits to open locked chats. One passcode covers all of them.",
-            show: ["passcode", "confirm"], passcodeLabel: "New passcode", submit: "Lock chat",
+            title: _t("Create a chat passcode"),
+            desc: _t("You'll need these 4 digits to open locked chats. One passcode covers all of them."),
+            show: ["passcode", "confirm"], passcodeLabel: _t("New passcode"), submit: _t("Lock chat"),
         }, async (v) => {
             const err = checkNew(v);
             return err ? { error: err } : { result: v.passcode };
@@ -159,28 +159,28 @@
     function changePasscode() {
         if (!state.hasPasscode) {
             return open({
-                title: "Set a chat passcode",
-                desc: "Lock chats from their ⋯ menu in the sidebar. This passcode opens them.",
-                show: ["passcode", "confirm"], passcodeLabel: "New passcode", submit: "Save passcode",
+                title: _t("Set a chat passcode"),
+                desc: _t("Lock chats from their ⋯ menu in the sidebar. This passcode opens them."),
+                show: ["passcode", "confirm"], passcodeLabel: _t("New passcode"), submit: _t("Save passcode"),
             }, async (v) => {
                 const err = checkNew(v);
                 if (err) return { error: err };
                 const { ok, data } = await post("/chat/api/chat-passcode/", { new: v.passcode });
-                if (!ok) return { error: data.error || "Could not save the passcode." };
+                if (!ok) return { error: data.error || _t("Could not save the passcode.") };
                 state.hasPasscode = true;
                 return { result: true };
             }).then((r) => r === true);
         }
         return open({
-            title: "Change chat passcode",
-            desc: "Your locked chats stay locked with the new passcode.",
-            show: ["current", "passcode", "confirm"], passcodeLabel: "New passcode", submit: "Save passcode", forgot: true,
+            title: _t("Change chat passcode"),
+            desc: _t("Your locked chats stay locked with the new passcode."),
+            show: ["current", "passcode", "confirm"], passcodeLabel: _t("New passcode"), submit: _t("Save passcode"), forgot: true,
         }, async (v) => {
-            if (!/^\d{4}$/.test(v.current)) return { error: "Enter your current passcode." };
+            if (!/^\d{4}$/.test(v.current)) return { error: _t("Enter your current passcode.") };
             const err = checkNew(v);
             if (err) return { error: err };
             const { ok, data } = await post("/chat/api/chat-passcode/", { current: v.current, new: v.passcode });
-            if (!ok) { fields.current.input.value = ""; return { error: data.error || "Could not change the passcode." }; }
+            if (!ok) { fields.current.input.value = ""; return { error: data.error || _t("Could not change the passcode.") }; }
             return { result: true };
         }).then((r) => r === true);
     }
@@ -188,27 +188,27 @@
     // Two steps in the same dialog: email a code, then code + new passcode
     function startReset() {
         const sendConfig = {
-            title: "Reset chat passcode",
-            desc: "We'll email a 6-digit code to your account address. Your locked chats stay locked.",
-            show: [], submit: "Email me a code",
+            title: _t("Reset chat passcode"),
+            desc: _t("We'll email a 6-digit code to your account address. Your locked chats stay locked."),
+            show: [], submit: _t("Email me a code"),
         };
         const enterConfig = {
-            title: "Reset chat passcode",
-            desc: "Enter the code we emailed you and choose a new passcode.",
-            show: ["code", "passcode", "confirm"], passcodeLabel: "New passcode", submit: "Save new passcode",
+            title: _t("Reset chat passcode"),
+            desc: _t("Enter the code we emailed you and choose a new passcode."),
+            show: ["code", "passcode", "confirm"], passcodeLabel: _t("New passcode"), submit: _t("Save new passcode"),
         };
         const verify = async (v) => {
-            if (!/^\d{6}$/.test(v.code)) return { error: "Enter the 6-digit code from the email." };
+            if (!/^\d{6}$/.test(v.code)) return { error: _t("Enter the 6-digit code from the email.") };
             const err = checkNew(v);
             if (err) return { error: err };
             const { ok, data } = await post("/chat/api/chat-passcode/reset/verify/", { code: v.code, new: v.passcode });
-            if (!ok) return { error: data.error || "Could not reset the passcode." };
+            if (!ok) return { error: data.error || _t("Could not reset the passcode.") };
             state.until = data.until;   // a reset also opens locked chats
             return { result: true };
         };
         const send = async () => {
             const { ok, status, data } = await post("/chat/api/chat-passcode/reset/");
-            if (!ok && status !== 429) return { error: data.error || "Could not send the email." };
+            if (!ok && status !== 429) return { error: data.error || _t("Could not send the email.") };
             // 429 = a code was emailed less than a minute ago: use that one
             current.onSubmit = verify;
             current.submitLabel = enterConfig.submit;

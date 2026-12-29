@@ -43,7 +43,7 @@
                 <div class="billing-card settings-card rounded-2xl border{% if plan.key == 'pro' %} is-featured{% endif %}{% if plan.key == current_plan %} is-current{% endif %}">
                     <div class="flex items-center justify-between">
                         <h3 class="text-lg font-semibold">{{ plan.name|t }}</h3>
-                        {% if plan.key == current_plan and reward_only %}<span class="billing-pill">{% t "Free until {date}" date=reward_until|date:"M j" %}</span>
+                        {% if plan.key == current_plan and reward_only %}<span class="billing-pill">{% t "Free until {date}" date=reward_until|date:"MONTH_DAY_FORMAT" %}</span>
                         {% elif plan.key == current_plan and billing_enabled %}<span class="billing-pill">{% t "Your plan" %}</span>
                         {% elif plan.key == "pro" %}<span class="billing-pill is-brand">{% t "Best value" %}</span>{% endif %}
                     </div>
@@ -61,7 +61,7 @@
                         {% if plan.key == "free" %}
                             {% if current_plan == "free" %}<button type="button" class="billing-btn is-muted" disabled>{% t "Current plan" %}</button>{% endif %}
                         {% elif plan.key == current_plan and reward_only and plan.purchasable %}
-                            <button type="button" class="billing-btn billing-checkout-btn" data-plan="{{ plan.key }}">{% t "Keep {plan} after {date}" plan=plan.name|t date=reward_until|date:"M j" %}</button>
+                            <button type="button" class="billing-btn billing-checkout-btn" data-plan="{{ plan.key }}">{% t "Keep {plan} after {date}" plan=plan.name|t date=reward_until|date:"MONTH_DAY_FORMAT" %}</button>
                         {% elif plan.key == current_plan and billing_enabled %}
                             <button type="button" class="billing-btn is-muted billing-portal-btn">{% t "Manage subscription" %}</button>
                         {% elif not billing_enabled or not plan.purchasable %}
@@ -83,14 +83,14 @@
                 <div>
                     {% if trial %}
                     <p class="text-sm font-medium">{% if trial.ended %}{% t "Your free trial has ended" %}{% else %}{% tn trial.days_left "Free trial: {n} day left" "Free trial: {n} days left" %}{% endif %}</p>
-                    <p class="page-text-muted text-xs mt-0.5">{% if trial.ended %}{% t "Choose Plus or Pro to keep making new recipes — everything you saved is still here." %}{% else %}{% t "Today: {used} of {limit} recipes · trial ends {date}" used=used_today limit=daily_limit date=trial.ends_at|date:"M j" %}{% endif %}</p>
+                    <p class="page-text-muted text-xs mt-0.5">{% if trial.ended %}{% t "Choose Plus or Pro to keep making new recipes — everything you saved is still here." %}{% else %}{% t "Today: {used} of {limit} recipes · trial ends {date}" used=used_today limit=daily_limit date=trial.ends_at|date:"MONTH_DAY_FORMAT" %}{% endif %}</p>
                     {% else %}
                     <p class="text-sm font-medium">{% if daily_limit is None %}{% tn used_today "Today: {n} recipe · unlimited" "Today: {n} recipes · unlimited" %}{% else %}{% t "Today: {used} of {limit} recipes" used=used_today limit=daily_limit %}{% endif %}</p>
                     <p class="page-text-muted text-xs mt-0.5">
                         {% if user_is_admin %}{% t "Admin account — no daily limit." %}
-                        {% elif reward_only %}{% t "Plus is free until {date}, thanks to referrals." date=reward_until|date:"M j, Y" %}
-                        {% elif subscription.cancel_at_period_end and subscription.current_period_end %}{% t "Your {plan} plan ends on {date}." plan=user_plan_name|t date=subscription.current_period_end|date:"M j, Y" %}
-                        {% elif subscription.current_period_end and user_plan != "free" %}{% t "Renews on {date}." date=subscription.current_period_end|date:"M j, Y" %}
+                        {% elif reward_only %}{% t "Plus is free until {date}, thanks to referrals." date=reward_until|date:"DATE_FORMAT" %}
+                        {% elif subscription.cancel_at_period_end and subscription.current_period_end %}{% t "Your {plan} plan ends on {date}." plan=user_plan_name|t date=subscription.current_period_end|date:"DATE_FORMAT" %}
+                        {% elif subscription.current_period_end and user_plan != "free" %}{% t "Renews on {date}." date=subscription.current_period_end|date:"DATE_FORMAT" %}
                         {% else %}{% t "Your allowance resets at midnight." %}{% endif %}
                     </p>
                     {% endif %}
@@ -134,7 +134,7 @@
         errorEl.classList.add("hidden");
         const label = btn.textContent;
         btn.disabled = true;
-        btn.textContent = "Opening…";
+        btn.textContent = _t("Opening…");
         try {
             const res = await fetch(url, {
                 method: "POST",
@@ -142,7 +142,7 @@
                 body: JSON.stringify(body),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.url) throw new Error(data.error || "Something went wrong. Please try again.");
+            if (!res.ok || !data.url) throw new Error(data.error || _t("Something went wrong. Please try again."));
             window.location.href = data.url;   // Stripe Checkout / Customer Portal
         } catch (err) {
             errorEl.textContent = err.message;

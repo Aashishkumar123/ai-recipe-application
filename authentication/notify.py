@@ -5,15 +5,18 @@ that turns off just that type. `manage.py send_notifications` (run daily from cr
 who is due; this module builds and delivers the content.
 """
 from datetime import timedelta
+from functools import wraps
 from urllib.parse import quote
 
 from django.conf import settings
 from django.core import signing
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
-from django.utils import timezone
+from django.utils import timezone, translation
 from langchain_core.messages import HumanMessage
 from loguru import logger
+
+from ui.i18n import CODES, gettext as _t, user_code
 
 from .diet import allergy_labels
 from .models import Notification
@@ -27,6 +30,20 @@ PREFS = {
     "announcement":       ("notif_tips_updates", "Tips & updates"),
 }
 UNSUBSCRIBE_SALT = "notification-unsubscribe"
+
+
+def in_their_language(fn):
+    """Build and send in the user's own interface language (these run from cron, not a request)."""
+    @wraps(fn)
+    def wrapper(user, *args, **kwargs):
+        with translation.override(user_code(user)):
+            return fn(user, *args, **kwargs)
+    return wrapper
+
+
+def _language_line(user) -> str:
+    """For the AI prompts: write in the user's language."""
+    return f"\nWrite every text field in {CODES.get(user_code(user), 'English')}.\n"
 WEEK = timedelta(days=7)
 
 
@@ -55,17 +72,19 @@ def read_unsubscribe_token(token: str):
 # ── Delivery ──────────────────────────────────────────────────
 
 def deliver(user, kind: str, *, title: str, body: str, link: str = "", intro: str = "",
-            items: list[dict] | None = None, cta: str = "Open Recipe Chef") -> Notification:
+            items: list[dict] | None = None, cta: str = "") -> Notification:
     """Save to the bell and email it. items: [{"title", "note", "link"}] shown as a list in the email."""
     notification = Notification.objects.create(user=user, type=kind, title=title[:255], body=body, link=link)
     unsubscribe_url = absolute(f"/auth/unsubscribe/{unsubscribe_token(user, kind)}/")
+    cta = cta or _t("Open Recipe Chef")
     context = {
+        "ui_code": translation.get_language() or "en",
         "title": title,
         "intro": intro or body,
         "items": [{**i, "link": absolute(i["link"]) if i.get("link") else ""} for i in (items or [])],
         "cta": cta,
         "cta_url": absolute(link or "/chat/"),
-        "pref_label": PREFS[kind][1],
+        "pref_label": _t(PREFS[kind][1]),
         "unsubscribe_url": unsubscribe_url,
         "settings_url": absolute("/auth/settings/"),
         "logo_url": absolute("/static/icons/icon-192.png"),
@@ -117,6 +136,7 @@ def _profile_lines(user) -> str:
 
 # ── Weekly digest ─────────────────────────────────────────────
 
+@in_their_language
 def send_weekly_digest(user) -> Notification | None:
     """Sunday summary of the cookbook, shopping lists and pantry. Skipped when there's nothing to report."""
     from cookbook.models import SavedRecipe
@@ -133,29 +153,33 @@ def send_weekly_digest(user) -> Notification | None:
     if not (new_recipes or chats_this_week or open_items):
         return None
 
+    def plural(n, one, many):
+        return _t(one if n == 1 else many, n=n)
+
     parts = []
     if new_recipes:
-        parts.append(f"{len(new_recipes)} new recipe{'s' if len(new_recipes) != 1 else ''} saved")
+        parts.append(plural(len(new_recipes), "{n} new recipe saved", "{n} new recipes saved"))
     if open_items:
-        parts.append(f"{open_items} item{'s' if open_items != 1 else ''} on your shopping lists")
+        parts.append(plural(open_items, "{n} item on your shopping lists", "{n} items on your shopping lists"))
     if pantry_count:
-        parts.append(f"{pantry_count} in your pantry")
+        parts.append(_t("{n} in your pantry", n=pantry_count))
     if expiring_week:
-        parts.append(f"{expiring_week} to use up this week")
-    body = " · ".join(parts) or f"{chats_this_week} chats this week"
+        parts.append(_t("{n} to use up this week", n=expiring_week))
+    body = " · ".join(parts) or plural(chats_this_week, "{n} chat this week", "{n} chats this week")
 
-    items = [{"title": r.title, "note": " · ".join(filter(None, [r.cuisine, f"{r.total_minutes} min" if r.total_minutes else ""])),
+    items = [{"title": r.title, "note": " · ".join(filter(None, [r.cuisine, _t("{n} min", n=r.total_minutes) if r.total_minutes else ""])),
               "link": f"/cookbook/{r.id}/"} for r in new_recipes]
-    intro = (f"This week you saved {len(new_recipes)} recipe{'s' if len(new_recipes) != 1 else ''} "
-             f"({total_saved} in your cookbook).") if new_recipes else f"You have {total_saved} recipes in your cookbook."
+    intro = (plural(len(new_recipes), "This week you saved {n} recipe", "This week you saved {n} recipes") + " "
+             + _t("({n} in your cookbook).", n=total_saved)) if new_recipes else _t("You have {n} recipes in your cookbook.", n=total_saved)
     if open_items:
-        intro += f" {open_items} item{'s' if open_items != 1 else ''} still to buy."
-    return deliver(user, "weekly_digest", title="Your week in the kitchen 🍳", body=body, link="/cookbook/",
-                   intro=intro, items=items, cta="Open My Recipes")
+        intro += " " + plural(open_items, "{n} item still to buy.", "{n} items still to buy.")
+    return deliver(user, "weekly_digest", title=_t("Your week in the kitchen 🍳"), body=body, link="/cookbook/",
+                   intro=intro, items=items, cta=_t("Open My Recipes"))
 
 
 # ── Recipe suggestions ────────────────────────────────────────
 
+@in_their_language
 def send_recipe_suggestions(user) -> Notification | None:
     from ai_recipe_app.prompt import RECIPE_SUGGESTIONS_PROMPT
     from billing.plans import can
@@ -168,7 +192,7 @@ def send_recipe_suggestions(user) -> Notification | None:
     if not history and not profile:
         return None   # nothing to personalise from yet
     data = _llm_json(RECIPE_SUGGESTIONS_PROMPT.substitute(
-        history=", ".join(history) or "nothing yet", profile=profile))
+        history=", ".join(history) or "nothing yet", profile=profile) + _language_line(user))
     raw = (data or {}).get("suggestions")
     suggestions = [s for s in raw if isinstance(s, dict) and str(s.get("title", "")).strip()][:3] if isinstance(raw, list) else []
     if not suggestions:
@@ -177,33 +201,36 @@ def send_recipe_suggestions(user) -> Notification | None:
     items = [{"title": str(s["title"]).strip()[:80], "note": str(s.get("why", "")).strip()[:160],
               "link": f"/chat/?q={quote(str(s['title']).strip()[:80])}"} for s in suggestions]
     return deliver(user, "recipe_suggestions",
-                   title="3 recipe ideas for this week",
+                   title=_t("3 recipe ideas for this week"),
                    body=" · ".join(i["title"] for i in items),
                    link=items[0]["link"],
-                   intro="Picked from what you've been cooking lately. Tap one to get the full recipe.",
-                   items=items, cta=f"Cook {items[0]['title']}")
+                   intro=_t("Picked from what you've been cooking lately. Tap one to get the full recipe."),
+                   items=items, cta=_t("Cook {dish}", dish=items[0]["title"]))
 
 
 # ── Tips & updates ────────────────────────────────────────────
 
+@in_their_language
 def send_weekly_tip(user) -> Notification | None:
     from ai_recipe_app.prompt import WEEKLY_TIP_PROMPT
 
     recent = list(Notification.objects.filter(user=user, type="recipe_tip").values_list("title", flat=True)[:8])
     data = _llm_json(WEEKLY_TIP_PROMPT.substitute(
-        skill=user.cooking_skill or "intermediate", profile=_profile_lines(user), avoid=", ".join(recent) or "none"))
+        skill=user.cooking_skill or "intermediate", profile=_profile_lines(user), avoid=", ".join(recent) or "none")
+        + _language_line(user))
     title, tip = str((data or {}).get("title", "")).strip(), str((data or {}).get("tip", "")).strip()
     if not title or not tip:
         return None
     return deliver(user, "recipe_tip", title=f"💡 {title[:120]}", body=tip[:600], link="/chat/",
-                   cta="Start cooking")
+                   cta=_t("Start cooking"))
 
 
 def send_announcement(announcement, users) -> int:
     count = 0
     for user in users:
-        deliver(user, "announcement", title=announcement.title, body=announcement.body,
-                link=announcement.link, cta="Take a look" if announcement.link else "Open Recipe Chef")
+        with translation.override(user_code(user)):   # the announcement is as written; the email around it isn't
+            deliver(user, "announcement", title=announcement.title, body=announcement.body,
+                    link=announcement.link, cta=_t("Take a look") if announcement.link else _t("Open Recipe Chef"))
         count += 1
     announcement.sent_at = timezone.now()
     announcement.recipients = count
@@ -233,24 +260,25 @@ def send_expiry_reminders(user) -> Notification | None:
         m.user for m in household.members.select_related("user")
         if m.user_id != user.pk and m.user.is_active and m.user.notif_expiry_reminders]
     names = [i.name for i in items]
-    shown = ", ".join(names[:3]) + (f" +{len(names) - 3} more" if len(names) > 3 else "")
     for recipient in [user, *others]:
-        sent = _deliver_expiry(recipient, items, shown, today, when_text)
+        sent = _deliver_expiry(recipient, items, names, today, when_text)
         if recipient is user:
             notification = sent
     PantryItem.objects.filter(pk__in=[i.pk for i in items]).update(expiry_notified_on=today)
     return notification
 
 
-def _deliver_expiry(user, items, shown, today, when_text) -> Notification:
+@in_their_language
+def _deliver_expiry(user, items, names, today, when_text) -> Notification:
+    shown = ", ".join(names[:3]) + (" " + _t("+{n} more", n=len(names) - 3) if len(names) > 3 else "")
     return deliver(
         user, "expiring",
-        title=f"Use up soon: {shown}",
+        title=_t("Use up soon: {items}", items=shown),
         body=" · ".join(f"{i.name} ({when_text(i.expires_on, today)})" for i in items[:6]),
-        intro="These are about to go off. Cook something with them before they go to waste.",
-        items=[{"title": i.name, "note": f"{'~' if i.expiry_estimated else ''}use by {when_text(i.expires_on, today)}", "link": ""}
+        intro=_t("These are about to go off. Cook something with them before they go to waste."),
+        items=[{"title": i.name, "note": ("~" if i.expiry_estimated else "") + _t("use by {when}", when=when_text(i.expires_on, today)), "link": ""}
                for i in items[:10]],
-        link="/chat/?pantry=expiring", cta="Cook with them",
+        link="/chat/?pantry=expiring", cta=_t("Cook with them"),
     )
 
 

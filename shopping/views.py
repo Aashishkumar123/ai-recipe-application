@@ -19,6 +19,7 @@ from .models import PantryItem, ShoppingItem, ShoppingList, first_name
 from .pantry import MAX_QUANTITY, add_quantities, split_quantity
 from .usage import preview as usage_preview
 from .services import ShoppingListError, classify_aisles, clean_meal_plan, meal_plan_shopping_items
+from ui.i18n import gettext as _t
 
 MAX_NAME = 100
 MAX_ITEM = 300
@@ -36,9 +37,9 @@ def json_post(view):
         try:
             data = json.loads(request.body or b"{}")
         except json.JSONDecodeError:
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+            return JsonResponse({"error": _t("Invalid JSON")}, status=400)
         if not isinstance(data, dict):
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+            return JsonResponse({"error": _t("Invalid JSON")}, status=400)
         return view(request, data, *args, **kwargs)
     return wrapper
 
@@ -106,7 +107,7 @@ def sync(request):
 def create_list(request, data):
     name = _clean_name(data.get("name")) or "Shopping list"
     if hh.lists_for(request.user).count() >= MAX_LISTS:
-        return JsonResponse({"error": f"You can have up to {MAX_LISTS} lists."}, status=400)
+        return JsonResponse({"error": _t("You can have up to {n} lists.", n=MAX_LISTS)}, status=400)
     # In a household, new lists are shared straight away (the menu can make one private)
     household = hh.active_household(request.user) if data.get("shared", True) else None
     shopping_list = ShoppingList.objects.create(user=request.user, name=name, household=household)
@@ -122,7 +123,7 @@ def update_list(request, data, list_id):
     if "name" in data:
         name = _clean_name(data.get("name"))
         if not name:
-            return JsonResponse({"error": "Name can't be empty."}, status=400)
+            return JsonResponse({"error": _t("Name can't be empty.")}, status=400)
         shopping_list.name = name
         fields.append("name")
     if "group_by_aisle" in data:
@@ -135,7 +136,7 @@ def update_list(request, data, list_id):
         try:
             hh.set_list_shared(request.user, shopping_list, bool(data["shared"]))
         except hh.HouseholdError as exc:
-            return JsonResponse({"error": str(exc)}, status=403)
+            return JsonResponse({"error": _t(str(exc))}, status=403)
     if fields:
         shopping_list.save(update_fields=[*fields, "updated_at"])
     return _list_response(request, shopping_list)
@@ -151,7 +152,7 @@ def sort_aisles(request, data, list_id):
         try:
             aisles = classify_aisles([item.text for item in pending])
         except ShoppingListError as exc:
-            return JsonResponse({"error": str(exc)}, status=502)
+            return JsonResponse({"error": _t(str(exc))}, status=502)
         for item, aisle in zip(pending, aisles):
             item.aisle = aisle
         ShoppingItem.objects.bulk_update(pending, ["aisle"])
@@ -163,7 +164,7 @@ def sort_aisles(request, data, list_id):
 def delete_list(request, data, list_id):
     shopping_list = _get_list(request, list_id)
     if shopping_list.user_id != request.user.pk:
-        return JsonResponse({"error": f"Only {first_name(shopping_list.user)} can delete this list."}, status=403)
+        return JsonResponse({"error": _t("Only {name} can delete this list.", name=first_name(shopping_list.user))}, status=403)
     shopping_list.delete()
     return JsonResponse({"ok": True})
 
@@ -173,7 +174,7 @@ def add_items(request, data, list_id):
     shopping_list = _get_list(request, list_id)
     texts = _clean_items(data.get("items"))
     if not texts:
-        return JsonResponse({"error": "Nothing to add."}, status=400)
+        return JsonResponse({"error": _t("Nothing to add.")}, status=400)
     added, skipped = _add_items(shopping_list, texts, user=request.user)
     return _list_response(request, shopping_list, added=added, skipped=skipped)
 
@@ -193,7 +194,7 @@ def update_item(request, data, item_id):
     if "text" in data:
         text = " ".join(str(data["text"] or "").split())[:MAX_ITEM]
         if not text:
-            return JsonResponse({"error": "Item can't be empty."}, status=400)
+            return JsonResponse({"error": _t("Item can't be empty.")}, status=400)
         item.text = text
         fields.append("text")
         if "aisle" not in data:
@@ -201,7 +202,7 @@ def update_item(request, data, item_id):
             fields.append("aisle")
     if "aisle" in data:
         if data["aisle"] not in AISLES:
-            return JsonResponse({"error": "Unknown aisle."}, status=400)
+            return JsonResponse({"error": _t("Unknown aisle.")}, status=400)
         item.aisle = data["aisle"]
         fields.append("aisle")
     pantry_change = None
@@ -238,16 +239,16 @@ def meal_plan_items(request, data):
     """Build a merged shopping list for a meal plan's dishes (items only; the client picks the list)."""
     days = clean_meal_plan(data.get("days"))
     if not days:
-        return JsonResponse({"error": "This meal plan has no dishes."}, status=400)
+        return JsonResponse({"error": _t("This meal plan has no dishes.")}, status=400)
     title = _clean_name(data.get("title")) or "Meal plan"
     servings = request.user.default_servings or 2
     language = request.session.get("language", "English")
     try:
         items = meal_plan_shopping_items(title, days, servings, language, user=request.user)
     except ShoppingListError as exc:
-        return JsonResponse({"error": str(exc)}, status=502)
+        return JsonResponse({"error": _t(str(exc))}, status=502)
     if not items:
-        return JsonResponse({"error": "Couldn't find any ingredients for this plan."}, status=502)
+        return JsonResponse({"error": _t("Couldn't find any ingredients for this plan.")}, status=502)
     return JsonResponse({"ok": True, "items": items, "servings": servings})
 
 
@@ -309,7 +310,7 @@ def pantry(request):
 def pantry_add(request, data):
     texts = _clean_items(data.get("items"))
     if not texts:
-        return JsonResponse({"error": "Nothing to add."}, status=400)
+        return JsonResponse({"error": _t("Nothing to add.")}, status=400)
     updated = []
     added = _add_to_pantry(request.user, texts, updated=updated)
     return _pantry_response(request.user, added=added, updated=updated)
@@ -340,10 +341,10 @@ def pantry_expiry(request, data, item_id):
         try:
             expires_on = date.fromisoformat(str(value))
         except ValueError:
-            return JsonResponse({"error": "That date isn't valid."}, status=400)
+            return JsonResponse({"error": _t("That date isn't valid.")}, status=400)
         today = timezone.localdate()
         if not today - timedelta(days=365) <= expires_on <= today + timedelta(days=3650):
-            return JsonResponse({"error": "That date is too far away."}, status=400)
+            return JsonResponse({"error": _t("That date is too far away.")}, status=400)
     else:
         expires_on = None
     item.expires_on, item.expiry_estimated, item.expiry_notified_on = expires_on, False, None
@@ -356,7 +357,7 @@ def pantry_use_preview(request, data):
     """What cooking a recipe would take out of the pantry. Changes nothing."""
     ingredients = [i for i in data.get("ingredients") or [] if isinstance(i, dict)][:100]
     if not ingredients:
-        return JsonResponse({"error": "This recipe has no ingredients to check."}, status=400)
+        return JsonResponse({"error": _t("This recipe has no ingredients to check.")}, status=400)
     return JsonResponse({"ok": True, **usage_preview(hh.pantry_for(request.user), ingredients)})
 
 

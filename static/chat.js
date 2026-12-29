@@ -175,7 +175,7 @@ input?.addEventListener("keydown", (e) => {
         late:      [_t("Still up"), _t("Fancy a late-night bite?"), _t("a late bite")],
     }[meal];
     const hello = document.getElementById("welcome-hello");
-    if (hello) hello.textContent = hello.dataset.name ? `${copy[0]}, ${hello.dataset.name}` : copy[0];
+    if (hello) hello.textContent = hello.dataset.name ? _t("{greeting}, {name}", { greeting: copy[0], name: hello.dataset.name }) : copy[0];
     const title = document.getElementById("welcome-title");
     if (title) title.textContent = copy[1];
     document.querySelectorAll("[data-meal-word]").forEach((el) => { el.textContent = copy[2]; });
@@ -579,7 +579,7 @@ function addChatToSidebar(chatId, title) {
     item.innerHTML =
         `<a href="/chat/${chatId}/" class="flex-1 min-w-0 px-3 py-2 text-xs truncate transition-colors text-zinc-200">${title}</a>` +
         `<button class="chat-menu-btn shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 mr-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-700 transition-opacity"
-                 data-chat-id="${chatId}" data-chat-title="${title}" title="Options">${dotsSvg}</button>`;
+                 data-chat-id="${chatId}" data-chat-title="${title}" title="${escHtml(_t("Options"))}">${dotsSvg}</button>`;
 
     let todayList = document.getElementById("sidebar-list-today");
     if (!todayList) {
@@ -785,9 +785,9 @@ function injectServingsScaler(bubble) {
         const scaler = document.createElement("div");
         scaler.className = "servings-scaler";
         scaler.setAttribute("role", "group");
-        scaler.setAttribute("aria-label", "Servings");
+        scaler.setAttribute("aria-label", _t("Servings"));
         scaler.innerHTML = `<button type="button" class="servings-btn" data-step="-1" aria-label="${_t("Fewer servings")}">−</button>
-            <span class="servings-val" aria-live="polite">${base}</span><span class="servings-label">${base === 1 ? "serving" : "servings"}</span>
+            <span class="servings-val" aria-live="polite">${base}</span><span class="servings-label">${base === 1 ? _t("serving") : _t("servings")}</span>
             <button type="button" class="servings-btn" data-step="1" aria-label="${_t("More servings")}">+</button>`;
 
         let servings = base;
@@ -795,7 +795,7 @@ function injectServingsScaler(bubble) {
             ingredientState(ingTable).scale = servings / base;
             renderIngredientQuantities(ingTable);
             scaler.querySelector(".servings-val").textContent = servings;
-            scaler.querySelector(".servings-label").textContent = servings === 1 ? "serving" : "servings";
+            scaler.querySelector(".servings-label").textContent = servings === 1 ? _t("serving") : _t("servings");
             scaler.querySelector('[data-step="-1"]').disabled = servings <= 1;
             scaler.querySelector('[data-step="1"]').disabled = servings >= MAX_SERVINGS;
             scaler.classList.toggle("is-scaled", servings !== base);
@@ -1150,29 +1150,29 @@ function buildOffTopicHtml(bubble, data) {
                 <span class="off-topic-icon">🍳</span>
                 <div class="off-topic-body">
                     <p class="off-topic-msg">${msg}</p>
-                    <p class="off-topic-hint">Here are some ideas to get you started:</p>
+                    <p class="off-topic-hint">${escHtml(_t("Here are some ideas to get you started:"))}</p>
                 </div>
             </div>
             <div class="off-topic-section">
-                <p class="off-topic-section-label">✨ Try a recipe</p>
+                <p class="off-topic-section-label">✨ ${escHtml(_t("Try a recipe"))}</p>
                 <div class="off-topic-suggestions">${suggBtns}</div>
             </div>
             <div class="off-topic-section">
-                <p class="off-topic-section-label">🔀 Or explore a mode</p>
+                <p class="off-topic-section-label">🔀 ${escHtml(_t("Or explore a mode"))}</p>
                 <div class="off-topic-modes">
                     <button type="button" class="off-topic-mode-btn off-topic-mode-pantry" data-mode="pantry">
                         <span class="off-topic-mode-icon">🧺</span>
                         <span class="off-topic-mode-text">
-                            <span class="off-topic-mode-title">Pantry mode</span>
-                            <span class="off-topic-mode-desc">Cook with what you have</span>
+                            <span class="off-topic-mode-title">${escHtml(_t("Pantry mode"))}</span>
+                            <span class="off-topic-mode-desc">${escHtml(_t("Cook with what you have"))}</span>
                         </span>
                         <span class="off-topic-mode-arrow">→</span>
                     </button>
                     <button type="button" class="off-topic-mode-btn off-topic-mode-mealplan" data-mode="meal_plan">
                         <span class="off-topic-mode-icon">🗓️</span>
                         <span class="off-topic-mode-text">
-                            <span class="off-topic-mode-title">Meal plan</span>
-                            <span class="off-topic-mode-desc">Plan your week's meals</span>
+                            <span class="off-topic-mode-title">${escHtml(_t("Meal plan"))}</span>
+                            <span class="off-topic-mode-desc">${escHtml(_t("Plan your week's meals"))}</span>
                         </span>
                         <span class="off-topic-mode-arrow">→</span>
                     </button>
@@ -1188,7 +1188,15 @@ function buildOffTopicHtml(bubble, data) {
 const I18N_LABELS = ".h2-label, .ing-th, .recipe-meta-item-key, .nutrition-label, .nutrition-extra-label, " +
     ".nutrition-split-title, .cook-now-btn, .cook-now-extra, .allergen-contains-label, .recipe-videos-title, " +
     ".recipe-videos-subtitle, .recipe-video-watch-pill, .followup-badge, .unit-toggle-btn, .nutrition-view-toggle [data-view='serving'], " +
-    ".recipe-meta-item[class*='recipe-meta-item--'] .recipe-meta-item-val";
+    ".recipe-meta-item[class*='recipe-meta-item--'] .recipe-meta-item-val, .nutrition-note, .nutrition-dv, " +
+    ".nutrition-split-legend > span:not(.nutrition-split-title), .servings-label, h2:not(:has(.h2-label))";
+// The labels above, listed so `manage.py ui_strings` / ui/tests.py collect them for translation
+const RECIPE_LABELS = [_t("Ingredients"), _t("Instructions"), _t("Tips"), _t("Nutrition"), _t("Shopping needed"),
+    _t("Qty"), _t("Ingredient"), _t("Prep"), _t("Cook"), _t("Serves"), _t("Difficulty"), _t("Pantry match"), _t("Missing"),
+    _t("Easy"), _t("Medium"), _t("Hard"), _t("Calories"), _t("Protein"), _t("Carbs"), _t("Fat"), _t("Fiber"), _t("Sugar"),
+    _t("Sodium"), _t("Cook Now"), _t("Step by Step"), _t("Follow-up"), _t("Contains"), _t("Calories from"), _t("Per serving"),
+    _t("Watch"), _t("Watch & Learn"), _t("Hand-picked video tutorials"), _t("Metric"), _t("Imperial"), _t("serving"), _t("servings"),
+    _t("Meal Plan"), _t("Meal plan")];
 function localizeLabels(root) {
     root.querySelectorAll(I18N_LABELS).forEach((el) => {
         const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /\p{L}/u.test(n.textContent));
@@ -1197,7 +1205,10 @@ function localizeLabels(root) {
         if (!m) return;
         const key = el.dataset.i18n || m[2];
         el.dataset.i18n = key;
-        node.textContent = m[1] + _t(key) + m[3];
+        // "Protein 10%" (calorie split) and "18% DV" keep their number
+        const pct = key.match(/^(.+?) (\d+%)$/u);
+        const dv = key.match(/^(\d+)% DV$/);
+        node.textContent = m[1] + (dv ? _t("{n}% DV", { n: dv[1] }) : pct ? `${_t(pct[1])} ${pct[2]}` : _t(key)) + m[3];
     });
 }
 
@@ -1228,6 +1239,7 @@ function applyRecipeStyles(bubble) {
     if (bubble.dataset.saved) observeRecipeMedia(bubble);   // photos + videos once it scrolls into view
     else injectRecipeImage(bubble);
     localizeLabels(bubble);
+    window._localizeRegions?.(bubble);
 }
 
 // Saved replies fetch their photos and videos only when they come near the screen, so opening
@@ -1362,6 +1374,8 @@ function injectCountryBadge(bubble) {
     const badge = document.createElement("div");
     badge.className = "recipe-country-badge";
     badge.textContent = match[1].trim();
+    const region = window._regionFromFlag?.(badge.textContent);
+    if (region) badge.dataset.region = region;
     h1.insertAdjacentElement("afterend", badge);
 }
 
@@ -2204,15 +2218,15 @@ async function toggleSaveRecipe(btn) {
             body: JSON.stringify(savedId ? {} : recipeSnapshot(scope)),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Couldn't update My Recipes.");
+        if (!res.ok) throw new Error(data.error || _t("Couldn't update My Recipes."));
         if (savedId) {
             delete savedRecipes()[title.toLowerCase()];
             setSaveState(btn, null);
-            window.showSidebarToast?.("Removed from My Recipes");
+            window.showSidebarToast?.(_t("Removed from My Recipes"));
         } else {
             savedRecipes()[title.toLowerCase()] = data.recipe.id;
             setSaveState(btn, data.recipe.id);
-            window.showSidebarToast?.("Saved to My Recipes");
+            window.showSidebarToast?.(_t("Saved to My Recipes"));
         }
     } catch (err) {
         window.showSidebarToast?.(err.message);
@@ -2235,7 +2249,7 @@ function injectMealPlanListButton(bubble) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "meal-plan-list-btn";
-    btn.textContent = "🛒 Shopping list for this plan";
+    btn.textContent = "🛒 " + _t("Shopping list for this plan");
     scroll.insertAdjacentElement("afterend", btn);
 }
 
@@ -2267,7 +2281,7 @@ async function mealPlanToShoppingList(btn) {
         const original = btn.textContent;
         btn.disabled = true;
         btn.classList.add("is-loading");
-        btn.textContent = "Building shopping list…";
+        btn.textContent = _t("Building shopping list…");
         try {
             const res = await fetch("/lists/api/meal-plan-items/", {
                 method: "POST",
@@ -2275,7 +2289,7 @@ async function mealPlanToShoppingList(btn) {
                 body: JSON.stringify({ title, days: mealPlanDays(table) }),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || "Couldn't build the shopping list.");
+            if (!res.ok) throw new Error(data.error || _t("Couldn't build the shopping list."));
             items = data.items;
             _mealPlanItems.set(btn, items);
         } catch (err) {
@@ -2285,10 +2299,10 @@ async function mealPlanToShoppingList(btn) {
         } finally {
             btn.disabled = false;
             btn.classList.remove("is-loading");
-            if (btn.textContent === "Building shopping list…") btn.textContent = original;
+            if (btn.textContent === _t("Building shopping list…")) btn.textContent = original;
         }
     }
-    window.ShoppingLists.openPicker(btn, { name: `${title} groceries`, items });
+    window.ShoppingLists.openPicker(btn, { name: _t("{title} groceries", { title }), items });
 }
 
 messageList?.addEventListener("click", (e) => {
@@ -2324,7 +2338,7 @@ async function sendToTodoist(btn) {
     const items = shoppingListFor(block);
     const original = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "Sending…";
+    btn.textContent = _t("Sending…");
     try {
         const res = await fetch("/integrations/api/todoist/send/", {
             method: "POST",
@@ -2332,8 +2346,8 @@ async function sendToTodoist(btn) {
             body: JSON.stringify({ title, items }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Couldn't send to Todoist.");
-        btn.textContent = `✓ Added ${data.added} item${data.added === 1 ? "" : "s"} to Todoist`;
+        if (!res.ok) throw new Error(data.error || _t("Couldn't send to Todoist."));
+        btn.textContent = "✓ " + _tn(data.added, "Added {n} item to Todoist", "Added {n} items to Todoist");
     } catch (err) {
         btn.textContent = `⚠️ ${err.message}`;
     }
@@ -2390,15 +2404,15 @@ async function openPantryUse(block, btn = null) {
             body: JSON.stringify({ ingredients }),
         });
         data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Couldn't check your pantry.");
+        if (!res.ok) throw new Error(data.error || _t("Couldn't check your pantry."));
     } catch (err) {
-        toast(err.message === "Failed to fetch" ? "You're offline — this needs a connection." : err.message);
+        toast(err.message === "Failed to fetch" ? _t("You're offline — this needs a connection.") : err.message);
         return;
     } finally {
         if (btn) btn.disabled = false;
     }
     if (!data.matches.length) {
-        toast("None of these ingredients are in your pantry");
+        toast(_t("None of these ingredients are in your pantry"));
         return;
     }
     showPantryUsePanel(recipeTitleOf(block), data);
@@ -2413,20 +2427,20 @@ function showPantryUsePanel(title, data) {
     overlay.innerHTML = `
         <div class="pantry-use-panel" role="dialog" aria-modal="true" aria-labelledby="pantry-use-title">
             <div class="pantry-use-head">
-                <h2 id="pantry-use-title">Update your pantry</h2>
+                <h2 id="pantry-use-title">${escHtml(_t("Update your pantry"))}</h2>
                 <p></p>
             </div>
             <ul class="pantry-use-list"></ul>
             <p class="pantry-use-note"></p>
             <div class="pantry-use-actions">
-                <button type="button" class="pantry-use-cancel">Not now</button>
+                <button type="button" class="pantry-use-cancel">${escHtml(_t("Not now"))}</button>
                 <button type="button" class="pantry-use-apply"></button>
             </div>
         </div>`;
-    overlay.querySelector(".pantry-use-head p").textContent = `What “${title}” used, from what you have.`;
+    overlay.querySelector(".pantry-use-head p").textContent = _t("What “{title}” used, from what you have.", { title });
     overlay.querySelector(".pantry-use-note").textContent =
-        (data.unmatched ? `${data.unmatched} other ingredient${data.unmatched === 1 ? " wasn't" : "s weren't"} in your pantry. ` : "") +
-        "Unticked items stay as they are.";
+        (data.unmatched ? _tn(data.unmatched, "{n} other ingredient wasn't in your pantry.", "{n} other ingredients weren't in your pantry.") + " " : "") +
+        _t("Unticked items stay as they are.");
     const list = overlay.querySelector(".pantry-use-list");
     const applyBtn = overlay.querySelector(".pantry-use-apply");
 
@@ -2443,20 +2457,20 @@ function showPantryUsePanel(title, data) {
                 </div>
                 <div class="pantry-use-amount">
                     <span class="pantry-use-current"></span><span class="pantry-use-arrow" aria-hidden="true">→</span>
-                    ${row.removing ? `<span class="pantry-use-gone">Used up</span>`
-                                   : `<input class="pantry-use-input" data-i="${i}" maxlength="40" placeholder="amount" aria-label="Amount left">`}
-                    <button type="button" class="pantry-use-toggle" data-i="${i}">${row.removing ? "Keep some" : "Used up"}</button>
+                    ${row.removing ? `<span class="pantry-use-gone">${_t("Used up")}</span>`
+                                   : `<input class="pantry-use-input" data-i="${i}" maxlength="40" placeholder="${escHtml(_t("amount"))}" aria-label="${escHtml(_t("Amount left"))}">`}
+                    <button type="button" class="pantry-use-toggle" data-i="${i}">${row.removing ? _t("Keep some") : _t("Used up")}</button>
                 </div>`;
             li.querySelector(".pantry-use-name").textContent = row.name;
             li.querySelector(".pantry-use-used").textContent =
-                row.confident ? `Used ${row.used.join(", ")}` : `Used ${row.used.join(", ")} — couldn't work out how much is left`;
+                row.confident ? _t("Used {items}", { items: row.used.join(", ") }) : _t("Used {items} — couldn't work out how much is left", { items: row.used.join(", ") });
             li.querySelector(".pantry-use-current").textContent = row.current || "—";
             const input = li.querySelector(".pantry-use-input");
             if (input) input.value = row.remaining || "";
             list.appendChild(li);
         });
         const count = rows.filter((r) => r.apply).length;
-        applyBtn.textContent = count ? `Update ${count} item${count === 1 ? "" : "s"}` : "Nothing to update";
+        applyBtn.textContent = count ? _tn(count, "Update {n} item", "Update {n} items") : _t("Nothing to update");
         applyBtn.disabled = !count;
     }
 
@@ -2474,7 +2488,7 @@ function showPantryUsePanel(title, data) {
             input.closest(".pantry-use-row").classList.remove("is-off");
             input.closest(".pantry-use-row").querySelector('input[type="checkbox"]').checked = true;
             const count = rows.filter((r) => r.apply).length;
-            applyBtn.textContent = `Update ${count} item${count === 1 ? "" : "s"}`;
+            applyBtn.textContent = _tn(count, "Update {n} item", "Update {n} items");
             applyBtn.disabled = false;
         }
     });
@@ -2504,7 +2518,7 @@ function showPantryUsePanel(title, data) {
                 : { id: r.id, action: "set", quantity: String(r.remaining).trim() }
         ));
         applyBtn.disabled = true;
-        applyBtn.textContent = "Updating…";
+        applyBtn.textContent = _t("Updating…");
         try {
             const res = await fetch("/lists/api/pantry/use/", {
                 method: "POST",
@@ -2512,17 +2526,17 @@ function showPantryUsePanel(title, data) {
                 body: JSON.stringify({ changes }),
             });
             const result = await res.json();
-            if (!res.ok) throw new Error(result.error || "Couldn't update your pantry.");
+            if (!res.ok) throw new Error(result.error || _t("Couldn't update your pantry."));
             close();
             const parts = [];
-            if (result.updated) parts.push(`${result.updated} updated`);
-            if (result.removed) parts.push(`${result.removed} used up`);
-            window.showSidebarToast?.(`Pantry: ${parts.join(", ")}`);
+            if (result.updated) parts.push(_t("{n} updated", { n: result.updated }));
+            if (result.removed) parts.push(_t("{n} used up", { n: result.removed }));
+            window.showSidebarToast?.(_t("Pantry: {changes}", { changes: parts.join(", ") }));
             window.ShoppingLists?.reloadPantry?.();
         } catch (err) {
             applyBtn.disabled = false;
             render();
-            window.showSidebarToast?.(err.message === "Failed to fetch" ? "You're offline — this needs a connection." : err.message);
+            window.showSidebarToast?.(err.message === "Failed to fetch" ? _t("You're offline — this needs a connection.") : err.message);
         }
     });
 
@@ -2560,7 +2574,7 @@ function loadOlderMessages() {
     if (!olderBox?.isConnected || !currentChatId) return Promise.resolve(false);
     const btn = document.getElementById("older-messages-btn");
     olderBox.classList.add("is-loading");
-    if (btn) btn.textContent = "Loading earlier messages…";
+    if (btn) btn.textContent = _t("Loading earlier messages…");
     olderLoading = (async () => {
         try {
             const res = await fetch(`/chat/api/older-messages/?chat_id=${encodeURIComponent(currentChatId)}&before=${encodeURIComponent(olderBox.dataset.before)}`);
@@ -2582,11 +2596,11 @@ function loadOlderMessages() {
             return true;
         } catch (err) {
             console.error("older messages", err);
-            if (btn) btn.textContent = "Couldn't load earlier messages. Try again";
+            if (btn) btn.textContent = _t("Couldn't load earlier messages. Try again");
             return false;
         } finally {
             olderBox.classList.remove("is-loading");
-            if (btn && olderBox.isConnected && !btn.textContent.startsWith("Couldn't")) btn.textContent = "Show earlier messages";
+            if (btn && olderBox.isConnected && btn.textContent !== _t("Couldn't load earlier messages. Try again")) btn.textContent = _t("Show earlier messages");
             olderLoading = null;
         }
     })();
@@ -2632,7 +2646,7 @@ messageList?.addEventListener("click", async (e) => {
 
         if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            throw new Error(data.error || "Couldn't make the PDF. Try again in a moment.");
+            throw new Error(data.error || _t("Couldn't make the PDF. Try again in a moment."));
         }
 
         const blob     = await res.blob();
@@ -2648,7 +2662,7 @@ messageList?.addEventListener("click", async (e) => {
         URL.revokeObjectURL(url);
     } catch (err) {
         console.error("PDF download error", err);
-        window.showSidebarToast?.(err.message === "Failed to fetch" ? "You're offline — the PDF needs a connection." : err.message);
+        window.showSidebarToast?.(err.message === "Failed to fetch" ? _t("You're offline — the PDF needs a connection.") : err.message);
     } finally {
         btn.innerHTML = originalHTML;
         btn.disabled  = false;
@@ -2662,7 +2676,7 @@ function appendUserMessage(content, imageUrl = null) {
     wrapper.id = `user-msg-${currentChatId || "new"}-live-${++_liveMsgCounter}`;
     const copyBtn = document.createElement("button");
     copyBtn.className = "user-copy-btn opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0 p-1.5 rounded-lg transition-all";
-    copyBtn.title = "Copy message";
+    copyBtn.title = _t("Copy message");
     copyBtn.innerHTML = copyIconSvg;
     const bubble = document.createElement("div");
     bubble.className = "user-bubble";
@@ -2670,7 +2684,7 @@ function appendUserMessage(content, imageUrl = null) {
         const img = document.createElement("img");
         img.src = imageUrl;
         img.className = "user-msg-img";
-        img.alt = "Uploaded image";
+        img.alt = _t("Uploaded image");
         bubble.appendChild(img);
     }
     const textNode = document.createElement("span");
@@ -2709,8 +2723,8 @@ function appendBotMessage() {
     const toolbar = document.createElement("div");
     toolbar.className = "mt-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity";
     toolbar.innerHTML =
-        `<button class="bot-copy-btn p-1.5 rounded-lg transition-all" title="Copy response">${copyIconSvg}</button>` +
-        `<button class="bot-download-btn p-1.5 rounded-lg transition-all" title="Download as PDF">${downloadIconSvg}</button>`;
+        `<button class="bot-copy-btn p-1.5 rounded-lg transition-all" title="${escHtml(_t("Copy response"))}">${copyIconSvg}</button>` +
+        `<button class="bot-download-btn p-1.5 rounded-lg transition-all" title="${escHtml(_t("Download as PDF"))}">${downloadIconSvg}</button>`;
     contentWrap.appendChild(bubble);
     contentWrap.appendChild(toolbar);
     wrapper.appendChild(avatar);
@@ -2779,7 +2793,7 @@ async function streamImageRecipe(file) {
 
     const bubble = appendBotMessage();
     bubble.classList.add("streaming");
-    bubble.innerHTML = recipeSkeleton("Analysing your image…");
+    bubble.innerHTML = recipeSkeleton(_t("Analysing your image…"));
 
     let fullText    = "";
     let streamChatId = null;
@@ -2796,7 +2810,7 @@ async function streamImageRecipe(file) {
             body: formData,
             signal: abortController.signal,
         });
-        if (!response.ok) { await showRequestError(bubble, response, "Error processing image."); return; }
+        if (!response.ok) { await showRequestError(bubble, response, _t("Error processing image.")); return; }
 
         const reader  = response.body.getReader();
         const decoder = new TextDecoder();
@@ -2833,8 +2847,8 @@ async function streamImageRecipe(file) {
                         if (data.chat_id && data.chat_id !== currentChatId) {
                             currentChatId = data.chat_id;
                             window.history.pushState(null, "", `/chat/${currentChatId}/`);
-                            addChatToSidebar(currentChatId, data.chat_title || "Image Recipe");
-                            updateHeaderTitle(data.chat_title || "Image Recipe");
+                            addChatToSidebar(currentChatId, data.chat_title || _t("Image Recipe"));
+                            updateHeaderTitle(data.chat_title || _t("Image Recipe"));
                         }
                         if (streamChatId) {
                             await injectYouTubeVideos(bubble);
@@ -2850,7 +2864,7 @@ async function streamImageRecipe(file) {
         }
     } catch (error) {
         if (error.name !== "AbortError") {
-            bubble.textContent = `⚠️ Network error: ${error.message}`;
+            bubble.textContent = "⚠️ " + _t("Network error: {error}", { error: error.message });
         }
     } finally {
         bubble.classList.remove("streaming");
@@ -2864,7 +2878,7 @@ async function streamResponse(userMessage) {
 
     const bubble = appendBotMessage();
     bubble.classList.add("streaming");
-    bubble.innerHTML = recipeSkeleton("Crafting your recipe…");
+    bubble.innerHTML = recipeSkeleton(_t("Crafting your recipe…"));
     let fullText = "";
     let streamChatId = null; // received from server before first token
 
@@ -2877,7 +2891,7 @@ async function streamResponse(userMessage) {
                 : { message: userMessage, chat_id: currentChatId, model: selectedModel }),
             signal: abortController.signal,
         });
-        if (!response.ok) { await showRequestError(bubble, response, "Error generating recipe."); return; }
+        if (!response.ok) { await showRequestError(bubble, response, _t("Error generating recipe.")); return; }
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -2951,7 +2965,7 @@ async function streamResponse(userMessage) {
                 try {
                     await renderFromJson(bubble, parseJsonSafe(fullText));
                 } catch {
-                    bubble.innerHTML = `<p class="text-sm text-gray-400">Response was stopped before completion.</p>`;
+                    bubble.innerHTML = `<p class="text-sm text-gray-400">${escHtml(_t("Response was stopped before completion."))}</p>`;
                 }
             }
             if (temporaryChat && fullText.trim()) rememberTempTurn(userMessage, fullText);
@@ -2964,7 +2978,7 @@ async function streamResponse(userMessage) {
                 }).catch(console.error);
             }
         } else {
-            bubble.textContent = `⚠️ Network error: ${error.message}`;
+            bubble.textContent = "⚠️ " + _t("Network error: {error}", { error: error.message });
         }
     } finally {
         bubble.classList.remove("streaming");
@@ -2988,7 +3002,7 @@ form?.addEventListener("submit", async (e) => {
         if (window.innerWidth < 768) closeSidebar();
         // Create a fresh object URL for the user bubble (exitImageMode revokes the thumb URL)
         const previewUrl = URL.createObjectURL(file);
-        appendUserMessage("Recipe from image", previewUrl);
+        appendUserMessage(_t("Recipe from image"), previewUrl);
         exitImageMode();
         try { await streamImageRecipe(file); }
         finally { input.focus(); }
@@ -3079,7 +3093,7 @@ document.getElementById("image-recipe-btn")?.addEventListener("click", closePlus
 // accepts links typed without https:// ("allrecipes.com/recipe/…").
 const importLinkBtn    = document.getElementById("import-link-btn");
 const importLinkPrefix = document.getElementById("import-link-prefix");
-const IMPORT_PLACEHOLDER = "Paste a recipe link — a blog or a YouTube video…";
+const IMPORT_PLACEHOLDER = _t("Paste a recipe link — a blog or a YouTube video…");
 
 let importLinkActive = false;
 
@@ -3116,11 +3130,11 @@ function linkForImport(text) {
 function showImportHint() {
     const label = importLinkPrefix?.querySelector(".mode-badge-label");
     importLinkPrefix?.classList.add("is-invalid");
-    if (label) label.textContent = "Needs a link";
+    if (label) label.textContent = _t("Needs a link");
     input.focus();
     setTimeout(() => {
         importLinkPrefix?.classList.remove("is-invalid");
-        if (label) label.textContent = "Import link";
+        if (label) label.textContent = _t("Import link");
     }, 2500);
 }
 
@@ -3174,7 +3188,7 @@ function enterPantryMode() {
     pantryBtn?.classList.add("is-active");
     pantryPrefix?.classList.remove("hidden");
     pantryPrefix?.classList.add("flex");
-    input.placeholder = "potatoes, garlic, chicken...";
+    input.placeholder = _t("potatoes, garlic, chicken...");
     input.value = "";
     input.dispatchEvent(new Event("input"));
     input.focus();
@@ -3182,8 +3196,8 @@ function enterPantryMode() {
     savedPantryNames().then((names) => {
         if (!pantryActive) return;
         const label = pantryPrefix?.querySelector(".mode-badge-label");
-        if (label) label.textContent = names.length ? `Pantry · ${names.length} saved` : "Pantry mode";
-        if (names.length) input.placeholder = "Anything else? (optional) — press Enter to cook";
+        if (label) label.textContent = names.length ? _t("Pantry · {n} saved", { n: names.length }) : _t("Pantry mode");
+        if (names.length) input.placeholder = _t("Anything else? (optional) — press Enter to cook");
     });
 }
 
@@ -3241,7 +3255,7 @@ function enterMealPlanMode() {
     mealPlanBtn?.classList.add("is-active");
     mealPlanPrefix?.classList.remove("hidden");
     mealPlanPrefix?.classList.add("flex");
-    input.placeholder = "7 days, vegetarian, low-carb…";
+    input.placeholder = _t("7 days, vegetarian, low-carb…");
     input.value = "";
     input.dispatchEvent(new Event("input"));
     input.focus();
@@ -3273,7 +3287,7 @@ document.getElementById("meal-plan-exit-btn")?.addEventListener("click", () => {
 // --- Image to Recipe: "Coming soon" (IMAGE_TO_RECIPE_ENABLED off) — say so instead of opening the mode ---
 document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
     e.stopPropagation();   // keep the + menu open
-    window.showSidebarToast?.("📸 Image to Recipe is coming soon");
+    window.showSidebarToast?.("📸 " + _t("Image to Recipe is coming soon"));
 });
 
 // --- Image to Recipe mode ---
@@ -3305,7 +3319,7 @@ document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
         btn.classList.add("is-active");
         wrap?.classList.remove("hidden");
         wrap?.classList.add("flex");
-        input.placeholder = "Add a photo above to get its recipe";
+        input.placeholder = _t("Add a photo above to get its recipe");
         input.value = "";
         input.dispatchEvent(new Event("input"));
         input.disabled = true;
@@ -3321,7 +3335,7 @@ document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
         clearImage();
         input.disabled = false;
         input.classList.remove("input-disabled-image");
-        input.placeholder = "What would you like to cook today?";
+        input.placeholder = _t("What would you like to cook today?");
         input.style.height = "auto";
         input.focus();
     }
@@ -3417,7 +3431,7 @@ document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
     function stopTimer() {
         clearInterval(timerHandle);
         timerRunning = false;
-        timerToggle.textContent = "▶ Start";
+        timerToggle.textContent = "▶ " + _t("Start");
         timerToggle.classList.remove("cook-timer-running");
     }
 
@@ -3426,7 +3440,7 @@ document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
         timerDisplay.textContent = fmtTime(timerSecs);
         if (timerSecs <= 0) {
             stopTimer();
-            timerDisplay.textContent = "Done!";
+            timerDisplay.textContent = _t("Done!");
             timerDisplay.classList.add("cook-timer-done");
             playBeep();
         }
@@ -3439,7 +3453,7 @@ document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
         } else {
             timerDisplay.classList.remove("cook-timer-done");
             timerRunning = true;
-            timerToggle.textContent = "⏸ Pause";
+            timerToggle.textContent = "⏸ " + _t("Pause");
             timerToggle.classList.add("cook-timer-running");
             timerHandle = setInterval(tickTimer, 1000);
         }
@@ -3452,11 +3466,11 @@ document.getElementById("image-recipe-soon")?.addEventListener("click", (e) => {
     function renderStep(idx) {
         currentStep = Math.max(0, Math.min(idx, steps.length - 1));
         const total = steps.length;
-        counterEl.textContent  = `Step ${currentStep + 1} of ${total}`;
+        counterEl.textContent  = _t("Step {n} of {total}", { n: currentStep + 1, total });
         progressFill.style.width = `${((currentStep + 1) / total) * 100}%`;
         stepTextEl.textContent = steps[currentStep];
         prevBtn.disabled = currentStep === 0;
-        nextBtn.textContent = currentStep === total - 1 ? "✅ Done!" : "Next →";
+        nextBtn.textContent = currentStep === total - 1 ? "✅ " + _t("Done!") : _t("Next →");
 
         // Stop running timer and auto-detect time for new step
         stopTimer();
@@ -3543,7 +3557,7 @@ modelPickerMenu?.addEventListener("click", async (e) => {
     const option = e.target.closest(".model-picker-option");
     if (!option) return;
     if (option.getAttribute("aria-disabled") === "true") {
-        window.showSidebarToast?.(`${option.dataset.label} isn't set up yet — add its API key to .env`);
+        window.showSidebarToast?.(_t("{model} isn't set up yet — add its API key to .env", { model: option.dataset.label }));
         return;
     }
     if (option.dataset.locked) {
@@ -3582,8 +3596,8 @@ async function showRequestError(bubble, response, fallback) {
     const data = await response.json().catch(() => ({}));
     bubble.classList.remove("streaming");
     bubble.innerHTML = `<p class="request-error">⚠️ ${escHtml(data.error || fallback)}</p>` +
-        (data.upgrade_url ? `<a class="request-upgrade" href="${escHtml(data.upgrade_url)}">See plans →</a>` : "") +
-        (data.signin ? `<button type="button" class="request-upgrade signin-nudge-btn">Sign in →</button>` : "");
+        (data.upgrade_url ? `<a class="request-upgrade" href="${escHtml(data.upgrade_url)}">${escHtml(_t("See plans →"))}</a>` : "") +
+        (data.signin ? `<button type="button" class="request-upgrade signin-nudge-btn">${escHtml(_t("Sign in →"))}</button>` : "");
     if (data.signin) {
         window.ANON_LEFT = 0;
         askToSignIn();
@@ -3610,17 +3624,17 @@ function noteAnonLeft(left, bubble) {
     if (typeof left !== "number") return;
     window.ANON_LEFT = left;
     if (left > 0) return;
-    if (input) input.placeholder = "Sign in to keep chatting…";
+    if (input) input.placeholder = _t("Sign in to keep chatting…");
     const msg = bubble.closest(".chat-msg");
     if (!msg || msg.querySelector(".signin-nudge")) return;
     const nudge = document.createElement("div");
     nudge.className = "signin-nudge";
     nudge.innerHTML = `
         <div class="signin-nudge-text">
-            <p class="signin-nudge-title">Enjoying Recipe Chef? 🍳</p>
-            <p>Sign in to keep chatting — it's free, and your recipes, shopping lists and pantry are saved.</p>
+            <p class="signin-nudge-title">${escHtml(_t("Enjoying Recipe Chef?"))} 🍳</p>
+            <p>${escHtml(_t("Sign in to keep chatting — it's free, and your recipes, shopping lists and pantry are saved."))}</p>
         </div>
-        <button type="button" class="signin-nudge-btn">Sign in to continue</button>`;
+        <button type="button" class="signin-nudge-btn">${escHtml(_t("Sign in to continue"))}</button>`;
     (bubble.parentElement || msg).appendChild(nudge);
 }
 
@@ -3639,7 +3653,7 @@ document.addEventListener("click", (e) => {
     input.focus();
 })();
 
-if (anonSigninNeeded() && input) input.placeholder = "Sign in to keep chatting…";
+if (anonSigninNeeded() && input) input.placeholder = _t("Sign in to keep chatting…");
 
 // Small "answered by" label next to the copy buttons when people can switch models
 function showModelLabel(bubble, label) {

@@ -79,7 +79,9 @@ def use_soon(expires_on: date | None, today: date | None = None) -> bool:
 
 def when_text(expires_on: date, today: date | None = None) -> str:
     """"expired", "today", "tomorrow", "in 3 days" — for reminders."""
+    from ui.i18n import gettext as _t   # in the active language (notifications run in the user's)
+
     left = days_left(expires_on, today)
     if left < 0:
-        return "expired"
-    return {0: "today", 1: "tomorrow"}.get(left, f"in {left} days")
+        return _t("expired")
+    return {0: _t("today"), 1: _t("tomorrow")}.get(left) or _t("in {n} days", n=left)

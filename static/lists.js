@@ -60,10 +60,10 @@
                 body: JSON.stringify(body),
             });
         } catch {
-            throw Object.assign(new Error("You're offline — this needs a connection."), { network: true });
+            throw Object.assign(new Error(_t("You're offline — this needs a connection.")), { network: true });
         }
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong."), { status: res.status });
+        if (!res.ok) throw Object.assign(new Error(data.error || _t("Something went wrong.")), { status: res.status });
         return data;
     }
 
@@ -168,15 +168,15 @@
         }
         if (sent) {
             await Promise.allSettled([load(true), loadPantry(true)]);
-            toast(`Synced ${sent} offline change${sent === 1 ? "" : "s"}`);
+            toast(_tn(sent, "Synced {n} offline change", "Synced {n} offline changes"));
         }
         rerenderAll();
     }
 
     function offlineBanner() {
         if (!isOffline() && !queue.length) return "";
-        const waiting = queue.length ? ` · ${queue.length} change${queue.length === 1 ? "" : "s"} will sync` : " · showing your last synced lists";
-        return `<div class="sl-offline">${isOffline() ? "📴 Offline" : "🔄 Syncing"}${waiting}</div>`;
+        const waiting = " · " + (queue.length ? _tn(queue.length, "{n} change will sync", "{n} changes will sync") : _t("showing your last synced lists"));
+        return `<div class="sl-offline">${isOffline() ? "📴 " + esc(_t("Offline")) : "🔄 " + esc(_t("Syncing"))}${esc(waiting)}</div>`;
     }
 
     function rerenderAll() {
@@ -207,13 +207,13 @@
     function householdStrip({ invite = false } = {}) {
         if (!household) {
             return invite && householdKnown && lists.length
-                ? `<a href="/household/" class="sl-household sl-household-invite">🏠 <span class="sl-household-name">Share lists with your household</span></a>` : "";
+                ? `<a href="/household/" class="sl-household sl-household-invite">🏠 <span class="sl-household-name">${esc(_t("Share lists with your household"))}</span></a>` : "";
         }
         const faces = household.members.slice(0, 4).map((m, i) => `<span class="sl-face seat-c${i % 6}" title="${esc(m.name)}">${esc(m.initial)}</span>`).join("");
-        const title = household.paused ? "Sharing is paused — open the household page for details" : "Live: changes show up for everyone in a few seconds";
+        const title = esc(household.paused ? _t("Sharing is paused — open the household page for details") : _t("Live: changes show up for everyone in a few seconds"));
         return `<a href="/household/" class="sl-household${household.paused ? " is-paused" : ""}" title="${title}">
             <span class="sl-live" aria-hidden="true"></span>
-            <span class="sl-household-name">${esc(household.name)}${household.paused ? " · paused" : ""}</span>
+            <span class="sl-household-name">${esc(household.name)}${household.paused ? " · " + esc(_t("paused")) : ""}</span>
             <span class="sl-household-faces">${faces}</span>
         </a>`;
     }
@@ -308,11 +308,11 @@
         const line = (w) => `<span class="skel skel-line" style="width:${w}"></span>`;
         if (kind === "lists") {
             const card = (w, n) => `<div class="sl-skel-card"><span class="skel sl-skel-box"></span>${line(w)}<span class="skel sl-skel-pill" style="width:${n}"></span></div>`;
-            return `<div class="sl-skel" role="status" aria-label="Loading lists"><span class="skel sl-skel-btn"></span>` +
+            return `<div class="sl-skel" role="status" aria-label="${esc(_t("Loading lists"))}"><span class="skel sl-skel-btn"></span>` +
                 card("55%", "1.4rem") + card("42%", "1.6rem") + card("62%", "1.3rem") + `</div>`;
         }
         const row = (w, pill) => `<div class="sl-skel-row"><span class="skel sl-skel-box" style="border-radius:999px"></span>${line(w)}${pill ? '<span class="skel sl-skel-pill"></span>' : ""}</div>`;
-        return `<div class="sl-skel" role="status" aria-label="Loading pantry"><span class="skel sl-skel-btn"></span>` +
+        return `<div class="sl-skel" role="status" aria-label="${esc(_t("Loading pantry"))}"><span class="skel sl-skel-btn"></span>` +
             row("48%", true) + row("62%", false) + row("38%", true) + row("55%", true) + row("44%", false) + `</div>`;
     }
 
@@ -346,7 +346,7 @@
                 renderPantry();
             } else if (!pantry.loaded) pantryPanel.innerHTML = skeleton("pantry");
             loadPantry().then(renderPantry).catch(() => {
-                pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load your pantry.</p>`;
+                pantryPanel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">${esc(_t("Couldn't load your pantry."))}</p>`;
             });
         }
         if (isLists) {
@@ -359,7 +359,7 @@
                 render();
             } else if (!loaded) panel.innerHTML = skeleton("lists");
             load().then(render).catch(() => {
-                panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">Couldn't load lists.</p>`;
+                panel.innerHTML = `<p class="sl-muted px-2 py-6 text-center">${esc(_t("Couldn't load lists."))}</p>`;
             });
         }
     }
@@ -402,15 +402,15 @@
     function renderItem(item, { canMove = false } = {}) {
         const isEditing = editing?.type === "item" && editing.id === item.id;
         const moving = canMove && movingItemId === item.id;
-        const by = item.by && item.by !== myName() ? `<span class="sl-by" title="Added by ${esc(item.by)}">${esc(item.by.slice(0, 1).toUpperCase())}</span>` : "";
+        const by = item.by && item.by !== myName() ? `<span class="sl-by" title="${esc(_t("Added by {name}", { name: item.by }))}">${esc(item.by.slice(0, 1).toUpperCase())}</span>` : "";
         return `<li class="sl-item${item.checked ? " is-checked" : ""}${item.pending ? " is-pending" : ""}${flashIds.has(item.id) ? " is-flash" : ""}" data-item-id="${item.id}">
-            <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="Mark ${esc(item.text)} as bought"${item.pending ? " disabled" : ""}>${ICONS.check}</button>
+            <button type="button" class="sl-check" role="checkbox" aria-checked="${item.checked}" aria-label="${esc(_t("Mark {item} as bought", { item: item.text }))}"${item.pending ? " disabled" : ""}>${ICONS.check}</button>
             ${isEditing
                 ? `<input class="sl-input sl-item-edit" value="${esc(item.text)}" maxlength="300">`
-                : `<span class="sl-text" title="Click to edit">${esc(item.text)}</span>`}
+                : `<span class="sl-text" title="${esc(_t("Click to edit"))}">${esc(item.text)}</span>`}
             ${by}
-            ${canMove ? `<button type="button" class="sl-icon-btn sl-item-move${moving ? " is-active" : ""}" aria-label="Move to another aisle" aria-expanded="${moving}">${ICONS.move}</button>` : ""}
-            <button type="button" class="sl-icon-btn sl-item-delete" aria-label="Delete item">${ICONS.x}</button>
+            ${canMove ? `<button type="button" class="sl-icon-btn sl-item-move${moving ? " is-active" : ""}" aria-label="${esc(_t("Move to another aisle"))}" aria-expanded="${moving}">${ICONS.move}</button>` : ""}
+            <button type="button" class="sl-icon-btn sl-item-delete" aria-label="${esc(_t("Delete item"))}">${ICONS.x}</button>
         </li>
         ${moving ? `<li class="sl-move-row" data-item-id="${item.id}">${aisles.map((a) =>
             `<button type="button" class="sl-aisle-chip${a.key === item.aisle ? " is-current" : ""}" data-aisle="${a.key}" title="${esc(a.label)}">${a.emoji}<span>${esc(a.label)}</span></button>`
@@ -429,8 +429,8 @@
         const section = (title, items, extraClass = "") => `<li class="sl-group-title${extraClass}">${title}</li>${items.map((i) => renderItem(i, { canMove: true })).join("")}`;
         return `<ul class="sl-items is-grouped">
             ${groups.map((g) => section(`<span>${g.emoji}</span>${esc(g.label)}`, g.items)).join("")}
-            ${pending.length ? section(`<span class="sl-spinner"></span>Sorting into aisles…`, pending, " is-pending") : ""}
-            ${inCart.length ? section(`<span>✓</span>In cart`, inCart, " is-done") : ""}
+            ${pending.length ? section(`<span class="sl-spinner"></span>${esc(_t("Sorting into aisles…"))}`, pending, " is-pending") : ""}
+            ${inCart.length ? section(`<span>✓</span>${esc(_t("In cart"))}`, inCart, " is-done") : ""}
         </ul>`;
     }
 
@@ -449,36 +449,36 @@
         const menuOpen = openMenuId === list.id;
         return `<div class="sl-card${isOpen ? " is-open" : ""}" data-list-id="${list.id}">
             <div class="sl-head">
-                <button type="button" class="sl-toggle" aria-expanded="${isOpen}" aria-label="Toggle list">${ICONS.chevron}</button>
+                <button type="button" class="sl-toggle" aria-expanded="${isOpen}" aria-label="${esc(_t("Toggle list"))}">${ICONS.chevron}</button>
                 ${isRenaming
                     ? `<input class="sl-input sl-rename" value="${esc(list.name)}" maxlength="100">`
                     : `<button type="button" class="sl-name">${esc(list.name)}</button>`}
-                ${list.shared ? `<span class="sl-shared-icon" title="${list.mine ? "Shared with your household" : `Shared by ${esc(list.owner_name)}`}" aria-label="Shared">${ICONS.people}</span>` : ""}
+                ${list.shared ? `<span class="sl-shared-icon" title="${esc(list.mine ? _t("Shared with your household") : _t("Shared by {name}", { name: list.owner_name }))}" aria-label="${esc(_t("Shared"))}">${ICONS.people}</span>` : ""}
                 ${list.shared && !list.mine ? `<span class="sl-from">${esc(list.owner_name)}</span>` : ""}
                 <span class="sl-count">${done}/${list.items.length}</span>
-                <button type="button" class="sl-icon-btn sl-menu-btn" aria-label="List options">${ICONS.dots}</button>
+                <button type="button" class="sl-icon-btn sl-menu-btn" aria-label="${esc(_t("List options"))}">${ICONS.dots}</button>
             </div>
             ${menuOpen ? `<div class="sl-menu">
-                <button type="button" data-action="rename">Rename</button>
-                <button type="button" data-action="aisles">${list.group_by_aisle ? "Show as added" : "Group by aisle"}</button>
-                <button type="button" data-action="pantry">Ticked → pantry: ${list.add_to_pantry ? "On" : "Off"}</button>
+                <button type="button" data-action="rename">${esc(_t("Rename"))}</button>
+                <button type="button" data-action="aisles">${esc(list.group_by_aisle ? _t("Show as added") : _t("Group by aisle"))}</button>
+                <button type="button" data-action="pantry">${esc(list.add_to_pantry ? _t("Ticked → pantry: On") : _t("Ticked → pantry: Off"))}</button>
                 ${list.mine && household && !household.paused
-                    ? `<button type="button" data-action="share">${list.shared ? "Make private" : `Share with ${esc(household.name)}`}</button>` : ""}
-                <button type="button" data-action="copy">Copy as text</button>
-                <button type="button" data-action="clear"${done ? "" : " disabled"}>Clear checked (${done})</button>
+                    ? `<button type="button" data-action="share">${esc(list.shared ? _t("Make private") : _t("Share with {name}", { name: household.name }))}</button>` : ""}
+                <button type="button" data-action="copy">${esc(_t("Copy as text"))}</button>
+                <button type="button" data-action="clear"${done ? "" : " disabled"}>${esc(_t("Clear checked ({n})", { n: done }))}</button>
                 ${list.mine
-                    ? `<button type="button" data-action="delete" class="sl-danger">${confirmDeleteId === list.id ? "Click again to delete" : "Delete list"}</button>`
-                    : `<p class="sl-menu-note">Only ${esc(list.owner_name)} can delete or unshare this list.</p>`}
+                    ? `<button type="button" data-action="delete" class="sl-danger">${esc(confirmDeleteId === list.id ? _t("Click again to delete") : _t("Delete list"))}</button>`
+                    : `<p class="sl-menu-note">${esc(_t("Only {name} can delete or unshare this list.", { name: list.owner_name }))}</p>`}
             </div>` : ""}
             ${isOpen ? `<div class="sl-body">
                 ${!list.items.length
-                    ? `<p class="sl-muted sl-empty-items">No items yet.</p>`
+                    ? `<p class="sl-muted sl-empty-items">${esc(_t("No items yet."))}</p>`
                     : list.group_by_aisle
                         ? renderGrouped(shown)
                         : `<ul class="sl-items">${shown.items.map((i) => renderItem(i)).join("")}</ul>`}
-                ${hiddenTicked ? `<button type="button" class="sl-show-more" data-show="ticked" data-list-id="${list.id}">Show ${hiddenTicked} more ticked item${hiddenTicked === 1 ? "" : "s"}</button>` : ""}
+                ${hiddenTicked ? `<button type="button" class="sl-show-more" data-show="ticked" data-list-id="${list.id}">${esc(_tn(hiddenTicked, "Show {n} more ticked item", "Show {n} more ticked items"))}</button>` : ""}
                 <form class="sl-add-form">
-                    <input class="sl-input sl-add-input" placeholder="Add an item…" maxlength="300" aria-label="Add an item">
+                    <input class="sl-input sl-add-input" placeholder="${esc(_t("Add an item…"))}" maxlength="300" aria-label="${esc(_t("Add an item"))}">
                 </form>
             </div>` : ""}
         </div>`;
@@ -504,12 +504,12 @@
         panel.innerHTML = `${offlineBanner()}${householdStrip({ invite: true })}
             <div class="sl-toolbar">
                 ${creating
-                    ? `<form id="sl-new-form" class="sl-new-form"><input class="sl-input" id="sl-new-name" placeholder="List name" maxlength="100"></form>`
-                    : `<button type="button" id="sl-new-btn" class="sl-new-btn">${ICONS.plus} New list</button>`}
+                    ? `<form id="sl-new-form" class="sl-new-form"><input class="sl-input" id="sl-new-name" placeholder="${esc(_t("List name"))}" maxlength="100"></form>`
+                    : `<button type="button" id="sl-new-btn" class="sl-new-btn">${ICONS.plus} ${esc(_t("New list"))}</button>`}
             </div>
             ${lists.length
-                ? visibleLists().map(renderList).join("") + (hiddenLists() ? `<button type="button" class="sl-show-more" data-show="lists" data-auto>Show ${hiddenLists()} more list${hiddenLists() === 1 ? "" : "s"}</button>` : "")
-                : `<div class="sl-empty"><div class="sl-empty-icon">🛒</div><p>No shopping lists yet.</p><p class="sl-muted">Create one, or use “Add to shopping list” on any recipe.</p></div>`}`;
+                ? visibleLists().map(renderList).join("") + (hiddenLists() ? `<button type="button" class="sl-show-more" data-show="lists" data-auto>${esc(_tn(hiddenLists(), "Show {n} more list", "Show {n} more lists"))}</button>` : "")
+                : `<div class="sl-empty"><div class="sl-empty-icon">🛒</div><p>${esc(_t("No shopping lists yet."))}</p><p class="sl-muted">${esc(_t("Create one, or use “Add to shopping list” on any recipe."))}</p></div>`}`;
 
         typed.forEach((value, listId) => {
             const input = panel.querySelector(`.sl-card[data-list-id="${listId}"] .sl-add-input`);
@@ -592,7 +592,7 @@
             if (items.length) lines.push("", `${a.emoji} ${a.label}`, ...items.map(line));
         });
         const done = list.items.filter((i) => i.checked);
-        if (done.length) lines.push("", "✓ In cart", ...done.map(line));
+        if (done.length) lines.push("", "✓ " + _t("In cart"), ...done.map(line));
         return lines.join("\n");
     }
 
@@ -653,16 +653,16 @@
                 list.add_to_pantry = !list.add_to_pantry;   // optimistic
                 render();
                 mutate(`${listId}/update/`, { add_to_pantry: list.add_to_pantry }).catch(() => {});
-                toast(list.add_to_pantry ? "Ticked items will be added to your pantry" : "Ticked items won't be added to your pantry");
+                toast(list.add_to_pantry ? _t("Ticked items will be added to your pantry") : _t("Ticked items won't be added to your pantry"));
             } else if (action === "share") {
                 openMenuId = null;
                 const shared = !list.shared;
                 mutate(`${listId}/update/`, { shared }).then(() => {
-                    toast(shared ? `Shared “${list.name}” with ${household?.name || "your household"}` : `“${list.name}” is private now`);
+                    toast(shared ? _t("Shared “{list}” with {name}", { list: list.name, name: household?.name || _t("your household") }) : _t("“{list}” is private now", { list: list.name }));
                 }).catch(() => {});
             } else if (action === "copy") {
                 openMenuId = null; render();
-                navigator.clipboard?.writeText(listAsText(list)).then(() => toast("List copied"), () => toast("Couldn't copy"));
+                navigator.clipboard?.writeText(listAsText(list)).then(() => toast(_t("List copied")), () => toast(_t("Couldn't copy")));
             } else if (action === "clear") {
                 openMenuId = null;
                 mutate(`${listId}/clear-checked/`, {}).catch(() => {});
@@ -673,7 +673,7 @@
                     lists = lists.filter((l) => l.id !== listId);
                     expanded.delete(listId); saveExpanded();
                     render();
-                    toast(`Deleted “${list.name}”`);
+                    toast(_t("Deleted “{list}”", { list: list.name }));
                 }).catch(() => {});
             }
             return;
@@ -696,7 +696,7 @@
         if (!itemEl) return;
         const itemId = Number(itemEl.dataset.itemId);
         const item = list.items.find((i) => i.id === itemId);
-        if (itemId < 0) { toast("Added offline — you can change it once it syncs"); return; }
+        if (itemId < 0) { toast(_t("Added offline — you can change it once it syncs")); return; }
 
         if (target.closest(".sl-check")) {
             item.checked = !item.checked;   // optimistic
@@ -704,7 +704,7 @@
             mutate(`items/${itemId}/update/`, { checked: item.checked }).then((data) => {
                 if (!data.pantry) return;
                 pantry.loaded = false;   // ticking added / removed pantry items
-                if (Array.isArray(data.pantry) && data.pantry.length) toast(`Added ${data.pantry.join(", ")} to your pantry`);
+                if (Array.isArray(data.pantry) && data.pantry.length) toast(_t("Added {items} to your pantry", { items: data.pantry.join(", ") }));
                 if (!pantryPanel?.classList.contains("hidden")) loadPantry(true).then(renderPantry);
             }).catch(() => {});
         } else if (target.closest(".sl-item-move")) {
@@ -737,7 +737,7 @@
             const listId = Number(form.closest(".sl-card").dataset.listId);
             input.value = "";
             mutate(`${listId}/items/`, { items: [text] }).then((data) => {
-                if (data.skipped) toast("Already on the list");
+                if (data.skipped) toast(_t("Already on the list"));
             }).catch(() => {});
         }
     });
@@ -796,12 +796,12 @@
             : await mutate(`${listId}/items/`, { items }, { rerender: !panel.classList.contains("hidden") });
         if (data.queued) {
             const list = findList(listId);
-            toast(`Offline — ${items.length} item${items.length === 1 ? "" : "s"} will be added to “${list?.name}” when you reconnect`);
+            toast(_tn(items.length, "Offline — {n} item will be added to “{list}” when you reconnect", "Offline — {n} items will be added to “{list}” when you reconnect", { list: list?.name }));
             return list;
         }
         const name = data.list.name;
-        const skipped = data.skipped ? ` (${data.skipped} already there)` : "";
-        toast(`Added ${data.added} item${data.added === 1 ? "" : "s"} to “${name}”${skipped}`);
+        const skipped = data.skipped ? " " + _t("({n} already there)", { n: data.skipped }) : "";
+        toast(_tn(data.added, "Added {n} item to “{list}”", "Added {n} items to “{list}”", { list: name }) + skipped);
         return data.list;
     }
 
@@ -809,15 +809,15 @@
         const sameAnchor = picker?.anchor === anchor;
         closePicker();
         if (sameAnchor) return;   // second click on the same button just closes it
-        if (!items.length) { toast("No ingredients to add"); return; }
-        const recipeName = name || "Shopping list";
+        if (!items.length) { toast(_t("No ingredients to add")); return; }
+        const recipeName = name || _t("Shopping list");
 
         picker = document.createElement("div");
         picker.anchor = anchor;
         picker.className = "sl-picker";
         picker.innerHTML = `<p class="sl-picker-title">Add ${items.length} item${items.length === 1 ? "" : "s"} to…</p>
             <button type="button" class="sl-picker-option sl-picker-new" data-list="new">${ICONS.plus}<span>New list: “${esc(recipeName)}”</span></button>
-            <div class="sl-picker-lists"><p class="sl-picker-muted">Loading lists…</p></div>`;
+            <div class="sl-picker-lists"><p class="sl-picker-muted">${esc(_t("Loading lists…"))}</p></div>`;
         document.body.appendChild(picker);
 
         positionPicker();
@@ -829,10 +829,10 @@
             closePicker();
             const original = anchor.textContent;
             anchor.disabled = true;
-            anchor.textContent = "Adding…";
+            anchor.textContent = _t("Adding…");
             try {
                 await addToList(listId, recipeName, items);
-                anchor.textContent = "✓ Added to list";
+                anchor.textContent = "✓ " + _t("Added to list");
             } catch {
                 anchor.textContent = original;
             } finally {
@@ -849,10 +849,10 @@
                 ? lists.map((l) => `<button type="button" class="sl-picker-option" data-list="${l.id}">
                         <span class="sl-picker-name">${esc(l.name)}</span><span class="sl-picker-count">${l.items.length}</span>
                     </button>`).join("")
-                : `<p class="sl-picker-muted">No lists yet.</p>`;
+                : `<p class="sl-picker-muted">${esc(_t("No lists yet."))}</p>`;
             positionPicker();   // height changed
         } catch {
-            if (picker === current) picker.querySelector(".sl-picker-lists").innerHTML = `<p class="sl-picker-muted">Couldn't load lists.</p>`;
+            if (picker === current) picker.querySelector(".sl-picker-lists").innerHTML = `<p class="sl-picker-muted">${esc(_t("Couldn't load lists."))}</p>`;
         }
     }
 
@@ -880,7 +880,7 @@
 
     // ── Use-by dates ──
     const USE_SOON_DAYS = 2;   // matches shopping/expiry.py
-    const EXPIRY_PICKS = [["Today", 0], ["Tomorrow", 1], ["3 days", 3], ["1 week", 7], ["2 weeks", 14], ["1 month", 30]];
+    const EXPIRY_PICKS = [[_t("Today"), 0], [_t("Tomorrow"), 1], [_t("3 days"), 3], [_t("1 week"), 7], [_t("2 weeks"), 14], [_t("1 month"), 30]];
 
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     function inDays(n) {
@@ -899,14 +899,14 @@
     // {label, cls, title} for an item's date chip
     function expiryChip(item) {
         const left = daysLeft(item.expires_on);
-        if (left === null) return { label: "—", cls: "is-none", title: "Add a use-by date" };
+        if (left === null) return { label: "—", cls: "is-none", title: _t("Add a use-by date") };
         const [y, m, d] = item.expires_on.split("-").map(Number);
         const dateText = new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-        const label = left < 0 ? "Expired" : left === 0 ? "Today" : left === 1 ? "1 day" : left <= 6 ? `${left} days` : dateText;
+        const label = left < 0 ? _t("Expired") : left === 0 ? _t("Use today") : left === 1 ? _t("1 day") : left <= 6 ? _t("{n} days", { n: left }) : dateText;
         const cls = left <= 0 ? "is-urgent" : left <= USE_SOON_DAYS ? "is-soon" : "is-later";
         const est = item.expiry_estimated;
         return { label: (est ? "~" : "") + label, cls: cls + (est ? " is-estimate" : ""),
-                 title: `${est ? "Estimated use-by" : "Use by"} ${dateText} — click to change` };
+                 title: est ? _t("Estimated use-by {date} — click to change", { date: dateText }) : _t("Use by {date} — click to change", { date: dateText }) };
     }
     const isUseSoon = (item) => { const left = daysLeft(item.expires_on); return left !== null && left <= USE_SOON_DAYS; };
 
@@ -933,7 +933,7 @@
         const count = pantry.items.length;
         const soon = pantry.items.filter(isUseSoon).sort((a, b) => a.expires_on.localeCompare(b.expires_on));
         const groups = [
-            ...(soon.length ? [{ key: "soon", emoji: "⏰", label: "Use soon", items: soon, cls: " pantry-soon-title" }] : []),
+            ...(soon.length ? [{ key: "soon", emoji: "⏰", label: _t("Use soon"), items: soon, cls: " pantry-soon-title" }] : []),
             ...aisles.map((a) => ({
                 ...a, items: pantry.items.filter((i) => !isUseSoon(i) && (i.aisle || "other") === a.key),
             })),
@@ -954,22 +954,22 @@
             const editing = pantry.editingExpiryId === i.id;
             const qtyCell = pantry.editingQtyId === i.id
                 ? `<span class="pantry-qty-edit">
-                        ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="-1" aria-label="One less">−</button>` : ""}
-                        <input class="pantry-qty-input" value="${esc(i.quantity || "")}" maxlength="40" placeholder="e.g. 500 g" aria-label="Quantity of ${esc(i.name)}">
-                        ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="1" aria-label="One more">+</button>` : ""}
+                        ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="-1" aria-label="${esc(_t("One less"))}">−</button>` : ""}
+                        <input class="pantry-qty-input" value="${esc(i.quantity || "")}" maxlength="40" placeholder="${esc(_t("e.g. 500 g"))}" aria-label="${esc(_t("Quantity of {item}", { item: i.name }))}">
+                        ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="1" aria-label="${esc(_t("One more"))}">+</button>` : ""}
                    </span>`
-                : `<button type="button" class="pantry-qty${i.quantity ? "" : " is-none"}" title="${i.quantity ? "Change quantity" : "Add a quantity"}"
-                           aria-label="Quantity of ${esc(i.name)}: ${esc(i.quantity || "none")}">${i.quantity ? esc(i.quantity) : "—"}</button>`;
+                : `<button type="button" class="pantry-qty${i.quantity ? "" : " is-none"}" title="${esc(i.quantity ? _t("Change quantity") : _t("Add a quantity"))}"
+                           aria-label="${esc(_t("Quantity of {item}: {qty}", { item: i.name, qty: i.quantity || _t("none") }))}">${i.quantity ? esc(i.quantity) : "—"}</button>`;
             return `<li class="sl-item pantry-item${i.pending ? " is-pending" : ""}${pantry.editingQtyId === i.id ? " is-editing-qty" : ""}" data-pantry-id="${i.id}">
                     <span class="pantry-cell"><span class="sl-text">${esc(i.name)}</span></span>
                     <span class="pantry-cell">${qtyCell}</span>
                     <span class="pantry-cell pantry-cell-date"><button type="button" class="pantry-expiry ${chip.cls}${editing ? " is-active" : ""}" title="${esc(chip.title)}"
-                            aria-expanded="${editing}" aria-label="Use-by date for ${esc(i.name)}: ${esc(chip.label)}">${esc(chip.label)}</button></span>
-                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete pantry-row-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
+                            aria-expanded="${editing}" aria-label="${esc(_t("Use-by date for {item}: {date}", { item: i.name, date: chip.label }))}">${esc(chip.label)}</button></span>
+                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete pantry-row-delete" aria-label="${esc(_t("Remove {item}", { item: i.name }))}">${ICONS.x}</button>
                 </li>${editing ? `<li class="pantry-expiry-editor" data-pantry-id="${i.id}">
                     ${EXPIRY_PICKS.map(([label, n]) => `<button type="button" class="sl-aisle-chip${i.expires_on === inDays(n) ? " is-current" : ""}" data-expiry-days="${n}">${label}</button>`).join("")}
-                    <input type="date" class="pantry-expiry-input" value="${i.expires_on || ""}" aria-label="Pick a date">
-                    ${i.expires_on ? `<button type="button" class="pantry-expiry-clear" data-expiry-clear>No date</button>` : ""}
+                    <input type="date" class="pantry-expiry-input" value="${i.expires_on || ""}" aria-label="${esc(_t("Pick a date"))}">
+                    ${i.expires_on ? `<button type="button" class="pantry-expiry-clear" data-expiry-clear>${esc(_t("No date"))}</button>` : ""}
                     <button type="button" class="pantry-delete pantry-editor-delete">Remove ${esc(i.name)}</button>
                 </li>` : ""}`;
         };
@@ -979,24 +979,24 @@
         pantryPanel.innerHTML = `${offlineBanner()}${householdStrip()}
             <form id="pantry-add-form" class="px-1 pb-2">
                 <input id="pantry-add-input" class="sl-input py-2" maxlength="500" autocomplete="off"
-                       placeholder="Add items, e.g. eggs, rice, garlic" aria-label="Add to pantry">
+                       placeholder="${esc(_t("Add items, e.g. eggs, rice, garlic"))}" aria-label="${esc(_t("Add to pantry"))}">
             </form>
             <a href="/chat/?pantry=1" class="pantry-cook-btn${count ? "" : " is-disabled"}"${count ? "" : ' aria-disabled="true" tabindex="-1"'}>
-                🧺 Cook with my pantry${count ? ` <span>${count}</span>` : ""}
+                🧺 ${esc(_t("Cook with my pantry"))}${count ? ` <span>${count}</span>` : ""}
             </a>
-            ${soon.length ? `<a href="/chat/?pantry=expiring" class="pantry-soon-btn">⏰ Use up what's expiring <span>${soon.length}</span></a>` : ""}
+            ${soon.length ? `<a href="/chat/?pantry=expiring" class="pantry-soon-btn">⏰ ${esc(_t("Use up what's expiring"))} <span>${soon.length}</span></a>` : ""}
             ${count ? `<ul class="sl-items is-grouped pantry-items">
-                <li class="pantry-head" aria-hidden="true"><span>Item</span><span>Qty</span><span>Use by</span></li>${groups.map((g) =>
+                <li class="pantry-head" aria-hidden="true"><span>${esc(_t("Item"))}</span><span>${esc(_t("Qty"))}</span><span>${esc(_t("Use by"))}</span></li>${groups.map((g) =>
                 `<li class="sl-group-title${g.cls || ""}"><span>${g.emoji}</span>${esc(g.label)}</li>` +
                 g.items.map(itemRow).join("")
             ).join("")}</ul>
-            ${hiddenPantry ? `<button type="button" class="sl-show-more" data-show="pantry" data-auto>Show ${hiddenPantry} more item${hiddenPantry === 1 ? "" : "s"}</button>` : ""}
+            ${hiddenPantry ? `<button type="button" class="sl-show-more" data-show="pantry" data-auto>${esc(_tn(hiddenPantry, "Show {n} more item", "Show {n} more items"))}</button>` : ""}
             <div class="pantry-footer">
-                <p class="sl-muted">Ticked shopping-list items are added here automatically. Dates marked ~ are estimates — tap one to set the real date.</p>
-                <button type="button" id="pantry-clear-btn" class="pantry-clear">${pantry.confirmClear ? "Click again to clear" : "Clear pantry"}</button>
+                <p class="sl-muted">${esc(_t("Ticked shopping-list items are added here automatically. Dates marked ~ are estimates — tap one to set the real date."))}</p>
+                <button type="button" id="pantry-clear-btn" class="pantry-clear">${esc(pantry.confirmClear ? _t("Click again to clear") : _t("Clear pantry"))}</button>
             </div>`
-            : `<div class="sl-empty"><div class="sl-empty-icon">🧺</div><p>${household && !household.paused ? "The household pantry is empty." : "Your pantry is empty."}</p>
-                <p class="sl-muted">Add what you have at home, or tick items off a shopping list.</p></div>`}`;
+            : `<div class="sl-empty"><div class="sl-empty-icon">🧺</div><p>${esc(household && !household.paused ? _t("The household pantry is empty.") : _t("Your pantry is empty."))}</p>
+                <p class="sl-muted">${esc(_t("Add what you have at home, or tick items off a shopping list."))}</p></div>`}`;
         pantry.rendering = false;
         if (typedAdd) document.getElementById("pantry-add-input").value = typedAdd;
         if (focusAdd) document.getElementById("pantry-add-input")?.focus();
@@ -1040,8 +1040,8 @@
         input.value = "";
         items.forEach((name) => pantry.keepNames.add(name.toLowerCase()));   // stay visible in a long pantry
         pantryMutate("add/", { items }).then((data) => {
-            if (data.updated?.length) toast(`Updated ${data.updated.join(", ")}`);
-            else if (!data.added.length) toast("Already in your pantry");
+            if (data.updated?.length) toast(_t("Updated {items}", { items: data.updated.join(", ") }));
+            else if (!data.added.length) toast(_t("Already in your pantry"));
         }).catch(() => {});
     });
 
@@ -1090,7 +1090,7 @@
         const qtyBtn = e.target.closest(".pantry-qty");
         if (qtyBtn) {
             const id = Number(qtyBtn.closest(".pantry-item").dataset.pantryId);
-            if (id < 0) { toast("Added offline — you can change it once it syncs"); return; }
+            if (id < 0) { toast(_t("Added offline — you can change it once it syncs")); return; }
             pantry.editingQtyId = id;
             pantry.editingExpiryId = null;
             renderPantry();
@@ -1107,7 +1107,7 @@
         const chip = e.target.closest(".pantry-expiry");
         if (chip) {
             const id = Number(chip.closest(".pantry-item").dataset.pantryId);
-            if (id < 0) { toast("Added offline — you can set a date once it syncs"); return; }
+            if (id < 0) { toast(_t("Added offline — you can set a date once it syncs")); return; }
             pantry.editingExpiryId = pantry.editingExpiryId === id ? null : id;
             renderPantry();
             return;
@@ -1118,7 +1118,7 @@
         const del = e.target.closest(".pantry-delete");
         if (del) {
             const id = Number(del.closest("[data-pantry-id]").dataset.pantryId);
-            if (id < 0) { toast("Added offline — you can remove it once it syncs"); return; }
+            if (id < 0) { toast(_t("Added offline — you can remove it once it syncs")); return; }
             pantry.items = pantry.items.filter((i) => i.id !== id);   // optimistic
             renderPantry();
             pantryMutate(`${id}/delete/`, {}).catch(() => {});
@@ -1132,7 +1132,7 @@
                 return;
             }
             pantry.confirmClear = false;
-            pantryMutate("clear/", {}).then(() => toast("Pantry cleared")).catch(() => {});
+            pantryMutate("clear/", {}).then(() => toast(_t("Pantry cleared"))).catch(() => {});
         }
     });
 

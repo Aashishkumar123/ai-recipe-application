@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Recipe Chef">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="{% static 'pwa.js' %}?v=1" defer data-signed-in="{{ user.is_authenticated|yesno:'1,0' }}"></script>
+<script src="{% static 'pwa.js' %}?v=2" defer data-signed-in="{{ user.is_authenticated|yesno:'1,0' }}"></script>
 <!-- iPhone/iPad Safari zooms into any focused field smaller than 16px. maximum-scale stops that auto-zoom
      (iOS still allows pinch-zoom), so small inputs like the sidebar search can keep their size.
      Android doesn't auto-zoom, so it's left alone there to keep pinch-zoom unrestricted. -->

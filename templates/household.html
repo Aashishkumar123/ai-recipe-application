@@ -120,7 +120,7 @@
                     <li class="hh-person seat-c{{ m.colour }}">
                         <span class="hh-seat-circle is-small">{% if m.picture %}<img src="{{ m.picture }}" alt="">{% else %}{{ m.initial }}{% endif %}</span>
                         <span class="hh-person-name">{{ m.name }}{% if m.me %} {% t "(you)" %}{% endif %}</span>
-                        <span class="hh-person-meta">{% if m.is_owner %}{% t "Owner" %}{% else %}{% t "Joined {date}" date=m.joined_at|date:"M j" %}{% endif %}</span>
+                        <span class="hh-person-meta">{% if m.is_owner %}{% t "Owner" %}{% else %}{% t "Joined {date}" date=m.joined_at|date:"MONTH_DAY_FORMAT" %}{% endif %}</span>
                         {% if not m.me %}<button type="button" class="hh-remove" data-remove="{{ m.user_id }}" data-name="{{ m.short }}">{% t "Remove" %}</button>{% endif %}
                     </li>
                     {% endfor %}
@@ -178,9 +178,9 @@
             res = await fetch(`/household/${path}`, {
                 method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() }, body: JSON.stringify(body),
             });
-        } catch { showError("You're offline. Try again when you're connected."); throw new Error("offline"); }
+        } catch { showError(_t("You're offline. Try again when you're connected.")); throw new Error("offline"); }
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) { showError(data.error || "That didn't work. Try again."); throw new Error(data.error); }
+        if (!res.ok) { showError(data.error || _t("That didn't work. Try again.")); throw new Error(data.error); }
         return data;
     }
 
@@ -188,9 +188,9 @@
         e.preventDefault();
         const btn = e.target.querySelector("button[type=submit]");
         btn.disabled = true;
-        btn.textContent = "Starting…";
+        btn.textContent = _t("Starting…");
         post("create/", { name: document.getElementById("hh-name").value }).then(() => location.reload())
-            .catch(() => { btn.disabled = false; btn.textContent = "Start household"; });
+            .catch(() => { btn.disabled = false; btn.textContent = _t("Start household"); });
     });
 
     const renameInput = document.getElementById("hh-rename");
@@ -200,7 +200,7 @@
             const name = renameInput.value.trim();
             if (!name) { renameInput.value = saved; return; }
             if (name === saved) return;
-            post("rename/", { name }).then(() => { saved = name; window.showSidebarToast?.("Household renamed"); }).catch(() => { renameInput.value = saved; });
+            post("rename/", { name }).then(() => { saved = name; window.showSidebarToast?.(_t("Household renamed")); }).catch(() => { renameInput.value = saved; });
         };
         document.getElementById("hh-rename-form").addEventListener("submit", (e) => { e.preventDefault(); renameInput.blur(); });
         renameInput.addEventListener("blur", save);
@@ -215,7 +215,7 @@
     }));
 
     document.querySelectorAll("[data-remove]").forEach((btn) => btn.addEventListener("click", () => {
-        if (!confirm(`Remove ${btn.dataset.name} from the household? Their lists go back to them; the pantry stays.`)) return;
+        if (!confirm(_t("Remove {name} from the household? Their lists go back to them; the pantry stays.", { name: btn.dataset.name }))) return;
         btn.disabled = true;
         post(`members/${btn.dataset.remove}/remove/`).then(() => location.reload()).catch(() => { btn.disabled = false; });
     }));
@@ -230,11 +230,11 @@
     async function copyLink() {
         try { await navigator.clipboard.writeText(input.value); }
         catch { input.select(); document.execCommand?.("copy"); }   // no clipboard on plain http: select it instead
-        copyBtn.textContent = "Copied";
-        setTimeout(() => { copyBtn.textContent = "Copy link"; }, 2000);
+        copyBtn.textContent = _t("Copied");
+        setTimeout(() => { copyBtn.textContent = _t("Copy link"); }, 2000);
     }
     copyBtn?.addEventListener("click", copyLink);
-    const shareLink = () => navigator.share({ title: "Join my household on Recipe Chef", text: "Let's share our shopping lists and pantry:", url: input.value });
+    const shareLink = () => navigator.share({ title: _t("Join my household on Recipe Chef"), text: _t("Let's share our shopping lists and pantry:"), url: input.value });
     const shareBtn = document.getElementById("invite-share");
     if (shareBtn && navigator.share) {
         shareBtn.classList.remove("hidden");
@@ -245,14 +245,14 @@
         if (!input) return;
         if (navigator.share && matchMedia("(pointer: coarse)").matches) { shareLink().catch(() => {}); return; }
         copyLink();
-        window.showSidebarToast?.("Invite link copied");
+        window.showSidebarToast?.(_t("Invite link copied"));
         const panel = document.getElementById("hh-invite");
         panel?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         panel?.classList.remove("is-flash"); void panel?.offsetWidth; panel?.classList.add("is-flash");
     }));
     document.getElementById("hh-reset-link")?.addEventListener("click", () => {
-        if (!confirm("Make a new invite link? The old one stops working.")) return;
-        post("reset-link/").then((data) => { input.value = data.join_link; window.showSidebarToast?.("New invite link ready"); }).catch(() => {});
+        if (!confirm(_t("Make a new invite link? The old one stops working."))) return;
+        post("reset-link/").then((data) => { input.value = data.join_link; window.showSidebarToast?.(_t("New invite link ready")); }).catch(() => {});
     });
 })();
 </script>

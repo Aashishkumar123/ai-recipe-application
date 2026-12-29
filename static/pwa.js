@@ -37,24 +37,24 @@
     window.addEventListener("appinstalled", () => {
         deferredPrompt = null;
         hide();
-        window.showSidebarToast?.("Recipe Chef installed");
+        window.showSidebarToast?.(_t("Recipe Chef installed"));
     });
 
     function showIOSInstructions() {
         const sheet = document.createElement("div");
         sheet.className = "pwa-ios-sheet";
         sheet.setAttribute("role", "dialog");
-        sheet.setAttribute("aria-label", "Install Recipe Chef");
+        sheet.setAttribute("aria-label", _t("Install Recipe Chef"));
         sheet.innerHTML = `
             <div class="pwa-ios-backdrop"></div>
             <div class="pwa-ios-card">
-                <p class="pwa-ios-title">Install Recipe Chef</p>
+                <p class="pwa-ios-title">${_t("Install Recipe Chef")}</p>
                 <ol>
-                    <li>Tap the <strong>Share</strong> button <span aria-hidden="true">⬆︎</span> in Safari's toolbar</li>
-                    <li>Choose <strong>Add to Home Screen</strong></li>
-                    <li>Tap <strong>Add</strong></li>
+                    <li>${_t("Tap the <strong>Share</strong> button <span aria-hidden=\"true\">⬆︎</span> in Safari's toolbar")}</li>
+                    <li>${_t("Choose <strong>Add to Home Screen</strong>")}</li>
+                    <li>${_t("Tap <strong>Add</strong>")}</li>
                 </ol>
-                <button type="button" class="pwa-ios-close">Got it</button>
+                <button type="button" class="pwa-ios-close">${_t("Got it")}</button>
             </div>`;
         document.body.appendChild(sheet);
         sheet.addEventListener("click", (e) => {

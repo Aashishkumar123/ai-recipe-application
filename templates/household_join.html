@@ -71,16 +71,16 @@
     const joinBtn = document.getElementById("hh-join");
     joinBtn?.addEventListener("click", async () => {
         joinBtn.disabled = true;
-        joinBtn.textContent = "Joining…";
+        joinBtn.textContent = _t("Joining…");
         try {
             const { ok, data } = await post(`join/${joinBtn.dataset.code}/accept/`);
             if (ok) { location.href = data.redirect || "/household/"; return; }
             const box = document.getElementById("hh-error");
-            box.textContent = data.error || "Couldn't join.";
+            box.textContent = data.error || _t("Couldn't join.");
             box.classList.remove("hidden");
         } catch { /* offline */ }
         joinBtn.disabled = false;
-        joinBtn.textContent = "Join household";
+        joinBtn.textContent = _t("Join household");
     });
     document.getElementById("hh-decline")?.addEventListener("click", () => post("decline/").finally(() => { location.href = "/chat/"; }));
 })();

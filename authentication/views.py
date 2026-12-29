@@ -12,7 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.conf import settings as django_settings
 from django.http import HttpResponse, JsonResponse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.views.decorators.csrf import csrf_protect, csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -30,6 +30,7 @@ from .models import EmailOTP, Notification
 from .throttle import record_signin_failure, signin_blocked, take_send_slot
 from .utils import email_users
 from .diet import ALLERGENS, ALLERGY_OPTIONS, DIETARY_OPTIONS, DIETS, clean_avoid_list
+from ui.i18n import gettext as _t
 
 User = get_user_model()
 
@@ -205,41 +206,41 @@ def request_otp(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid request"}, status=400)
+        return JsonResponse({"error": _t("Invalid request")}, status=400)
 
     email = EmailOTP.normalise(data.get("email", ""))
     try:
         validate_email(email)
     except ValidationError:
-        return JsonResponse({"error": "Please enter a valid email address."}, status=400)
+        return JsonResponse({"error": _t("Please enter a valid email address.")}, status=400)
 
     # One code a minute (and SENDS_PER_HOUR an hour) per address. code_sent tells the form a
     # code is already on its way, so it can go straight to the code step.
     wait = EmailOTP.send_wait(email)
     if wait:
-        return JsonResponse({"error": f"A code was just sent. You can ask for another in {_wait_text(wait)}.",
+        return JsonResponse({"error": _t("A code was just sent. You can ask for another in {wait}.", wait=_wait_text(wait)),
                              "retry_after": wait, "code_sent": True}, status=429)
     wait = take_send_slot(request)
     if wait:
-        return JsonResponse({"error": f"Too many codes requested. Please try again in {_wait_text(wait)}.",
+        return JsonResponse({"error": _t("Too many codes requested. Please try again in {wait}.", wait=_wait_text(wait)),
                              "retry_after": wait}, status=429)
 
     # No account is created here: that happens when the code is verified (EmailOTPBackend)
     otp = EmailOTP.generate_for_email(email)
     try:
-        email_users.enqueue(email=email, otp=otp.code)
+        email_users.enqueue(email=email, otp=otp.code, lang=translation.get_language() or "en")
     except Exception:
         logger.exception("request_otp | sending the code failed")
-        return JsonResponse({"error": "Failed to send email. Please try again."}, status=500)
+        return JsonResponse({"error": _t("Failed to send email. Please try again.")}, status=500)
 
     return JsonResponse({"ok": True, "retry_after": EmailOTP.SEND_COOLDOWN})
 
 
 def _wait_text(seconds):
     if seconds < 60:
-        return f"{seconds} second{'s' if seconds != 1 else ''}"
+        return _t("{n} second", n=seconds) if seconds == 1 else _t("{n} seconds", n=seconds)
     minutes = -(-seconds // 60)
-    return f"{minutes} minute{'s' if minutes != 1 else ''}"
+    return _t("{n} minute", n=minutes) if minutes == 1 else _t("{n} minutes", n=minutes)
 
 
 @csrf_protect
@@ -248,23 +249,23 @@ def verify_otp(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid request"}, status=400)
+        return JsonResponse({"error": _t("Invalid request")}, status=400)
 
     email = data.get("email", "").strip().lower()
     code = data.get("code", "").strip()
 
     if not email or not code:
-        return JsonResponse({"error": "Email and code are required."}, status=400)
+        return JsonResponse({"error": _t("Email and code are required.")}, status=400)
 
     if signin_blocked(request):
-        return JsonResponse({"error": "Too many wrong codes. Please wait 15 minutes and try again."}, status=429)
+        return JsonResponse({"error": _t("Too many wrong codes. Please wait 15 minutes and try again.")}, status=429)
 
     user = authenticate(request, email=email, otp=code)
     if user is None:
         record_signin_failure(request)
         if not EmailOTP.current_for(email):
-            return JsonResponse({"error": "This code has expired or had too many wrong tries. Please request a new one."}, status=400)
-        return JsonResponse({"error": "Invalid code. Please try again."}, status=400)
+            return JsonResponse({"error": _t("This code has expired or had too many wrong tries. Please request a new one.")}, status=400)
+        return JsonResponse({"error": _t("Invalid code. Please try again.")}, status=400)
 
     is_new = user.last_login is None
     login(request, user)
@@ -273,8 +274,8 @@ def verify_otp(request):
         Notification.objects.create(
             user=user,
             type="welcome",
-            title="Welcome to Recipe Chef! 🍳",
-            body="Your personalised recipe assistant is ready. Ask me anything — from quick weeknight dinners to weekend showstoppers.",
+            title=_t("Welcome to Recipe Chef! 🍳"),
+            body=_t("Your personalised recipe assistant is ready. Ask me anything — from quick weeknight dinners to weekend showstoppers."),
             link="/chat/",
         )
     return JsonResponse({"ok": True, "name": user.name, "email": user.email})
@@ -293,14 +294,14 @@ def logout_view(request):
 def upload_avatar(request):
     file = request.FILES.get("avatar")
     if not file:
-        return JsonResponse({"error": "No file provided."}, status=400)
+        return JsonResponse({"error": _t("No file provided.")}, status=400)
 
     allowed = {"image/jpeg", "image/png", "image/webp", "image/gif"}
     if file.content_type not in allowed:
-        return JsonResponse({"error": "Only JPEG, PNG, WebP or GIF images are allowed."}, status=400)
+        return JsonResponse({"error": _t("Only JPEG, PNG, WebP or GIF images are allowed.")}, status=400)
 
     if file.size > 5 * 1024 * 1024:
-        return JsonResponse({"error": "Image must be smaller than 5 MB."}, status=400)
+        return JsonResponse({"error": _t("Image must be smaller than 5 MB.")}, status=400)
 
     user = request.user
     if user.profile_picture:
@@ -354,7 +355,7 @@ def set_theme(request):
     data = json.loads(request.body)
     theme = data.get("theme", "light")
     if theme not in ("light", "dark", "system"):
-        return JsonResponse({"error": "Invalid theme"}, status=400)
+        return JsonResponse({"error": _t("Invalid theme")}, status=400)
     request.session["theme"] = theme
     return JsonResponse({"ok": True})
 
@@ -364,7 +365,7 @@ def set_language(request):
     data = json.loads(request.body)
     language = data.get("language", "English")
     if language not in VALID_LANGUAGES:
-        return JsonResponse({"error": "Invalid language"}, status=400)
+        return JsonResponse({"error": _t("Invalid language")}, status=400)
     request.session["language"] = language
     if request.user.is_authenticated and request.user.language != language:
         request.user.language = language
@@ -379,7 +380,7 @@ def set_font(request):
     data = json.loads(request.body)
     font = data.get("font", "system")
     if font not in VALID_FONTS:
-        return JsonResponse({"error": "Invalid font"}, status=400)
+        return JsonResponse({"error": _t("Invalid font")}, status=400)
     request.session["font"] = font
     return JsonResponse({"ok": True})
 
@@ -396,7 +397,7 @@ def save_preferences(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     apply_preferences(request.user, data)
     return JsonResponse({"ok": True})
 
@@ -434,7 +435,7 @@ def complete_onboarding(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     user = request.user
     if not data.get("skip"):
         if "name" in data:
@@ -474,7 +475,7 @@ def mark_notification_read(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     notif_id = data.get("id")
     if notif_id:
         Notification.objects.filter(id=notif_id, user=request.user).update(is_read=True)
@@ -496,7 +497,7 @@ def save_notification_prefs(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     user = request.user
     user.notif_recipe_suggestions = bool(data.get("recipe_suggestions", user.notif_recipe_suggestions))
@@ -514,11 +515,11 @@ def update_display_name(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     name = data.get("name", "").strip()
     if len(name) > 150:
-        return JsonResponse({"error": "Name must be 150 characters or fewer."}, status=400)
+        return JsonResponse({"error": _t("Name must be 150 characters or fewer.")}, status=400)
 
     request.user.name = name
     request.user.save(update_fields=["name"])
@@ -542,17 +543,17 @@ def request_email_change(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     email = data.get("email", "").strip().lower()
     try:
         validate_email(email)
     except ValidationError:
-        return JsonResponse({"error": "Please enter a valid email address."}, status=400)
+        return JsonResponse({"error": _t("Please enter a valid email address.")}, status=400)
     if email == request.user.email.lower():
-        return JsonResponse({"error": "That's already your email address."}, status=400)
+        return JsonResponse({"error": _t("That's already your email address.")}, status=400)
     if User.objects.filter(email__iexact=email).exists():
-        return JsonResponse({"error": "That email is already in use by another account."}, status=400)
+        return JsonResponse({"error": _t("That email is already in use by another account.")}, status=400)
 
     code = "".join(secrets.choice("0123456789") for _ in range(6))
     request.session["pending_email_change"] = {
@@ -562,10 +563,10 @@ def request_email_change(request):
         "attempts":  0,
     }
     try:
-        email_users.enqueue(email=email, otp=code)
+        email_users.enqueue(email=email, otp=code, lang=translation.get_language() or "en")
     except Exception:
         request.session.pop("pending_email_change", None)
-        return JsonResponse({"error": "Failed to send email. Please try again."}, status=500)
+        return JsonResponse({"error": _t("Failed to send email. Please try again.")}, status=500)
 
     return JsonResponse({"ok": True})
 
@@ -577,28 +578,28 @@ def verify_email_change(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     pending = request.session.get("pending_email_change")
     if not pending or time.time() > pending["expires"]:
         request.session.pop("pending_email_change", None)
-        return JsonResponse({"error": "Code expired. Please request a new one."}, status=400)
+        return JsonResponse({"error": _t("Code expired. Please request a new one.")}, status=400)
 
     code = data.get("code", "").strip()
     if not secrets.compare_digest(_hash_code(code), pending["code_hash"]):
         pending["attempts"] += 1
         if pending["attempts"] >= EMAIL_CHANGE_MAX_ATTEMPTS:
             request.session.pop("pending_email_change", None)
-            return JsonResponse({"error": "Too many attempts. Please request a new code."}, status=400)
+            return JsonResponse({"error": _t("Too many attempts. Please request a new code.")}, status=400)
         request.session["pending_email_change"] = pending
-        return JsonResponse({"error": "Invalid code. Please try again."}, status=400)
+        return JsonResponse({"error": _t("Invalid code. Please try again.")}, status=400)
 
     user = request.user
     user.email = pending["email"]
     try:
         user.save(update_fields=["email"])
     except IntegrityError:
-        return JsonResponse({"error": "That email is already in use by another account."}, status=400)
+        return JsonResponse({"error": _t("That email is already in use by another account.")}, status=400)
     request.session.pop("pending_email_change", None)
     return JsonResponse({"ok": True, "email": user.email})
 
@@ -610,7 +611,7 @@ def sign_out_other_sessions(request):
     user = request.user
     if user.has_usable_password():
         # Rotating the password hash would wipe a real (admin) password
-        return JsonResponse({"error": "Not available for password-based accounts."}, status=400)
+        return JsonResponse({"error": _t("Not available for password-based accounts.")}, status=400)
     # Session auth hashes derive from the password field, so a fresh unusable
     # password invalidates every other session; then re-sign the current one.
     user.set_unusable_password()
@@ -626,9 +627,9 @@ def delete_all_chats(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     if data.get("confirm") != "DELETE":
-        return JsonResponse({"error": "Confirmation text does not match."}, status=400)
+        return JsonResponse({"error": _t("Confirmation text does not match.")}, status=400)
 
     delete_chats(Chat.objects.filter(user=request.user))
     return JsonResponse({"ok": True})
@@ -641,11 +642,11 @@ def delete_account(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     user = request.user
     if data.get("confirm", "").strip().lower() != user.email.lower():
-        return JsonResponse({"error": "Confirmation text does not match."}, status=400)
+        return JsonResponse({"error": _t("Confirmation text does not match.")}, status=400)
 
     delete_chats(Chat.objects.filter(user=user))
     from shopping.household import leave as leave_household
@@ -669,7 +670,7 @@ def save_privacy_settings(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     user = request.user
     update_fields = []
@@ -682,7 +683,7 @@ def save_privacy_settings(request):
         except (TypeError, ValueError):
             days = -1
         if days not in VALID_RETENTION_DAYS:
-            return JsonResponse({"error": "Invalid retention period."}, status=400)
+            return JsonResponse({"error": _t("Invalid retention period.")}, status=400)
         user.history_retention_days = days
         update_fields.append("history_retention_days")
     if update_fields:
@@ -700,7 +701,7 @@ def revoke_shared_links(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     chats = Chat.objects.filter(user=request.user, is_public=True)
     chat_id = data.get("chat_id")

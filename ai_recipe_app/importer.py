@@ -16,6 +16,7 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 from loguru import logger
+from ui.i18n import gettext as _t
 
 MAX_BYTES = 3_000_000
 MAX_REDIRECTS = 5
@@ -72,7 +73,7 @@ def fetch_page(url: str) -> tuple[str, str]:
                 if res.status_code in (401, 403, 429):
                     raise RecipeImportError("That site blocks other apps from reading its pages. Try copying the recipe text in instead.")
                 if res.status_code >= 400:
-                    raise RecipeImportError(f"That page couldn't be opened (error {res.status_code}).")
+                    raise RecipeImportError(_t("That page couldn't be opened (error {code}).", code=res.status_code))
                 if "html" not in res.headers.get("content-type", "html"):
                     raise RecipeImportError("That link isn't a web page I can read.")
                 body = b""

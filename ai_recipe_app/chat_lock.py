@@ -16,6 +16,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.utils.crypto import salted_hmac
+from ui.i18n import gettext as _t
 
 UNLOCK_SECONDS = 15 * 60
 MAX_FAILS = 5
@@ -105,7 +106,7 @@ def blocked(chat, request) -> bool:
 
 
 def locked_response():
-    return JsonResponse({"error": "This chat is locked. Enter your chat passcode to open it.", "locked": True},
+    return JsonResponse({"error": _t("This chat is locked. Enter your chat passcode to open it."), "locked": True},
                         status=423)
 
 
@@ -140,13 +141,13 @@ def check_reset(request, code) -> str | None:
     pending = request.session.get(_SESSION_RESET)
     if not pending or time.time() > pending["expires"]:
         cancel_reset(request)
-        return "This code has expired. Please request a new one."
+        return _t("This code has expired. Please request a new one.")
     if not isinstance(code, str) or not secrets.compare_digest(_hash(code.strip()), pending["code_hash"]):
         pending["attempts"] += 1
         if pending["attempts"] >= RESET_MAX_ATTEMPTS:
             cancel_reset(request)
-            return "Too many wrong tries. Please request a new code."
+            return _t("Too many wrong tries. Please request a new code.")
         request.session[_SESSION_RESET] = pending
-        return "Invalid code. Please try again."
+        return _t("Invalid code. Please try again.")
     cancel_reset(request)
     return None

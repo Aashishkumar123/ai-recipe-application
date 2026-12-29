@@ -14,6 +14,7 @@ from authentication.diet import client_config
 from integrations.models import UserIntegrations
 from .models import Collection, CollectionRecipe, SavedRecipe, parse_minutes
 from .sharing import describe, first_paragraph, new_share_token, preview_png
+from ui.i18n import gettext as _t
 
 MAX_HTML = 200_000
 MAX_TAGS = 10
@@ -31,9 +32,9 @@ def json_post(view):
         try:
             data = json.loads(request.body or b"{}")
         except json.JSONDecodeError:
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+            return JsonResponse({"error": _t("Invalid JSON")}, status=400)
         if not isinstance(data, dict):
-            return JsonResponse({"error": "Invalid JSON"}, status=400)
+            return JsonResponse({"error": _t("Invalid JSON")}, status=400)
         return view(request, data, *args, **kwargs)
     return wrapper
 
@@ -75,7 +76,8 @@ def cookbook(request):
     return render(request, "cookbook.html", {
         "recipes":  recipes,
         "collections_data": [c.to_dict(request) for c in collections],
-        "cuisines": sorted({r.cuisine for r in recipes if r.cuisine}),
+        # (name, ISO code): the page shows each country's name in the interface language
+        "cuisines": sorted({(r.cuisine, r.region) for r in recipes if r.cuisine}),
         "tags":     all_tags(recipes),
     })
 
@@ -104,9 +106,9 @@ def save_recipe(request, data):
     title = _text(data.get("title"), 200)
     html = str(data.get("html") or "")
     if not title or not html.strip():
-        return JsonResponse({"error": "Nothing to save."}, status=400)
+        return JsonResponse({"error": _t("Nothing to save.")}, status=400)
     if len(html) > MAX_HTML:
-        return JsonResponse({"error": "This recipe is too large to save."}, status=400)
+        return JsonResponse({"error": _t("This recipe is too large to save.")}, status=400)
 
     chat = None
     if data.get("chat_id"):
@@ -201,9 +203,9 @@ def _set_recipes(collection, recipe_ids) -> None:
 def create_collection(request, data):
     name = _text(data.get("name"), 60)
     if not name:
-        return JsonResponse({"error": "Give the collection a name."}, status=400)
+        return JsonResponse({"error": _t("Give the collection a name.")}, status=400)
     if Collection.objects.filter(user=request.user).count() >= MAX_COLLECTIONS:
-        return JsonResponse({"error": f"You can have up to {MAX_COLLECTIONS} collections."}, status=400)
+        return JsonResponse({"error": _t("You can have up to {n} collections.", n=MAX_COLLECTIONS)}, status=400)
     collection = Collection.objects.create(user=request.user, name=name, description=_text(data.get("description"), 200))
     if "recipe_ids" in data:
         _set_recipes(collection, data["recipe_ids"])
@@ -216,7 +218,7 @@ def update_collection(request, data, collection_id):
     if "name" in data:
         name = _text(data["name"], 60)
         if not name:
-            return JsonResponse({"error": "Give the collection a name."}, status=400)
+            return JsonResponse({"error": _t("Give the collection a name.")}, status=400)
         collection.name = name
     if "description" in data:
         collection.description = _text(data["description"], 200)
@@ -357,7 +359,7 @@ def record_cooked(request, data):
     title = _text(data.get("title"), 200)
     key = dish_key(title)
     if not key:
-        return JsonResponse({"error": "A dish name is required."}, status=400)
+        return JsonResponse({"error": _t("A dish name is required.")}, status=400)
     source = data.get("source") if data.get("source") in dict(CookEvent.SOURCE_CHOICES) else "button"
     since = timezone.now() - timedelta(hours=COOK_DEDUPE_HOURS)
     if CookEvent.objects.filter(user=request.user, dish_key=key, created_at__gte=since).exists():

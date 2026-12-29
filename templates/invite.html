@@ -56,7 +56,7 @@
             </div>
 
             {% if referrals.reward_until %}
-            <p class="billing-banner is-success mt-4">{% t "✨ You have Plus free until" %} <strong>{{ referrals.reward_until|date:"M j, Y" }}</strong>.</p>
+            <p class="billing-banner is-success mt-4">{% t "✨ You have Plus free until" %} <strong>{{ referrals.reward_until|date:"DATE_FORMAT" }}</strong>.</p>
             {% endif %}
             {% if referrals.capped %}
             <p class="billing-banner mt-4">{% t "You've earned the maximum of {n} free months. Thank you! Friends you invite still get their free month." n=referrals.max %}</p>
@@ -87,8 +87,8 @@
             input.select();   // no clipboard (e.g. plain http): select it so it's easy to copy by hand
             document.execCommand?.("copy");
         }
-        copyBtn.textContent = "Copied ✓";
-        setTimeout(() => { copyBtn.textContent = "Copy link"; }, 2000);
+        copyBtn.textContent = _t("Copied ✓");
+        setTimeout(() => { copyBtn.textContent = _t("Copy link"); }, 2000);
     });
 
     if (navigator.share) {
@@ -96,7 +96,7 @@
         shareBtn.addEventListener("click", () => {
             navigator.share({
                 title: "Recipe Chef",
-                text: "I've been cooking with Recipe Chef. Here's a free month of Plus:",
+                text: _t("I've been cooking with Recipe Chef. Here's a free month of Plus:"),
                 url: input.value,
             }).catch(() => {});
         });

@@ -11,6 +11,7 @@ from loguru import logger
 from ai_recipe_app.models import Chat, ChatMessage
 from billing.plans import can, requires_feature, upgrade_message
 from .models import UserIntegrations
+from ui.i18n import gettext as _t
 from .services import (
     TodoistError, WebhookURLError, build_meal_plan_calendar, deliver_webhook,
     parse_bot_json, serialize_message, todoist_account_name, todoist_add_shopping_list,
@@ -44,7 +45,7 @@ def calendar_urls(request, integration) -> dict:
 def calendar_settings(request):
     data = _json_body(request)
     if data is None:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     integration = UserIntegrations.for_user(request.user)
     action = data.get("action")
     if action in ("enable", "regenerate") and not can(request.user, "integrations"):
@@ -55,7 +56,7 @@ def calendar_settings(request):
         integration.calendar_token = ""
         integration.save(update_fields=["calendar_token"])
     else:
-        return JsonResponse({"error": "Unknown action"}, status=400)
+        return JsonResponse({"error": _t("Unknown action")}, status=400)
     return JsonResponse({"ok": True, "urls": calendar_urls(request, integration)})
 
 
@@ -66,14 +67,14 @@ def calendar_settings(request):
 def todoist_connect(request):
     data = _json_body(request)
     if data is None:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     token = str(data.get("token", "")).strip()
     if not token:
-        return JsonResponse({"error": "Paste your Todoist API token."}, status=400)
+        return JsonResponse({"error": _t("Paste your Todoist API token.")}, status=400)
     try:
         account = todoist_account_name(token)
     except TodoistError as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
+        return JsonResponse({"error": _t(str(exc))}, status=400)
     integration = UserIntegrations.for_user(request.user)
     integration.todoist_token = token
     integration.todoist_account = account[:255]
@@ -100,19 +101,19 @@ def todoist_send(request):
     """Add a recipe's ingredients to Todoist as a shopping list."""
     data = _json_body(request)
     if data is None:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     integration = UserIntegrations.for_user(request.user)
     if not integration.todoist_token:
-        return JsonResponse({"error": "Connect Todoist in Settings → Integrations first."}, status=400)
+        return JsonResponse({"error": _t("Connect Todoist in Settings → Integrations first.")}, status=400)
 
     title = str(data.get("title", "")).strip()[:200] or "Recipe"
     items = [str(i).strip()[:500] for i in data.get("items", []) if str(i).strip()][:MAX_SHOPPING_ITEMS]
     if not items:
-        return JsonResponse({"error": "No ingredients to send."}, status=400)
+        return JsonResponse({"error": _t("No ingredients to send.")}, status=400)
     try:
         added = todoist_add_shopping_list(integration.todoist_token, title, items)
     except TodoistError as exc:
-        return JsonResponse({"error": str(exc)}, status=502)
+        return JsonResponse({"error": _t(str(exc))}, status=502)
     logger.info("todoist shopping list | user={} title={!r} items={}", request.user, title, added)
     return JsonResponse({"ok": True, "added": added})
 
@@ -124,12 +125,12 @@ def todoist_send(request):
 def webhook_save(request):
     data = _json_body(request)
     if data is None:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     url = str(data.get("url", "")).strip()
     try:
         validate_webhook_url(url)
     except WebhookURLError as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
+        return JsonResponse({"error": _t(str(exc))}, status=400)
     integration = UserIntegrations.for_user(request.user)
     integration.webhook_url = url
     if not integration.webhook_secret:
@@ -160,8 +161,8 @@ def webhook_delete(request):
 def webhook_test(request):
     integration = UserIntegrations.for_user(request.user)
     if not integration.webhook_url:
-        return JsonResponse({"error": "Add a webhook URL first."}, status=400)
-    status = deliver_webhook(integration, "ping", {"message": "Test event from Recipe Chef"})
+        return JsonResponse({"error": _t("Add a webhook URL first.")}, status=400)
+    status = deliver_webhook(integration, "ping", {"message": _t("Test event from Recipe Chef")})
     return JsonResponse({"ok": status[:1] == "2", "status": status})
 
 
@@ -171,7 +172,7 @@ def webhook_test(request):
 def api_token_settings(request):
     data = _json_body(request)
     if data is None:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     integration = UserIntegrations.for_user(request.user)
     if data.get("action") == "generate" and not can(request.user, "integrations"):
         return JsonResponse(upgrade_message("integrations"), status=402)
@@ -184,7 +185,7 @@ def api_token_settings(request):
         integration.api_token_created_at = None
         integration.save(update_fields=["api_token_hash", "api_token_prefix", "api_token_created_at"])
         return JsonResponse({"ok": True})
-    return JsonResponse({"error": "Unknown action"}, status=400)
+    return JsonResponse({"error": _t("Unknown action")}, status=400)
 
 
 # ── Calendar feed (secret-URL auth) ───────────────────────────
@@ -218,7 +219,7 @@ def api_token_required(view):
             integration = (UserIntegrations.objects.select_related("user")
                            .filter(api_token_hash=UserIntegrations.hash_token(token)).first())
         if not integration or not integration.user.is_active:
-            return JsonResponse({"error": "Invalid or missing API token"}, status=401)
+            return JsonResponse({"error": _t("Invalid or missing API token")}, status=401)
         if not can(integration.user, "integrations"):
             return JsonResponse(upgrade_message("integrations"), status=402)
         request.api_user = integration.user
@@ -249,9 +250,9 @@ def api_chats(request):
 def api_chat_detail(request, chat_id):
     chat = Chat.objects.filter(user=request.api_user, id=chat_id).first()
     if not chat:
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat.is_locked:   # locked chats stay behind the passcode, which the API can't ask for
-        return JsonResponse({"error": "This chat is locked. Remove the lock in the app to read it here."}, status=423)
+        return JsonResponse({"error": _t("This chat is locked. Remove the lock in the app to read it here.")}, status=423)
     messages = chat.messages.order_by("timestamp")
     return JsonResponse({
         "id":         str(chat.id),

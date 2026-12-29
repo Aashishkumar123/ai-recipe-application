@@ -30,12 +30,12 @@
                     {% endif %}
                     {% endif %}
                     <span class="cb-card-flag" aria-hidden="true">{{ recipe.flag|default:"🍽️" }}</span>
-                    {% if recipe.difficulty %}<span class="cb-card-badge">{{ recipe.difficulty }}</span>{% endif %}
+                    {% if recipe.difficulty %}<span class="cb-card-badge">{{ recipe.difficulty|t }}</span>{% endif %}
                 </div>
                 <div class="px-4 pt-3 pb-4">
                     <p class="cb-card-title text-gray-900">{{ recipe.title }}</p>
                     <p class="text-xs text-gray-500 mt-1">
-                        {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{% t "{n} min" n=recipe.total_minutes %}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
+                        {% if recipe.cuisine %}<span{% if recipe.region %} data-region="{{ recipe.region }}"{% endif %}>{{ recipe.cuisine }}</span>{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{% t "{n} min" n=recipe.total_minutes %}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
                     </p>
                 </div>
             </article>

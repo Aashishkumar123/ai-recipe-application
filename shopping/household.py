@@ -18,6 +18,7 @@ from django.dispatch import receiver
 
 from .models import Household, HouseholdMember, PantryItem, ShoppingItem, ShoppingList, first_name
 from .pantry import MAX_QUANTITY, add_quantities
+from ui.i18n import gettext as _t
 
 MAX_MEMBERS = 6
 MAX_NAME = 60
@@ -143,10 +144,10 @@ def join(user, household: Household) -> None:
     if current and current.pk == household.pk:
         return
     if current:
-        raise HouseholdError(f"You're already in “{current.name}”. Leave it first to join another household.")
+        raise HouseholdError(_t("You're already in “{name}”. Leave it first to join another household.", name=current.name))
     household = Household.objects.select_for_update().get(pk=household.pk)
     if household.members.count() >= MAX_MEMBERS:
-        raise HouseholdError(f"This household is full ({MAX_MEMBERS} people).")
+        raise HouseholdError(_t("This household is full ({n} people).", n=MAX_MEMBERS))
     _add_member(household, user)
 
 
@@ -246,7 +247,7 @@ def reset_link(owner) -> Household:
 
 def set_list_shared(user, shopping_list: ShoppingList, shared: bool) -> None:
     if shopping_list.user_id != user.pk:
-        raise HouseholdError(f"Only {first_name(shopping_list.user)} can change who sees this list.")
+        raise HouseholdError(_t("Only {name} can change who sees this list.", name=first_name(shopping_list.user)))
     household = active_household(user) if shared else None
     if shared and not household:
         raise HouseholdError("Join or start a household to share lists.")

@@ -45,8 +45,8 @@
                     <button type="button" class="cb-chip" data-filter="difficulty:medium">{% t "Medium" %}</button>
                     <button type="button" class="cb-chip" data-filter="difficulty:hard">{% t "Hard" %}</button>
                     <button type="button" class="cb-chip" data-filter="kind:pantry">{% t "🧺 Pantry" %}</button>
-                    {% for cuisine in cuisines %}
-                    <button type="button" class="cb-chip" data-filter="cuisine:{{ cuisine|lower }}">{{ cuisine }}</button>
+                    {% for cuisine, region in cuisines %}
+                    <button type="button" class="cb-chip" data-filter="cuisine:{{ cuisine|lower }}"{% if region %} data-region="{{ region }}"{% endif %}>{{ cuisine }}</button>
                     {% endfor %}
                     {% for tag in tags %}
                     <button type="button" class="cb-chip cb-chip-tag" data-filter="tag:{{ tag|lower }}">#{{ tag }}</button>
@@ -71,19 +71,19 @@
                         {% if recipe.image_url %}
                         <img src="{{ recipe.image_url }}" alt="{{ recipe.title }}" class="cb-card-img" loading="lazy"
                              onerror="this.closest('.cb-card-top').classList.remove('has-image'); this.remove();">
-                        <span class="cb-card-flag-badge" title="{{ recipe.cuisine }}">{{ recipe.flag|default:"🍽️" }}</span>
+                        <span class="cb-card-flag-badge" title="{{ recipe.cuisine }}"{% if recipe.region %} data-region-title="{{ recipe.region }}"{% endif %}>{{ recipe.flag|default:"🍽️" }}</span>
                         {% if recipe.image_credit_name %}
                         <a href="{{ recipe.image_credit_link|default:'https://unsplash.com/?utm_source=recipe_chef&utm_medium=referral' }}" target="_blank" rel="noopener"
                            class="cb-card-credit">📷 {{ recipe.image_credit_name }}</a>
                         {% endif %}
                         {% endif %}
                         <span class="cb-card-flag" aria-hidden="true">{{ recipe.flag|default:"🍽️" }}</span>
-                        {% if recipe.difficulty %}<span class="cb-card-badge">{{ recipe.difficulty }}</span>{% endif %}
+                        {% if recipe.difficulty %}<span class="cb-card-badge">{{ recipe.difficulty|t }}</span>{% endif %}
                     </div>
                     <div class="px-4 pt-3 pb-4">
                         <p class="cb-card-title">{{ recipe.title }}</p>
                         <p class="page-text-muted text-xs mt-1">
-                            {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{% t "{n} min" n=recipe.total_minutes %}{% endif %}{% if recipe.servings %} · {% t "Serves {n}" n=recipe.servings %}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
+                            {% if recipe.cuisine %}<span{% if recipe.region %} data-region="{{ recipe.region }}"{% endif %}>{{ recipe.cuisine }}</span>{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{% t "{n} min" n=recipe.total_minutes %}{% endif %}{% if recipe.servings %} · {% t "Serves {n}" n=recipe.servings %}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
                         </p>
                         {% if recipe.tags %}
                         <div class="flex flex-wrap gap-1 mt-2.5">
@@ -117,7 +117,7 @@
 
 {% block scripts %}
 {{ collections_data|json_script:"cb-collections-data" }}
-<script src="{% static 'sharing.js' %}?v=1"></script>
+<script src="{% static 'sharing.js' %}?v=2"></script>
 <script>
 (function () {
     const grid = document.getElementById("cb-grid");
@@ -141,7 +141,7 @@
             body: JSON.stringify(body),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Something went wrong.");
+        if (!res.ok) throw new Error(data.error || _t("Something went wrong."));
         return data;
     };
     const toast = (msg) => window.showSidebarToast?.(msg);
@@ -155,13 +155,13 @@
 
     function renderBar() {
         bar.innerHTML =
-            `<button type="button" class="cb-coll-chip${activeCollection === null ? " is-active" : ""}" data-coll="">All recipes <span>${cards.length}</span></button>` +
+            `<button type="button" class="cb-coll-chip${activeCollection === null ? " is-active" : ""}" data-coll="">${esc(_t("All recipes"))} <span>${cards.length}</span></button>` +
             collections.map((c) => `<button type="button" class="cb-coll-chip${c.id === activeCollection ? " is-active" : ""}" data-coll="${c.id}">
-                📁 ${esc(c.name)} <span>${c.recipe_ids.length}</span>${c.is_public ? ` <i class="cb-coll-public" title="Public link is on">🔗</i>` : ""}</button>`).join("") +
+                📁 ${esc(c.name)} <span>${c.recipe_ids.length}</span>${c.is_public ? ` <i class="cb-coll-public" title="${esc(_t("Public link is on"))}">🔗</i>` : ""}</button>`).join("") +
             (creating
-                ? `<form class="cb-coll-form" id="cb-coll-form"><input id="cb-coll-name-input" maxlength="60" placeholder="e.g. Weeknight dinners" aria-label="Collection name">
-                       <button type="submit">Create</button><button type="button" data-cancel aria-label="Cancel">×</button></form>`
-                : `<button type="button" class="cb-coll-new" id="cb-coll-new">＋ New collection</button>`);
+                ? `<form class="cb-coll-form" id="cb-coll-form"><input id="cb-coll-name-input" maxlength="60" placeholder="${esc(_t("e.g. Weeknight dinners"))}" aria-label="${esc(_t("Collection name"))}">
+                       <button type="submit">${esc(_t("Create"))}</button><button type="button" data-cancel aria-label="${esc(_t("Cancel"))}">×</button></form>`
+                : `<button type="button" class="cb-coll-new" id="cb-coll-new">＋ ${esc(_t("New collection"))}</button>`);
         if (creating) document.getElementById("cb-coll-name-input")?.focus();
     }
 
@@ -172,20 +172,20 @@
         const n = c.recipe_ids.length;
         head.innerHTML = editing
             ? `<form class="cb-coll-edit" id="cb-coll-edit">
-                    <input name="name" maxlength="60" aria-label="Name" required>
-                    <input name="description" maxlength="200" placeholder="Short description (optional)" aria-label="Description">
-                    <div class="cb-coll-edit-actions"><button type="button" data-cancel class="account-btn">Cancel</button><button type="submit" class="cb-select-done">Save</button></div>
+                    <input name="name" maxlength="60" aria-label="${esc(_t("Name"))}" required>
+                    <input name="description" maxlength="200" placeholder="${esc(_t("Short description (optional)"))}" aria-label="${esc(_t("Description"))}">
+                    <div class="cb-coll-edit-actions"><button type="button" data-cancel class="account-btn">${esc(_t("Cancel"))}</button><button type="submit" class="cb-select-done">${esc(_t("Save"))}</button></div>
                </form>`
             : `<div class="min-w-0">
                     <h2 class="cb-coll-title"></h2>
                     <p class="cb-coll-desc page-text-muted"></p>
-                    <p class="cb-coll-meta page-text-muted">${n} recipe${n === 1 ? "" : "s"}${c.is_public ? " · 🔗 Public link on" : ""}</p>
+                    <p class="cb-coll-meta page-text-muted">${esc(_tn(n, "{n} recipe", "{n} recipes"))}${c.is_public ? " · 🔗 " + esc(_t("Public link on")) : ""}</p>
                </div>
                <div class="cb-coll-actions">
-                    <button type="button" class="account-btn" data-act="share" aria-haspopup="dialog" aria-expanded="false">Share</button>
-                    <button type="button" class="account-btn" data-act="select">Add / remove recipes</button>
-                    <button type="button" class="account-btn" data-act="edit">Rename</button>
-                    <button type="button" class="danger-btn" data-act="delete">${confirmDelete ? "Click to confirm" : "Delete"}</button>
+                    <button type="button" class="account-btn" data-act="share" aria-haspopup="dialog" aria-expanded="false">${esc(_t("Share"))}</button>
+                    <button type="button" class="account-btn" data-act="select">${esc(_t("Add / remove recipes"))}</button>
+                    <button type="button" class="account-btn" data-act="edit">${esc(_t("Rename"))}</button>
+                    <button type="button" class="danger-btn" data-act="delete">${esc(confirmDelete ? _t("Click to confirm") : _t("Delete"))}</button>
                </div>`;
         if (editing) {
             head.querySelector('[name="name"]').value = c.name;
@@ -255,7 +255,7 @@
                     update(collection);
                     renderBar();
                     head.querySelector(".cb-coll-meta").textContent =
-                        `${collection.recipe_ids.length} recipe${collection.recipe_ids.length === 1 ? "" : "s"}${collection.is_public ? " · 🔗 Public link on" : ""}`;
+                        _tn(collection.recipe_ids.length, "{n} recipe", "{n} recipes") + (collection.is_public ? " · 🔗 " + _t("Public link on") : "");
                     return collection;
                 },
             });
@@ -277,7 +277,7 @@
                 collections = collections.filter((x) => x.id !== c.id);
                 activeCollection = null;
                 confirmDelete = false;
-                toast("Collection deleted — its recipes are still in My Recipes");
+                toast(_t("Collection deleted — its recipes are still in My Recipes"));
                 refresh();
             } catch (err) { toast(err.message); }
         }
@@ -344,13 +344,13 @@
         const to = Math.min(page * PAGE_SIZE, count);
         const arrow = (dir) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir === "prev" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}"/></svg>`;
         pager.innerHTML =
-            `<p class="cb-pager-info">${from}–${to} of ${count}</p>` +
+            `<p class="cb-pager-info">${_t("{from}–{to} of {count}", { from, to, count })}</p>` +
             `<div class="cb-pager-pages">` +
-            `<button type="button" class="cb-page-btn is-arrow" data-page="${page - 1}"${page === 1 ? " disabled" : ""} aria-label="Previous page">${arrow("prev")}</button>` +
+            `<button type="button" class="cb-page-btn is-arrow" data-page="${page - 1}"${page === 1 ? " disabled" : ""} aria-label="${_t("Previous page")}">${arrow("prev")}</button>` +
             pageNumbers(total).map((n) => n === "…"
                 ? `<span class="cb-page-gap" aria-hidden="true">…</span>`
-                : `<button type="button" class="cb-page-btn${n === page ? " is-current" : ""}" data-page="${n}"${n === page ? ' aria-current="page"' : ""} aria-label="Page ${n}">${n}</button>`).join("") +
-            `<button type="button" class="cb-page-btn is-arrow" data-page="${page + 1}"${page === total ? " disabled" : ""} aria-label="Next page">${arrow("next")}</button>` +
+                : `<button type="button" class="cb-page-btn${n === page ? " is-current" : ""}" data-page="${n}"${n === page ? ' aria-current="page"' : ""} aria-label="${_t("Page {n}", { n })}">${n}</button>`).join("") +
+            `<button type="button" class="cb-page-btn is-arrow" data-page="${page + 1}"${page === total ? " disabled" : ""} aria-label="${_t("Next page")}">${arrow("next")}</button>` +
             `</div>`;
     }
 
@@ -379,9 +379,9 @@
         rememberPage();
         noResults.classList.toggle("hidden", shown > 0);
         const empty = coll && !coll.recipe_ids.length;
-        document.getElementById("cb-no-results-title").textContent = empty ? "This collection is empty" : "No recipes match";
+        document.getElementById("cb-no-results-title").textContent = empty ? _t("This collection is empty") : _t("No recipes match");
         document.getElementById("cb-no-results-hint").textContent = empty
-            ? "Use “Add / remove recipes” to fill it." : "Try a different search or filter.";
+            ? _t("Use “Add / remove recipes” to fill it.") : _t("Try a different search or filter.");
     }
 
     document.getElementById("cb-filters").addEventListener("click", (e) => {

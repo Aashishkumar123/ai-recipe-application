@@ -118,10 +118,11 @@ def client_config(user) -> dict:
             "diets": [d for d in user.dietary_restrictions if d in DIETS],
             "avoid": user.avoid_ingredients,
         }
+    from ui.i18n import gettext as _t   # labels are shown on the page; keywords stay English (the AI writes them)
     return {
-        "allergens": {k: {"label": label, "emoji": emoji, "keywords": kws, "ignore": ignore}
+        "allergens": {k: {"label": _t(label), "emoji": emoji, "keywords": kws, "ignore": ignore}
                       for k, (label, emoji, kws, ignore) in ALLERGENS.items()},
         "groups": {k: {"keywords": kws, "ignore": ignore} for k, (kws, ignore) in GROUPS.items()},
-        "diets": {k: {"label": label, "allergens": alls, "groups": groups} for k, (label, alls, groups) in DIETS.items()},
+        "diets": {k: {"label": _t(label), "allergens": alls, "groups": groups} for k, (label, alls, groups) in DIETS.items()},
         "profile": profile,
     }

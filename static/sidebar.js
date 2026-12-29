@@ -45,7 +45,7 @@ function filterSidebarChats(q) {
         }
         noResults.innerHTML =
             `<span class="text-lg">🔍</span>` +
-            `<p class="text-zinc-500 text-xs text-center leading-relaxed">No conversations match<br>` +
+            `<p class="text-zinc-500 text-xs text-center leading-relaxed">${escapeHtml(_t("No conversations match"))}<br>` +
             `<span class="text-zinc-400 font-medium">"${q}"</span></p>`;
     } else {
         noResults?.remove();
@@ -79,7 +79,7 @@ document.getElementById("new-chat-btn")?.addEventListener("click", () => {
 // aren't loaded yet still turn up (under "More results").
 window.SidebarChats = (function () {
     const historyEl = document.getElementById("sidebar-history");
-    const LABELS = { today: "Today", yesterday: "Yesterday", week: "Last 7 days", older: "Older", search: "More results" };
+    const LABELS = { today: _t("Today"), yesterday: _t("Yesterday"), week: _t("Last 7 days"), older: _t("Older"), search: _t("More results") };
     let loading = null;
     let searchTimer = null;
     let searchSeq = 0;
@@ -118,7 +118,7 @@ window.SidebarChats = (function () {
         const more = document.getElementById("sidebar-more");
         if (loading || !more) return loading || Promise.resolve();
         const btn = document.getElementById("sidebar-more-btn");
-        if (btn) btn.textContent = "Loading…";
+        if (btn) btn.textContent = _t("Loading…");
         loading = fetch(`/chat/api/sidebar-chats/?before=${encodeURIComponent(more.dataset.before)}`)
             .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
             .then((data) => {
@@ -128,11 +128,11 @@ window.SidebarChats = (function () {
                 if (data.has_more && data.before) more.dataset.before = data.before;
                 else { observer?.disconnect(); more.remove(); }
                 if (currentQuery()) filterSidebarChats(currentQuery());
-                if (btn) btn.textContent = "Show more chats";
+                if (btn) btn.textContent = _t("Show more chats");
             })
             .catch((err) => {
                 console.error("sidebar chats", err);
-                if (btn) btn.textContent = "Couldn't load more. Try again";
+                if (btn) btn.textContent = _t("Couldn't load more. Try again");
             })
             .finally(() => { loading = null; });
         return loading;
@@ -201,7 +201,7 @@ function setSidebarCollapsed(collapsed) {
             : '<path d="m15 18-6-6 6-6"/>';
     }
     if (sidebarCollapseBtn) {
-        const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+        const label = collapsed ? _t("Expand sidebar") : _t("Collapse sidebar");
         sidebarCollapseBtn.setAttribute("aria-label", label);
         if (sidebarCollapseBtn.hasAttribute("data-tip")) sidebarCollapseBtn.dataset.tip = label;
         else sidebarCollapseBtn.title = label;
@@ -310,14 +310,27 @@ languageToggleBtn?.addEventListener("click", () => {
 async function saveLanguage(lang) {
     try {
         const csrf = document.querySelector("[name=csrfmiddlewaretoken]")?.value;
-        await fetch("/auth/api/set-language/", {
+        const res = await fetch("/auth/api/set-language/", {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
             body: JSON.stringify({ language: lang }),
         });
+        return res.ok;
     } catch (e) {
         console.error("Failed to save language:", e);
+        return false;
     }
+}
+
+// The whole page is drawn in the chosen language, so switching reloads it. A message being typed is kept
+// (chat.js puts it back), and a reply still being written finishes first.
+function reloadInNewLanguage() {
+    const input = document.getElementById("message-input");
+    try { if (input?.value.trim()) sessionStorage.setItem("chatDraftBeforeSignin", input.value); } catch { /* storage off */ }
+    const busy = () => document.querySelector("#send-btn.is-stop, .is-stop");
+    if (!busy()) { location.reload(); return; }
+    showSidebarToast(_t("The language changes when this reply finishes"));
+    const wait = setInterval(() => { if (!busy()) { clearInterval(wait); location.reload(); } }, 500);
 }
 
 fontToggleBtn?.addEventListener("click", () => {
@@ -410,9 +423,9 @@ document.addEventListener("click", (e) => {
         // Update pin label based on current pinned state
         const isPinned = btn.dataset.pinned === "true";
         const pinLabel = document.getElementById("chat-menu-pin-label");
-        if (pinLabel) pinLabel.textContent = isPinned ? "Unpin" : "Pin";
+        if (pinLabel) pinLabel.textContent = isPinned ? _t("Unpin") : _t("Pin");
         const lockLabel = document.getElementById("chat-menu-lock-label");
-        if (lockLabel) lockLabel.textContent = btn.dataset.locked === "true" ? "Remove lock" : "Lock";
+        if (lockLabel) lockLabel.textContent = btn.dataset.locked === "true" ? _t("Remove lock") : _t("Lock");
         const rect  = btn.getBoundingClientRect();
         chatMenuDropdown.classList.remove("hidden");   // measure the real height before placing it
         const dropW = chatMenuDropdown.offsetWidth || 176;
@@ -462,7 +475,7 @@ document.getElementById("chat-menu-pin")?.addEventListener("click", async () => 
 
     if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        showSidebarToast(data.message || "Could not pin chat");
+        showSidebarToast(data.message || _t("Could not pin chat"));
         return;
     }
 
@@ -480,7 +493,7 @@ document.getElementById("chat-menu-pin")?.addEventListener("click", async () => 
             pinnedSection.id = "sidebar-section-pinned";
             pinnedSection.innerHTML =
                 `<button type="button" class="pinned-toggle" aria-expanded="true" aria-controls="sidebar-list-pinned">` +
-                `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>Pinned` +
+                `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>${_t("Pinned")}` +
                 `<svg class="pinned-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>` +
                 `<div id="sidebar-list-pinned" class="space-y-0.5"></div>`;
             const history = document.getElementById("sidebar-history");
@@ -552,11 +565,11 @@ document.getElementById("chat-menu-archive")?.addEventListener("click", async ()
         headers: { "Content-Type": "application/json", "X-CSRFToken": getCSRF() },
         body: JSON.stringify({ chat_id: chatId, archived: true }),
     }).catch(console.error);
-    if (!res?.ok) { showSidebarToast("Could not archive the chat"); return; }
+    if (!res?.ok) { showSidebarToast(_t("Could not archive the chat")); return; }
     if (viewingChat(chatId)) { window.location.href = "/chat/"; return; }
     const item = menuBtn?.closest(".chat-item");
     if (item) removeSidebarItem(item);
-    showSidebarToast("Chat archived. Find it in Settings → Privacy.");
+    showSidebarToast(_t("Chat archived. Find it in Settings → Privacy."));
 });
 
 document.getElementById("chat-menu-lock")?.addEventListener("click", async () => {
@@ -580,7 +593,7 @@ document.getElementById("chat-menu-lock")?.addEventListener("click", async () =>
         body: JSON.stringify(body),
     }).catch(console.error);
     const data = res ? await res.json().catch(() => ({})) : {};
-    if (!res?.ok) { showSidebarToast(data.error || "Could not change the lock"); return; }
+    if (!res?.ok) { showSidebarToast(data.error || _t("Could not change the lock")); return; }
 
     document.querySelectorAll(`.chat-menu-btn[data-chat-id="${chatId}"]`).forEach((btn) => {
         btn.dataset.locked = locking ? "true" : "false";
@@ -593,9 +606,9 @@ document.getElementById("chat-menu-lock")?.addEventListener("click", async () =>
         window.ChatLock.setHasPasscode(true);
         window.ChatLock.closeSession();
         if (viewingChat(chatId)) { window.location.reload(); return; }
-        showSidebarToast("Chat locked. You'll need your passcode to open it.");
+        showSidebarToast(_t("Chat locked. You'll need your passcode to open it."));
     } else {
-        showSidebarToast("Lock removed");
+        showSidebarToast(_t("Lock removed"));
     }
 });
 
@@ -606,9 +619,9 @@ document.getElementById("chat-menu-copy")?.addEventListener("click", async () =>
     const url = `${window.location.origin}/chat/${isPublic ? "public/" : ""}${menuChatId}/`;
     try {
         await navigator.clipboard.writeText(url);
-        showSidebarToast(isPublic ? "Link copied" : "Private link copied. Only you can open it.");
+        showSidebarToast(isPublic ? _t("Link copied") : _t("Private link copied. Only you can open it."));
     } catch {
-        showSidebarToast("Could not copy the link");
+        showSidebarToast(_t("Could not copy the link"));
     }
 });
 
@@ -616,7 +629,7 @@ document.getElementById("chat-menu-share")?.addEventListener("click", () => {
     closeChatMenu();
     const menuBtn = menuButtonFor(menuChatId);
     if (menuBtn?.dataset.locked === "true") {
-        showSidebarToast("Locked chats can't be shared. Remove the lock first.");
+        showSidebarToast(_t("Locked chats can't be shared. Remove the lock first."));
         return;
     }
     if (typeof window.openShareFor === "function") {
@@ -685,9 +698,9 @@ document.getElementById("chat-menu-delete")?.addEventListener("click", async () 
     // Replace item content with a mini confirm row
     const savedHTML = item.innerHTML;
     item.innerHTML =
-        `<span class="flex-1 px-3 py-2 text-xs text-zinc-400 truncate">Delete this chat?</span>` +
-        `<button id="confirm-delete-yes" class="shrink-0 px-2 py-1 mr-0.5 text-[11px] font-medium bg-red-600 hover:bg-red-500 text-white rounded-md transition-colors">Delete</button>` +
-        `<button id="confirm-delete-no"  class="shrink-0 px-2 py-1 mr-1   text-[11px] text-zinc-400 hover:text-zinc-200 transition-colors">Cancel</button>`;
+        `<span class="flex-1 px-3 py-2 text-xs text-zinc-400 truncate">${_t("Delete this chat?")}</span>` +
+        `<button id="confirm-delete-yes" class="shrink-0 px-2 py-1 mr-0.5 text-[11px] font-medium bg-red-600 hover:bg-red-500 text-white rounded-md transition-colors">${_t("Delete")}</button>` +
+        `<button id="confirm-delete-no"  class="shrink-0 px-2 py-1 mr-1   text-[11px] text-zinc-400 hover:text-zinc-200 transition-colors">${_t("Cancel")}</button>`;
 
     const idToDelete = menuChatId;
 
@@ -717,8 +730,13 @@ document.querySelectorAll(".language-option").forEach((btn) => {
         btn.querySelector(".lang-check")?.classList.remove("hidden");
         const label = document.getElementById("active-language-label");
         if (label) label.textContent = lang;
-        saveLanguage(lang);
         closeProfileDropdown();
+        const current = document.documentElement.dataset.language;
+        if (current === lang) return;
+        saveLanguage(lang).then((ok) => {
+            if (ok) reloadInNewLanguage();
+            else showSidebarToast(_t("Couldn't change the language. Try again."));
+        });
     });
 });
 
@@ -825,7 +843,7 @@ emailForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = emailInput.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        if (emailError) emailError.textContent = "Please enter a valid email address.";
+        if (emailError) emailError.textContent = _t("Please enter a valid email address.");
         emailError?.classList.remove("hidden");
         emailInput?.classList.add("border-red-400");
         return;
@@ -834,7 +852,7 @@ emailForm?.addEventListener("submit", async (e) => {
     emailInput?.classList.remove("border-red-400");
 
     const submitBtn = document.getElementById("email-submit-btn");
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Sending…"; }
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = _t("Sending…"); }
 
     try {
         const res = await fetch("/auth/request-otp/", {
@@ -846,17 +864,17 @@ emailForm?.addEventListener("submit", async (e) => {
         // A code already went to this address a moment ago: let them type it
         if (res.status === 429 && data.code_sent) { showOtpStep(email, data.retry_after); return; }
         if (!res.ok) {
-            if (emailError) emailError.textContent = data.error || "Failed to send code.";
+            if (emailError) emailError.textContent = data.error || _t("Failed to send code.");
             emailError?.classList.remove("hidden");
             emailInput?.classList.add("border-red-400");
             return;
         }
         showOtpStep(email);
     } catch {
-        if (emailError) emailError.textContent = "Network error. Please try again.";
+        if (emailError) emailError.textContent = _t("Network error. Please try again.");
         emailError?.classList.remove("hidden");
     } finally {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Continue with Email"; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = _t("Continue with Email"); }
     }
 });
 
@@ -883,10 +901,10 @@ resendBtn?.addEventListener("click", async () => {
         if (res.ok) return;
         const data = await res.json().catch(() => ({}));
         if (data.retry_after) startResendTimer(data.retry_after);
-        if (otpError) otpError.textContent = data.error || "Couldn't send a new code.";
+        if (otpError) otpError.textContent = data.error || _t("Couldn't send a new code.");
         otpError?.classList.remove("hidden");
     } catch {
-        if (otpError) otpError.textContent = "Network error. Please try again.";
+        if (otpError) otpError.textContent = _t("Network error. Please try again.");
         otpError?.classList.remove("hidden");
     }
 });
@@ -902,7 +920,7 @@ verifyBtn?.addEventListener("click", async () => {
     otpError?.classList.add("hidden");
     const email = otpEmailLabel?.textContent;
 
-    if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = "Verifying…"; }
+    if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = _t("Verifying…"); }
 
     try {
         const res = await fetch("/auth/verify-otp/", {
@@ -912,7 +930,7 @@ verifyBtn?.addEventListener("click", async () => {
         });
         const data = await res.json();
         if (!res.ok) {
-            if (otpError) otpError.textContent = data.error || "Invalid code.";
+            if (otpError) otpError.textContent = data.error || _t("Invalid code.");
             otpError?.classList.remove("hidden");
             otpInputs.forEach((i) => i.classList.add("border-red-400"));
             return;
@@ -923,10 +941,10 @@ verifyBtn?.addEventListener("click", async () => {
         if (stepSuccess) { stepSuccess.classList.remove("hidden"); stepSuccess.style.display = "flex"; }
         setTimeout(() => window.location.reload(), 2000);
     } catch {
-        if (otpError) otpError.textContent = "Network error. Please try again.";
+        if (otpError) otpError.textContent = _t("Network error. Please try again.");
         otpError?.classList.remove("hidden");
     } finally {
-        if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = "Verify Code"; }
+        if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = _t("Verify Code"); }
     }
 });
 
@@ -973,10 +991,12 @@ const NOTIF_ICONS = {
 
 function timeAgo(isoString) {
     const diff = Math.floor((Date.now() - new Date(isoString)) / 1000);
-    if (diff < 60)   return "just now";
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-    return `${Math.floor(diff / 86400)}d ago`;
+    // In the interface language ("5 min ago", "il y a 5 min", "5 分前"…)
+    const rtf = new Intl.RelativeTimeFormat(window._lang || "en", { numeric: "auto", style: "short" });
+    if (diff < 60)   return rtf.format(0, "second");
+    if (diff < 3600) return rtf.format(-Math.floor(diff / 60), "minute");
+    if (diff < 86400) return rtf.format(-Math.floor(diff / 3600), "hour");
+    return rtf.format(-Math.floor(diff / 86400), "day");
 }
 
 // Placeholder rows the first time the dropdown opens, until the list arrives

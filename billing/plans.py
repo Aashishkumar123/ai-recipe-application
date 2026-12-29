@@ -69,8 +69,9 @@ def can(user, feature: str) -> bool:
 
 def upgrade_message(feature: str) -> dict:
     required = FEATURES[feature]
+    from ui.i18n import gettext as _t
     return {
-        "error": f"{FEATURE_NAMES[feature]} are part of {PLANS[required]['name']}.",
+        "error": _t("{feature} are part of {plan}.", feature=_t(FEATURE_NAMES[feature]), plan=_t(PLANS[required]["name"])),
         "upgrade_url": "/billing/",
         "required_plan": required,
     }
@@ -159,10 +160,11 @@ def limit_reached(request) -> dict | None:
     """Error payload when today's recipe allowance is used up, else None."""
     if not billing_enabled() or is_admin(request.user):
         return None
+    from ui.i18n import gettext as _t
     if trial_ended(request.user):
         return {
-            "error": (f"Your {settings.FREE_TRIAL_DAYS}-day free trial has ended. Choose Plus or Pro to keep making "
-                      "new recipes — your saved recipes, lists and pantry are all still here."),
+            "error": _t("Your {n}-day free trial has ended. Choose Plus or Pro to keep making new recipes — your saved "
+                        "recipes, lists and pantry are all still here.", n=settings.FREE_TRIAL_DAYS),
             "upgrade_url": "/billing/",
             "trial_ended": True,
         }
@@ -171,10 +173,13 @@ def limit_reached(request) -> dict | None:
     if recipes_used_today(request) < limit:
         return None
     if plan == "pro":
-        message = f"You've reached today's fair-use limit of {limit} recipes. It resets tomorrow."
+        message = _t("You've reached today's fair-use limit of {n} recipes. It resets tomorrow.", n=limit)
     else:
         nxt = "plus" if plan == "free" else "pro"
-        where = "your free trial" if plan == "free" else f"the {PLANS[plan]['name']} plan"
-        message = (f"You've used all {limit} recipes for today on {where}. "
-                   f"Upgrade to {PLANS[nxt]['name']} for more, or come back tomorrow.")
+        if plan == "free":
+            message = _t("You've used all {n} recipes for today on your free trial. Upgrade to {next} for more, "
+                         "or come back tomorrow.", n=limit, next=_t(PLANS[nxt]["name"]))
+        else:
+            message = _t("You've used all {n} recipes for today on the {plan} plan. Upgrade to {next} for more, "
+                         "or come back tomorrow.", n=limit, plan=_t(PLANS[plan]["name"]), next=_t(PLANS[nxt]["name"]))
     return {"error": message, "upgrade_url": "/billing/" if plan != "pro" else ""}

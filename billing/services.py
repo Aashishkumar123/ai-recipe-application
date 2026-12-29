@@ -49,21 +49,23 @@ def price_display(plan: str, interval: str) -> str:
         if pid:
             logger.warning("{} should be a Stripe Price ID (price_…), got {!r}", price_setting(plan, interval), pid[:12])
         return ""
-    key = f"stripe-price:{pid}"
+    from ui.i18n import gettext as _t
+    per = _t("/ month") if interval == "monthly" else _t("/ year")   # in the viewer's language; the amount is cached
+    key = f"stripe-price-amount:{pid}"
     cached = cache.get(key)
     if cached is not None:
-        return cached
+        return f"{cached} {per}" if cached else ""
     try:
         price = client().v1.prices.retrieve(pid)
         amount = (price.unit_amount or 0) / 100
         symbol = {"usd": "$", "eur": "€", "gbp": "£", "inr": "₹"}.get(price.currency, price.currency.upper() + " ")
-        text = f"{symbol}{amount:,.2f}".replace(".00", "") + f" / {INTERVALS[interval]}"
+        text = f"{symbol}{amount:,.2f}".replace(".00", "")
     except stripe.StripeError:
         logger.exception("stripe price lookup failed | price={}", pid)
         cache.set(key, "", 60)   # retry soon rather than hiding the price for an hour
         return ""
     cache.set(key, text, 3600)
-    return text
+    return f"{text} {per}"
 
 
 def _subscription_for(user) -> Subscription:
@@ -153,11 +155,15 @@ def handle_event(event) -> None:
     elif kind == "invoice.payment_failed":
         sub = Subscription.objects.filter(stripe_customer_id=obj.customer).select_related("user").first()
         if sub:
+            from django.utils import translation
+
             from authentication.models import Notification
-            Notification.objects.create(
-                user=sub.user, type="system", title="Your payment didn't go through",
-                body="Update your card to keep your plan — Stripe will retry automatically.", link="/billing/",
-            )
+            from ui.i18n import gettext as _t, user_code
+            with translation.override(user_code(sub.user)):
+                Notification.objects.create(
+                    user=sub.user, type="system", title=_t("Your payment didn't go through"),
+                    body=_t("Update your card to keep your plan — Stripe will retry automatically."), link="/billing/",
+                )
 
 
 def credit_plus_month(user, description: str) -> int:

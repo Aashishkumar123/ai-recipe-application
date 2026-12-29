@@ -24,6 +24,7 @@ from .prompt import INSTRUCTION_STEPS_PROMPT
 from integrations.models import UserIntegrations
 from integrations.tasks import deliver_recipe_webhook
 from authentication.throttle import ip_count, ip_count_add
+from ui.i18n import gettext as _t
 
 # Longest chat message accepted (the box stops at this too). Long enough for a pasted recipe
 # link or a big pantry, short enough that one request can't cost much.
@@ -147,13 +148,17 @@ def public_chat(request, chat_id):
             user=chat_obj.user, type="shared_chat_viewed", link=f"/chat/{chat_id}/"
         ).exists()
         if not already_notified:
-            Notification.objects.create(
-                user=chat_obj.user,
-                type="shared_chat_viewed",
-                title="Someone viewed your shared recipe",
-                body=f'Your chat "{chat_obj.title}" was viewed by another user.',
-                link=f"/chat/{chat_id}/",
-            )
+            from django.utils import translation
+
+            from ui.i18n import user_code
+            with translation.override(user_code(chat_obj.user)):   # the owner's language, not the viewer's
+                Notification.objects.create(
+                    user=chat_obj.user,
+                    type="shared_chat_viewed",
+                    title=_t("Someone viewed your shared recipe"),
+                    body=_t("Your chat “{title}” was viewed by another user.", title=chat_obj.title),
+                    link=f"/chat/{chat_id}/",
+                )
 
     chat_history = ChatMessage.objects.filter(chat=chat_obj).order_by("timestamp")
     return render(request, "shared_chat.html", {"chat_obj": chat_obj, "chat_history": chat_history})
@@ -173,7 +178,7 @@ def anon_messages_left(request) -> int | None:
 def anon_signin_required(request) -> JsonResponse | None:
     if anon_messages_left(request) == 0:
         return JsonResponse({
-            "error": "Sign in to keep chatting — it's free, and your recipes, lists and pantry are saved.",
+            "error": _t("Sign in to keep chatting — it's free, and your recipes, lists and pantry are saved."),
             "signin": True,
         }, status=401)
     return None
@@ -220,13 +225,13 @@ def chat_message(request):
             chat_id = None
     except (json.JSONDecodeError, AttributeError):
         logger.warning("chat_message | invalid JSON from user={}", request.user)
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not dish_name:
         logger.warning("chat_message | empty message from user={}", request.user)
-        return JsonResponse({"error": "Message cannot be empty"}, status=400)
+        return JsonResponse({"error": _t("Message cannot be empty")}, status=400)
     if len(dish_name) > MAX_MESSAGE_CHARS:
-        return JsonResponse({"error": f"Messages can be up to {MAX_MESSAGE_CHARS:,} characters."}, status=400)
+        return JsonResponse({"error": _t("Messages can be up to {n} characters.", n=f"{MAX_MESSAGE_CHARS:,}")}, status=400)
 
     signin = anon_signin_required(request)
     if signin:
@@ -247,7 +252,7 @@ def chat_message(request):
             source = extract_recipe(link[0])
         except RecipeImportError as exc:
             logger.info("recipe import failed | url={} reason={}", link[0], exc)
-            return JsonResponse({"error": str(exc)}, status=422)
+            return JsonResponse({"error": _t(str(exc))}, status=422)
         prompt_text = build_import_prompt(source, link[1])
         chat_title = f"🔗 {source['title'] or source['site']}"
     record_recipe(request)
@@ -334,10 +339,10 @@ def chat_message(request):
 def image_recipe(request):
     """Two-step flow: identify dish from uploaded image, then stream the recipe."""
     if not settings.IMAGE_TO_RECIPE_ENABLED:
-        return JsonResponse({"error": "Image to Recipe is coming soon.", "coming_soon": True}, status=403)
+        return JsonResponse({"error": _t("Image to Recipe is coming soon."), "coming_soon": True}, status=403)
     image_file = request.FILES.get("image")
     if not image_file:
-        return JsonResponse({"error": "No image uploaded"}, status=400)
+        return JsonResponse({"error": _t("No image uploaded")}, status=400)
     signin = anon_signin_required(request)
     if signin:
         return signin
@@ -411,18 +416,18 @@ def todays_meals(request):
     from . import daily_meals
 
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Sign in to see today's menu."}, status=401)
+        return JsonResponse({"error": _t("Sign in to see today's menu.")}, status=401)
     day = daily_meals.today_for(request.GET.get("day"))
     language = request.session.get("language", "English")
     try:
         if request.method == "POST":
             row = daily_meals.shuffle(request.user, day, language)
             if row is None:
-                return JsonResponse({"error": "That's all the new ideas for today. Come back tomorrow."}, status=429)
+                return JsonResponse({"error": _t("That's all the new ideas for today. Come back tomorrow.")}, status=429)
         else:
             row = daily_meals.todays_menu(request.user, day, language)
     except daily_meals.MealsUnavailable:
-        return JsonResponse({"error": "Couldn't make today's menu. Try again in a moment."}, status=503)
+        return JsonResponse({"error": _t("Couldn't make today's menu. Try again in a moment.")}, status=503)
     return JsonResponse({"day": row.day.isoformat(), "meals": row.meals,
                          "shuffles_left": max(0, daily_meals.MAX_SHUFFLES - row.shuffles)})
 
@@ -431,16 +436,16 @@ def todays_meals(request):
 def older_messages(request):
     """The CHAT_PAGE_SIZE messages before message `before` in a chat, as rendered HTML for the chat page."""
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
     chat_obj = Chat.objects.filter(id=_uuid_or_none(request.GET.get("chat_id")), user=request.user).first()
     if not chat_obj:
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat_lock.blocked(chat_obj, request):
         return chat_lock.locked_response()
     try:
         cursor = ChatMessage.objects.get(chat=chat_obj, id=int(request.GET.get("before", "")))
     except (ValueError, ChatMessage.DoesNotExist):
-        return JsonResponse({"error": "Unknown message"}, status=400)
+        return JsonResponse({"error": _t("Unknown message")}, status=400)
     older = ChatMessage.objects.filter(chat=chat_obj).filter(
         Q(timestamp__lt=cursor.timestamp) | Q(timestamp=cursor.timestamp, id__lt=cursor.id))
     page = list(older.order_by("-timestamp", "-id")[:CHAT_PAGE_SIZE + 1])
@@ -456,7 +461,7 @@ def sidebar_chats(request):
     Pinned chats are always on the page already, so they're left out."""
     from context_processors import SIDEBAR_PAGE_SIZE, bucket_starts, chat_bucket
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
     chats = Chat.objects.filter(user=request.user, is_archived=False, is_pinned=False)
     q = request.GET.get("q", "").strip()[:100]
     if q:
@@ -464,7 +469,7 @@ def sidebar_chats(request):
     elif request.GET.get("before"):
         cursor = chats.filter(id=_uuid_or_none(request.GET["before"])).first()
         if not cursor:
-            return JsonResponse({"error": "Unknown chat"}, status=400)
+            return JsonResponse({"error": _t("Unknown chat")}, status=400)
         chats = chats.filter(Q(created_at__lt=cursor.created_at) | Q(created_at=cursor.created_at, id__lt=cursor.id))
     page = list(chats.order_by("-created_at", "-id")[:SIDEBAR_PAGE_SIZE + 1])
     has_more = len(page) > SIDEBAR_PAGE_SIZE
@@ -493,16 +498,16 @@ def rename_chat(request):
         chat_id = data.get("chat_id", "").strip()
         title   = data.get("title", "").strip()
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
     if not chat_id or not title:
-        return JsonResponse({"error": "chat_id and title are required"}, status=400)
+        return JsonResponse({"error": _t("chat_id and title are required")}, status=400)
 
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat_lock.blocked(chat_obj, request):
         return chat_lock.locked_response()
 
@@ -519,16 +524,16 @@ def delete_chat(request):
         data    = json.loads(request.body)
         chat_id = data.get("chat_id", "").strip()
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
     if not chat_id:
-        return JsonResponse({"error": "chat_id is required"}, status=400)
+        return JsonResponse({"error": _t("chat_id is required")}, status=400)
 
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat_lock.blocked(chat_obj, request):
         return chat_lock.locked_response()
 
@@ -544,21 +549,21 @@ def pin_chat(request):
         data    = json.loads(request.body)
         chat_id = data.get("chat_id", "").strip()
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
     if not chat_id:
-        return JsonResponse({"error": "chat_id is required"}, status=400)
+        return JsonResponse({"error": _t("chat_id is required")}, status=400)
 
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
 
     if not chat_obj.is_pinned:
         pinned_count = Chat.objects.filter(user=request.user, is_pinned=True).count()
         if pinned_count >= 5:
-            return JsonResponse({"error": "limit", "message": "You can only pin up to 5 chats"}, status=400)
+            return JsonResponse({"error": _t("limit"), "message": _t("You can only pin up to 5 chats")}, status=400)
 
     chat_obj.is_pinned = not chat_obj.is_pinned
     chat_obj.save(update_fields=["is_pinned"])
@@ -577,23 +582,23 @@ def save_bot_message(request):
         markdown = data.get("markdown", "").strip()
     except json.JSONDecodeError:
         logger.warning("save_bot_message | invalid JSON from user={}", request.user)
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not chat_id or not html:
         logger.warning("save_bot_message | missing fields user={}", request.user)
-        return JsonResponse({"error": "chat_id and content are required"}, status=400)
+        return JsonResponse({"error": _t("chat_id and content are required")}, status=400)
     if len(html) > MAX_SAVED_REPLY_CHARS or len(markdown) > MAX_SAVED_REPLY_CHARS:
         logger.warning("save_bot_message | reply too large ({} chars) user={}", len(html), request.user)
-        return JsonResponse({"error": "Reply too large to save"}, status=413)
+        return JsonResponse({"error": _t("Reply too large to save")}, status=413)
 
     if not request.user.is_authenticated:
         logger.warning("save_bot_message | unauthenticated request for chat_id={}", chat_id)
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
 
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
         logger.warning("save_bot_message | chat not found chat_id={} user={}", chat_id, request.user)
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat_lock.blocked(chat_obj, request):
         return chat_lock.locked_response()
 
@@ -616,29 +621,29 @@ def download_pdf(request):
     from .recipe_pdf import build_pdf, clean, parse_recipe_html
 
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
 
     try:
         data         = json.loads(request.body)
         html_content = str(data.get("html", "")).strip()
         title        = str(data.get("title", "Recipe")).strip()[:200]
     except (json.JSONDecodeError, AttributeError):
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not html_content:
-        return JsonResponse({"error": "No content"}, status=400)
+        return JsonResponse({"error": _t("No content")}, status=400)
     if len(html_content) > 2_000_000:
-        return JsonResponse({"error": "Recipe too long"}, status=413)
+        return JsonResponse({"error": _t("Recipe too long")}, status=413)
 
     recipes = parse_recipe_html(html_content, fallback_title=title)
     if not recipes:
-        return JsonResponse({"error": "Nothing to print in this message"}, status=400)
+        return JsonResponse({"error": _t("Nothing to print in this message")}, status=400)
     title = clean(title) or recipes[0]["title"]
     try:
         pdf_bytes = build_pdf(recipes, title, site_url=settings.SITE_URL)
     except Exception:
         logger.exception("download_pdf | fpdf2 error user={}", request.user)
-        return JsonResponse({"error": "PDF generation failed"}, status=500)
+        return JsonResponse({"error": _t("PDF generation failed")}, status=500)
 
     # Keep letters from any script in the file name ("パニール-ラップ.pdf"), with an ASCII fallback
     name = re.sub(r"[^\w]+", "-", title.lower()).strip("-")[:80] or "recipe"
@@ -654,23 +659,23 @@ def download_pdf(request):
 def share_chat(request):
     """Set a chat public or private and return its public URL."""
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Authentication required"}, status=401)
+        return JsonResponse({"error": _t("Authentication required")}, status=401)
 
     try:
         data = json.loads(request.body)
         chat_id   = data.get("chat_id", "").strip()
         make_public = data.get("public")
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     if not chat_id or make_public is None:
-        return JsonResponse({"error": "chat_id and public are required"}, status=400)
+        return JsonResponse({"error": _t("chat_id and public are required")}, status=400)
 
     chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
     if not chat_obj:
-        return JsonResponse({"error": "Chat not found"}, status=404)
+        return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat_obj.is_locked and make_public:
-        return JsonResponse({"error": "Locked chats can't be shared. Remove the lock first.", "locked": True},
+        return JsonResponse({"error": _t("Locked chats can't be shared. Remove the lock first."), "locked": True},
                             status=423)
 
     chat_obj.is_public = bool(make_public)
@@ -689,14 +694,14 @@ def step_detail(request):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     recipe = data.get("recipe", "").strip()
     step   = data.get("step", "").strip()
     if not step:
-        return JsonResponse({"error": "Missing step"}, status=400)
+        return JsonResponse({"error": _t("Missing step")}, status=400)
     if len(step) > MAX_STEP_CHARS or len(recipe) > MAX_RECIPE_TITLE_CHARS:
-        return JsonResponse({"error": "Step too long"}, status=400)
+        return JsonResponse({"error": _t("Step too long")}, status=400)
 
     from .models import StepDetail
 
@@ -711,7 +716,7 @@ def step_detail(request):
     # ANON_STEP_TIPS_PER_IP a day
     if not request.user.is_authenticated:
         if ip_count(request, "anon-step-tips") >= settings.ANON_STEP_TIPS_PER_IP:
-            return JsonResponse({"error": "Sign in to see more step tips — it's free.", "signin": True}, status=401)
+            return JsonResponse({"error": _t("Sign in to see more step tips — it's free."), "signin": True}, status=401)
         ip_count_add(request, "anon-step-tips")
 
     from langchain_core.messages import HumanMessage
@@ -728,7 +733,7 @@ def step_detail(request):
         return JsonResponse({"detail": result, "cached": False})
     except Exception:
         logger.exception("step_detail failed | recipe={!r} step={!r}", recipe, step)
-        return JsonResponse({"error": "Failed to get step detail"}, status=500)
+        return JsonResponse({"error": _t("Failed to get step detail")}, status=500)
 
 
 @require_http_methods(["GET"])
@@ -824,13 +829,13 @@ def set_model(request):
     try:
         key = json.loads(request.body).get("model", "")
     except json.JSONDecodeError:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     option = resolve(key)
     if option.key != key:
-        return JsonResponse({"error": "That model isn't available."}, status=400)
+        return JsonResponse({"error": _t("That model isn't available.")}, status=400)
     if resolve(key, effective_plan(request.user)).key != key:
         from billing.plans import PLANS
-        return JsonResponse({"error": f"{option.label} is part of {PLANS[option.tier]['name']}.",
+        return JsonResponse({"error": _t("{model} is part of {plan}.", model=option.label, plan=_t(PLANS[option.tier]["name"])),
                              "upgrade_url": "/billing/"}, status=402)
     request.session["llm_model"] = option.key
     return JsonResponse({"ok": True, "model": option.to_dict()})

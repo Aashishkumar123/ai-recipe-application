@@ -12,6 +12,7 @@ from loguru import logger
 
 from . import services
 from .plans import PLANS, billing_enabled, daily_limit, effective_plan, recipes_used_today
+from ui.i18n import gettext as _t
 
 
 def plan_cards() -> list[dict]:
@@ -71,12 +72,12 @@ def _json(request):
 def checkout(request):
     data = _json(request)
     if data is None:
-        return JsonResponse({"error": "Invalid JSON"}, status=400)
+        return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     if not billing_enabled():
-        return JsonResponse({"error": "Billing isn't set up yet."}, status=400)
+        return JsonResponse({"error": _t("Billing isn't set up yet.")}, status=400)
     plan, interval = data.get("plan"), data.get("interval")
     if plan not in ("plus", "pro") or not services.price_id(plan, interval or ""):
-        return JsonResponse({"error": "That plan isn't available."}, status=400)
+        return JsonResponse({"error": _t("That plan isn't available.")}, status=400)
     base = request.build_absolute_uri("/billing/")
     try:
         url = services.checkout_url(
@@ -86,7 +87,7 @@ def checkout(request):
         )
     except stripe.StripeError as exc:
         logger.exception("stripe checkout failed | user={}", request.user.pk)
-        return JsonResponse({"error": f"Couldn't start checkout: {exc.user_message or 'please try again.'}"}, status=502)
+        return JsonResponse({"error": _t("Couldn't start checkout: {reason}", reason=exc.user_message or _t("please try again."))}, status=502)
     return JsonResponse({"url": url})
 
 
@@ -95,12 +96,12 @@ def checkout(request):
 @require_http_methods(["POST"])
 def portal(request):
     if not billing_enabled():
-        return JsonResponse({"error": "Billing isn't set up yet."}, status=400)
+        return JsonResponse({"error": _t("Billing isn't set up yet.")}, status=400)
     try:
         url = services.portal_url(request.user, request.build_absolute_uri("/billing/"))
     except stripe.StripeError as exc:
         logger.exception("stripe portal failed | user={}", request.user.pk)
-        return JsonResponse({"error": f"Couldn't open billing: {exc.user_message or 'please try again.'}"}, status=502)
+        return JsonResponse({"error": _t("Couldn't open billing: {reason}", reason=exc.user_message or _t("please try again."))}, status=502)
     return JsonResponse({"url": url})
 
 

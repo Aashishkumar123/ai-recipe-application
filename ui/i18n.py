@@ -10,7 +10,6 @@ Python:    from ui.i18n import gettext as _t  →  _t("Saved")  (uses the reques
 JS:        _t("Save") · _t("{n} items", {n: 3})   (static/i18n.js + the catalog at /i18n/<code>.js)
 """
 import json
-from functools import lru_cache
 from hashlib import sha1
 from pathlib import Path
 
@@ -28,24 +27,34 @@ def code_for(language: str | None) -> str:
     return LANGUAGES.get(language or "", "en")
 
 
-@lru_cache(maxsize=None)
-def catalog(code: str) -> dict[str, str]:
-    if code == "en":
-        return {}
+_loaded: dict[str, tuple[float, dict, str]] = {}   # code → (file mtime, catalog, version hash)
+
+
+def _load(code: str) -> tuple[dict, str]:
+    """The catalog and its version, re-read when the JSON file changes (no restart needed after an edit)."""
     path = LOCALE_DIR / f"{code}.json"
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        mtime = path.stat().st_mtime
     except FileNotFoundError:
-        return {}
+        return {}, "0"
+    cached = _loaded.get(code)
+    if cached and cached[0] == mtime:
+        return cached[1], cached[2]
+    raw = path.read_bytes()
+    data = json.loads(raw.decode("utf-8"))
+    _loaded[code] = (mtime, data, sha1(raw).hexdigest()[:10])
+    return data, _loaded[code][2]
 
 
-@lru_cache(maxsize=None)
+def catalog(code: str) -> dict[str, str]:
+    return {} if code == "en" else _load(code)[0]
+
+
 def catalog_version(code: str) -> str:
-    path = LOCALE_DIR / f"{code}.json"
-    return sha1(path.read_bytes()).hexdigest()[:10] if path.exists() else "0"
+    return "0" if code == "en" else _load(code)[1]
 
 
-def translate(text: str, code: str | None = None, **values) -> str:
+def translate(text: str, code: str | None = None, /, **values) -> str:
     code = code or translation.get_language() or "en"
     out = catalog(code.split("-")[0]).get(text) or text
     if values:
@@ -56,7 +65,7 @@ def translate(text: str, code: str | None = None, **values) -> str:
     return out
 
 
-def gettext(text: str, **values) -> str:
+def gettext(text: str, /, **values) -> str:
     """Translate into the active (request's) language."""
     return translate(text, None, **values)
 

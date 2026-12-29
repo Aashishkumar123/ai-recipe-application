@@ -290,10 +290,15 @@ def _all_text(recipes) -> str:
 
 
 def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
+    from django.utils.formats import date_format
     from fpdf import FPDF
     from fpdf.fonts import FontFace
 
-    text = _all_text(recipes) + doc_title
+    from ui.i18n import gettext as _t   # the request's interface language
+    today = date_format(date.today(), "DATE_FORMAT")
+
+    # Which scripts appear (recipe + the PDF's own words in the interface language) → which fonts to load
+    text = _all_text(recipes) + doc_title + _t("Made with") + _t("Qty") + _t("Recipe by Recipe Chef") + today
     site_url = (site_url or "").rstrip("/")
     site_display = re.sub(r"^https?://", "", site_url)
 
@@ -315,7 +320,8 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
             self.set_y(-13)
             self.set_font("Noto", "", 7.5)
             self.set_text_color(*MUTED)
-            self.cell(self.get_string_width("Made with ") + 0.2, 5, "Made with ")
+            made_with = _t("Made with") + " "
+            self.cell(self.get_string_width(made_with) + 0.2, 5, made_with)
             self.set_font("Noto", "B", 7.5)
             self.set_text_color(*BRAND)
             self.cell(self.get_string_width("Recipe Chef") + 0.5, 5, "Recipe Chef", link=site_url or "")
@@ -327,7 +333,7 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
                 self.cell(self.get_string_width(site_display) + 0.5, 5, site_display, link=site_url)
             self.set_font("Noto", "", 7.5)
             self.set_text_color(*MUTED)
-            self.cell(0, 5, f"  ·  {date.today():%d %b %Y}")
+            self.cell(0, 5, f"  ·  {today}")
             self.set_x(self.l_margin)
             self.cell(0, 5, f"{self.page_no()} / {{nb}}", align="R")
 
@@ -411,7 +417,8 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
     def ingredients(block):
         pantry = block["pantry"]
         cols = (24, 46, 30) if not pantry else (14, 22, 39, 25)
-        heads = ("Qty", "Ingredient", "Prep") if not pantry else ("", "Qty", "Ingredient", "Prep")
+        heads = (_t("Qty"), _t("Ingredient"), _t("Prep"))
+        heads = heads if not pantry else ("", *heads)
         pdf.set_font("Noto", "", 9.5)
         pdf.set_draw_color(*LINE)
         pdf.set_line_width(0.25)
@@ -424,7 +431,7 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
                 fill = SOFT if n % 2 else (255, 255, 255)   # zebra rows
                 row = table.row()
                 if pantry:
-                    row.cell("Buy" if r["missing"] else "Have", style=FontFace(
+                    row.cell(_t("Buy") if r["missing"] else _t("Have"), style=FontFace(
                         emphasis="BOLD", color=BRAND if r["missing"] else (21, 128, 61), fill_color=fill))
                 row.cell(r["qty"], style=FontFace(emphasis="BOLD", color=INK, fill_color=fill))
                 row.cell(r["name"], style=FontFace(color=INK, fill_color=fill))
@@ -490,7 +497,7 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
             pdf.set_xy(pdf.l_margin, y + 15 + gap)
         pdf.set_font("Noto", "", 7.5)
         pdf.set_text_color(*MUTED)
-        pdf.multi_cell(W, 4, "Per serving. AI estimate, not medical advice.", new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(W, 4, _t("Per serving. AI estimate, not medical advice."), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(1)
 
     def generic_table(block):
@@ -512,7 +519,7 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
         pdf.ln(3)
 
     def allergen_box(names):
-        t = "Contains: " + ", ".join(names)
+        t = _t("Contains: {items}", items=", ".join(_t(n) for n in names))
         h = height(t, W - 8, 5, 9.5, "B") + 5
         room(h + 2)
         y = pdf.get_y()
@@ -537,18 +544,18 @@ def build_pdf(recipes: list[dict], doc_title: str, site_url: str = "") -> bytes:
         pdf.set_xy(pdf.l_margin + 5, y + 3)
         pdf.set_font("Noto", "B", 10.5)
         pdf.set_text_color(*BRAND)
-        pdf.cell(W - 10, 5.5, "Recipe by Recipe Chef", link=site_url or "")
+        pdf.cell(W - 10, 5.5, _t("Recipe by Recipe Chef"), link=site_url or "")
         pdf.set_xy(pdf.l_margin + 5, y + 9)
         pdf.set_font("Noto", "", 8.8)
         pdf.set_text_color(*BODY)
-        lead = "Your AI cooking assistant. Find more recipes, meal plans and shopping lists at " if site_display \
-            else "Your AI cooking assistant for recipes, meal plans and shopping lists."
+        lead = _t("Your AI cooking assistant. Find more recipes, meal plans and shopping lists at") + " " if site_display \
+            else _t("Your AI cooking assistant for recipes, meal plans and shopping lists.")
         if site_display:   # a long domain later: keep the line from running off the card
             pdf.set_font("Noto", "B", 8.8)
             url_w = pdf.get_string_width(site_display)
             pdf.set_font("Noto", "", 8.8)
             if pdf.get_string_width(lead) + url_w > W - 12:
-                lead = "Find more recipes at "
+                lead = _t("Find more recipes at") + " "
         pdf.cell(pdf.get_string_width(lead) + 0.3, 5, lead)
         if site_display:
             pdf.set_font("Noto", "B", 8.8)

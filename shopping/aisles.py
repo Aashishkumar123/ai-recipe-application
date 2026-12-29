@@ -126,4 +126,5 @@ def classify(text: str) -> str:
 
 
 def aisle_options() -> list[dict]:
-    return [{"key": k, "label": label, "emoji": emoji} for k, (label, emoji) in AISLES.items()]
+    from ui.i18n import gettext as _t
+    return [{"key": k, "label": _t(label), "emoji": emoji} for k, (label, emoji) in AISLES.items()]

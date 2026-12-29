@@ -28,9 +28,9 @@
         </td></tr>
       </table>
       <p style="max-width:520px;font-size:12px;line-height:1.5;color:#a1a1aa;margin:16px auto 0;text-align:center;">
-        You're getting this because “{{ pref_label }}” is on in your Recipe Chef settings.<br>
-        <a href="{{ unsubscribe_url }}" style="color:#71717a;">Turn off {{ pref_label|lower }}</a> ·
-        <a href="{{ settings_url }}" style="color:#71717a;">Manage notifications</a>
+        {% t "You're getting this because “{label}” is on in your Recipe Chef settings." label=pref_label %}<br>
+        <a href="{{ unsubscribe_url }}" style="color:#71717a;">{% t "Turn off {label}" label=pref_label %}</a> ·
+        <a href="{{ settings_url }}" style="color:#71717a;">{% t "Manage notifications" %}</a>
       </p>
     </td></tr>
   </table>

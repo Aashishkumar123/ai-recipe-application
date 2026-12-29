@@ -19,7 +19,7 @@
 
             <!-- Period filter -->
             <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <p class="page-text-muted text-xs">{{ stats.start|date:"j M Y" }} – {{ stats.today|date:"j M Y" }} · staff accounts excluded</p>
+                <p class="page-text-muted text-xs">{{ stats.start|date:"DATE_FORMAT" }} – {{ stats.today|date:"DATE_FORMAT" }} · staff accounts excluded</p>
                 <nav class="dash-periods" aria-label="Time range">
                     {% for p in stats.periods %}
                     <a href="?days={{ p }}" class="dash-period{% if p == stats.days %} is-active{% endif %}"{% if p == stats.days %} aria-current="page"{% endif %}>{{ p }} days</a>

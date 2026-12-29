@@ -76,16 +76,27 @@ def grant_month(user, description: str) -> str:
     return "plus_month"
 
 
-def _notify(user, title, body):
+def _notify(user, title, body, **values):
+    """title/body are English keys, translated into the recipient's language; {reward} = _reward_text."""
+    from django.utils import translation
+
     from authentication.models import Notification
-    Notification.objects.create(user=user, type="system", title=title, body=body, link="/billing/invite/")
+    from ui.i18n import gettext as _t, user_code
+    with translation.override(user_code(user)):
+        if "kind" in values:
+            values["reward"] = _reward_text(user, values.pop("kind"))
+        Notification.objects.create(user=user, type="system", title=_t(title, **values), body=_t(body, **values),
+                                    link="/billing/invite/")
 
 
 def _reward_text(user, kind: str) -> str:
+    from django.utils.formats import date_format
+
+    from ui.i18n import gettext as _t
     if kind == "stripe_credit":
-        return "A month of Plus has been credited to your subscription. It comes off your next bill."
+        return _t("A month of Plus has been credited to your subscription. It comes off your next bill.")
     until = Subscription.objects.get(user=user).reward_until   # fresh: grant_month saved a different instance
-    return f"You have Plus free until {until:%b} {until.day}, {until.year}."
+    return _t("You have Plus free until {date}.", date=date_format(until, "DATE_FORMAT"))
 
 
 def claim(request, user) -> Referral | None:
@@ -107,8 +118,8 @@ def claim(request, user) -> Referral | None:
     except IntegrityError:
         return None
     kind = grant_month(user, f"Referral reward: joined through {referrer.email}")
-    _notify(user, "🎁 A free month of Plus is yours",
-            f"{display_name(referrer)} invited you to Recipe Chef. {_reward_text(user, kind)}")
+    _notify(user, "🎁 A free month of Plus is yours", "{name} invited you to Recipe Chef. {reward}",
+            name=display_name(referrer), kind=kind)
     logger.info("referral claimed | referrer={} friend={}", referrer.pk, user.pk)
     return referral
 
@@ -125,13 +136,14 @@ def qualify(user) -> None:
     friend_name = display_name(user)
     if Referral.objects.filter(referrer=referrer, referrer_reward__in=EARNED).count() >= MAX_EARNED:
         Referral.objects.filter(pk=referral.pk).update(referrer_reward="capped")
-        _notify(referrer, f"{friend_name} made their first recipe",
-                f"Thanks for spreading the word! You've already earned the maximum of {MAX_EARNED} free months.")
+        _notify(referrer, "{name} made their first recipe",
+                "Thanks for spreading the word! You've already earned the maximum of {n} free months.",
+                name=friend_name, n=MAX_EARNED)
         return
     kind = grant_month(referrer, f"Referral reward: {user.email} made their first recipe")
     Referral.objects.filter(pk=referral.pk).update(referrer_reward=kind)
-    _notify(referrer, "🎉 You've earned a free month of Plus",
-            f"{friend_name} made their first recipe. {_reward_text(referrer, kind)}")
+    _notify(referrer, "🎉 You've earned a free month of Plus", "{name} made their first recipe. {reward}",
+            name=friend_name, kind=kind)
     logger.info("referral qualified | referrer={} friend={} reward={}", referrer.pk, user.pk, kind)
 
 

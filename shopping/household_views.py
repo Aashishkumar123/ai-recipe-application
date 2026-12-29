@@ -12,6 +12,7 @@ from billing.plans import can, upgrade_message
 
 from . import household as hh
 from .views import json_post
+from ui.i18n import gettext as _t
 
 SESSION_KEY = "household_invite"
 
@@ -97,7 +98,7 @@ def join_page(request, code):
 
 
 def _error(exc, status=400):
-    return JsonResponse({"error": str(exc)}, status=status)
+    return JsonResponse({"error": _t(str(exc))}, status=status)
 
 
 @json_post

@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 import httpx
 from django.utils import timezone
 from loguru import logger
+from ui.i18n import gettext as _t
 
 TODOIST_API = "https://api.todoist.com/api/v1"
 WEBHOOK_TIMEOUT = 5
@@ -131,7 +132,7 @@ def _todoist_request(method: str, path: str, token: str, **kwargs) -> dict:
     if res.status_code in (401, 403):
         raise TodoistError("Todoist rejected the token. Check it and try again.")
     if res.status_code >= 400:
-        raise TodoistError(f"Todoist returned an error ({res.status_code}).")
+        raise TodoistError(_t("Todoist returned an error ({code}).", code=res.status_code))
     return res.json()
 
 

@@ -41,6 +41,12 @@ class SavedRecipe(models.Model):
         return f"{self.title} ({self.user.email})"
 
     @property
+    def region(self) -> str:
+        """ISO country code from the flag ("Italy 🇮🇹" → "IT"), so the page can name it in any language."""
+        letters = [chr(ord(c) - 0x1F1E6 + 65) for c in self.country if 0x1F1E6 <= ord(c) <= 0x1F1FF]
+        return "".join(letters[:2]) if len(letters) >= 2 else ""
+
+    @property
     def cuisine(self) -> str:
         """Country without its flag emoji: "Italy 🇮🇹" → "Italy"."""
         return re.sub(r"[\U0001F1E6-\U0001F1FF️]", "", self.country).strip()
@@ -91,6 +97,7 @@ class SavedRecipe(models.Model):
             "kind":          self.kind,
             "country":       self.country,
             "cuisine":       self.cuisine,
+            "region":        self.region,
             "difficulty":    self.difficulty,
             "prep":          self.prep,
             "cook":          self.cook,

@@ -46,11 +46,11 @@ function showShareState(isPublic, publicUrl) {
 function openShareModal() {
     const chatId = getActiveChatId();
     if (!chatId) {
-        alert("Send a message first before sharing.");
+        alert(_t("Send a message first before sharing."));
         return;
     }
     // Reset copy button label
-    if (shareCopyBtn) shareCopyBtn.textContent = "Copy";
+    if (shareCopyBtn) shareCopyBtn.textContent = _t("Copy");
     showShareState(chatIsPublic, `${window.location.origin}/chat/public/${chatId}/`);
     shareModal?.classList.remove("hidden");
 }
@@ -63,7 +63,7 @@ function closeShareModal() {
 // Sidebar ⋯ menu → Share (static/sidebar.js)
 window.openShareFor = function (chatId, isPublic) {
     shareTargetId = chatId;
-    if (shareCopyBtn) shareCopyBtn.textContent = "Copy";
+    if (shareCopyBtn) shareCopyBtn.textContent = _t("Copy");
     showShareState(isPublic, isPublic ? `${window.location.origin}/chat/public/${chatId}/` : "");
     shareModal?.classList.remove("hidden");
 };
@@ -96,14 +96,14 @@ async function toggleShare(makePublic) {
             body: JSON.stringify({ chat_id: chatId, public: makePublic }),
         });
         const data = await res.json();
-        if (!res.ok) { alert(data.error || "Failed to update share settings."); return; }
+        if (!res.ok) { alert(data.error || _t("Failed to update share settings.")); return; }
         if (chatId === openChatId()) chatIsPublic = data.is_public;
         showShareState(data.is_public, data.public_url);
         document.querySelectorAll(`.chat-menu-btn[data-chat-id="${chatId}"]`)
             .forEach((btn) => { btn.dataset.public = data.is_public ? "true" : "false"; });
     } catch (err) {
         console.error("Share toggle error", err);
-        alert("Network error. Please try again.");
+        alert(_t("Network error. Please try again."));
     } finally {
         shareLoading?.classList.add("hidden");
     }
@@ -117,8 +117,8 @@ shareCopyBtn?.addEventListener("click", async () => {
     if (!url) return;
     try {
         await navigator.clipboard.writeText(url);
-        shareCopyBtn.textContent = "Copied!";
-        setTimeout(() => { shareCopyBtn.textContent = "Copy"; }, 2000);
+        shareCopyBtn.textContent = _t("Copied!");
+        setTimeout(() => { shareCopyBtn.textContent = _t("Copy"); }, 2000);
     } catch {
         // Fallback for browsers that don't allow clipboard in certain contexts
         sharePublicUrl?.select?.();

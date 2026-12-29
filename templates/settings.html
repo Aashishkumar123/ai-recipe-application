@@ -430,7 +430,7 @@
                                         {% if chat.is_locked %}<svg class="shrink-0 page-text-muted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% endif %}
                                         <span class="truncate">{{ chat.title }}</span>
                                     </a>
-                                    <p class="page-text-muted text-xs mt-0.5">{% t "Started {date}" date=chat.created_at|date:"j M Y" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Started {date}" date=chat.created_at|date:"DATE_FORMAT" %}</p>
                                 </div>
                                 <div class="flex gap-2 shrink-0">
                                     <button type="button" class="unarchive-btn account-btn">{% t "Unarchive" %}</button>
@@ -642,7 +642,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
                                 <div class="min-w-0">
                                     <p class="text-sm font-medium">{% t "Personal API token" %}</p>
-                                    <p id="api-token-summary" class="page-text-muted text-xs mt-0.5">{% if integrations.api_token_prefix %}<code>{{ integrations.api_token_prefix }}…</code> · {% t "created {date}" date=integrations.api_token_created_at|date:"M j, Y" %}{% else %}{% t "No token yet" %}{% endif %}</p>
+                                    <p id="api-token-summary" class="page-text-muted text-xs mt-0.5">{% if integrations.api_token_prefix %}<code>{{ integrations.api_token_prefix }}…</code> · {% t "created {date}" date=integrations.api_token_created_at|date:"DATE_FORMAT" %}{% else %}{% t "No token yet" %}{% endif %}</p>
                                 </div>
                                 <div class="flex gap-2 shrink-0">
                                     <button id="api-token-generate-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="account-btn">{% if integrations.api_token_prefix %}{% t "Regenerate" %}{% else %}{% t "Generate token" %}{% endif %}</button>
@@ -682,8 +682,8 @@
                                     <p class="text-sm font-medium">{% t "You're on" %} <span class="billing-plan-name">{{ user_plan_name|t }}</span></p>
                                     <p class="page-text-muted text-xs mt-0.5">
                                         {% if user_is_admin %}{% t "Admin account — every model and feature, no daily limit" %}
-                                        {% elif user.subscription.cancel_at_period_end and user.subscription.current_period_end %}{% t "Ends on {date}" date=user.subscription.current_period_end|date:"M j, Y" %}
-                                        {% elif user.subscription.current_period_end and user_plan != "free" %}{% t "Renews on {date}" date=user.subscription.current_period_end|date:"M j, Y" %}{% if user.subscription.interval == "month" %} · {% t "billed monthly" %}{% elif user.subscription.interval == "year" %} · {% t "billed yearly" %}{% endif %}
+                                        {% elif user.subscription.cancel_at_period_end and user.subscription.current_period_end %}{% t "Ends on {date}" date=user.subscription.current_period_end|date:"DATE_FORMAT" %}
+                                        {% elif user.subscription.current_period_end and user_plan != "free" %}{% t "Renews on {date}" date=user.subscription.current_period_end|date:"DATE_FORMAT" %}{% if user.subscription.interval == "month" %} · {% t "billed monthly" %}{% elif user.subscription.interval == "year" %} · {% t "billed yearly" %}{% endif %}
                                         {% elif trial.ended %}{% t "Your free trial has ended — upgrade to keep making new recipes" %}
                                         {% elif trial %}{% tn trial.days_left "{n} day left · then Plus or Pro to keep cooking" "{n} days left · then Plus or Pro to keep cooking" %}
                                         {% elif user_plan == "free" %}{% t "Upgrade for more models, more recipes and AI planning" %}
@@ -876,7 +876,7 @@ document.getElementById("avatar-input")?.addEventListener("change", async (e) =>
 
     // Upload to server
     const status = document.getElementById("avatar-status");
-    if (status) { status.textContent = "Uploading…"; status.classList.remove("hidden", "text-red-500", "text-green-600"); status.classList.add("page-text-muted"); }
+    if (status) { status.textContent = _t("Uploading…"); status.classList.remove("hidden", "text-red-500", "text-green-600"); status.classList.add("page-text-muted"); }
 
     const form = new FormData();
     form.append("avatar", file);
@@ -888,13 +888,13 @@ document.getElementById("avatar-input")?.addEventListener("change", async (e) =>
         });
         const data = await res.json();
         if (!res.ok) {
-            if (status) { status.textContent = data.error || "Upload failed."; status.classList.add("text-red-500"); status.classList.remove("page-text-muted"); }
+            if (status) { status.textContent = data.error || _t("Upload failed."); status.classList.add("text-red-500"); status.classList.remove("page-text-muted"); }
         } else {
-            if (status) { status.textContent = "Photo saved!"; status.classList.add("text-green-600"); status.classList.remove("page-text-muted"); }
+            if (status) { status.textContent = _t("Photo saved!"); status.classList.add("text-green-600"); status.classList.remove("page-text-muted"); }
             setTimeout(() => status?.classList.add("hidden"), 3000);
         }
     } catch {
-        if (status) { status.textContent = "Network error."; status.classList.add("text-red-500"); status.classList.remove("page-text-muted"); }
+        if (status) { status.textContent = _t("Network error."); status.classList.add("text-red-500"); status.classList.remove("page-text-muted"); }
     }
 });
 
@@ -947,7 +947,7 @@ document.getElementById("save-name-btn")?.addEventListener("click", async () => 
     const toast = document.getElementById("save-name-toast");
     const name  = input.value.trim();
 
-    btn.disabled = true; btn.textContent = "Saving…";
+    btn.disabled = true; btn.textContent = _t("Saving…");
     try {
         const res  = await fetch("{% url 'update_display_name' %}", {
             method: "POST",
@@ -956,23 +956,23 @@ document.getElementById("save-name-btn")?.addEventListener("click", async () => 
         });
         const data = await res.json();
         if (!res.ok) {
-            toast.textContent = data.error || "Failed to save.";
+            toast.textContent = data.error || _t("Failed to save.");
             toast.classList.remove("hidden", "bg-green-50", "text-green-700");
             toast.classList.add("bg-red-50", "text-red-700");
         } else {
             input.value = data.name;
-            toast.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Name saved successfully`;
+            toast.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> ${_t("Name saved successfully")}`;
             toast.classList.remove("hidden", "bg-red-50", "text-red-700");
             toast.classList.add("bg-green-50", "text-green-700");
         }
         setTimeout(() => toast.classList.add("hidden"), 3000);
     } catch {
-        toast.textContent = "Network error. Please try again.";
+        toast.textContent = _t("Network error. Please try again.");
         toast.classList.remove("hidden", "bg-green-50", "text-green-700");
         toast.classList.add("bg-red-50", "text-red-700");
         setTimeout(() => toast.classList.add("hidden"), 3000);
     } finally {
-        btn.disabled = false; btn.textContent = "Save";
+        btn.disabled = false; btn.textContent = _t("Save");
     }
 });
 
@@ -1005,7 +1005,7 @@ document.getElementById("save-prefs-btn")?.addEventListener("click", async () =>
     const avoid    = (document.getElementById("avoid-input")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
 
     const btn = document.getElementById("save-prefs-btn");
-    btn.disabled = true; btn.textContent = "Saving…";
+    btn.disabled = true; btn.textContent = _t("Saving…");
 
     try {
         await fetch("{% url 'save_preferences' %}", {
@@ -1019,7 +1019,7 @@ document.getElementById("save-prefs-btn")?.addEventListener("click", async () =>
     } catch (e) {
         console.error("Failed to save preferences", e);
     } finally {
-        btn.disabled = false; btn.textContent = "Save Preferences";
+        btn.disabled = false; btn.textContent = _t("Save Preferences");
     }
 });
 
@@ -1074,7 +1074,7 @@ async function postJSON(url, body = {}) {
         body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    if (!res.ok) throw new Error(data.error || _t("Something went wrong. Please try again."));
     return data;
 }
 
@@ -1119,7 +1119,7 @@ document.querySelectorAll(".email-change-cancel").forEach((btn) => btn.addEventL
 
 document.getElementById("send-email-code-btn")?.addEventListener("click", (e) => {
     const email = document.getElementById("new-email").value.trim();
-    withBusy(e.currentTarget, "Sending…", async () => {
+    withBusy(e.currentTarget, _t("Sending…"), async () => {
         try {
             await postJSON("{% url 'request_email_change' %}", { email });
             document.getElementById("pending-email").textContent = email;
@@ -1133,7 +1133,7 @@ document.getElementById("send-email-code-btn")?.addEventListener("click", (e) =>
 
 document.getElementById("verify-email-code-btn")?.addEventListener("click", (e) => {
     const code = document.getElementById("email-code").value.trim();
-    withBusy(e.currentTarget, "Verifying…", async () => {
+    withBusy(e.currentTarget, _t("Verifying…"), async () => {
         try {
             const data = await postJSON("{% url 'verify_email_change' %}", { code });
             document.getElementById("account-email").textContent = data.email;
@@ -1157,11 +1157,11 @@ document.getElementById("account-logout-btn")?.addEventListener("click", async (
 
 document.getElementById("sign-out-others-btn")?.addEventListener("click", (e) => {
     const msg = document.getElementById("sessions-msg");
-    withBusy(e.currentTarget, "Signing out…", async () => {
+    withBusy(e.currentTarget, _t("Signing out…"), async () => {
         try {
             await postJSON("{% url 'sign_out_other_sessions' %}");
             msg.className = "flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-green-50 text-green-700";
-            msg.textContent = "Signed out of all other devices";
+            msg.textContent = _t("Signed out of all other devices");
         } catch (err) {
             msg.className = "flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-red-50 text-red-700";
             msg.textContent = err.message;
@@ -1197,7 +1197,7 @@ document.querySelectorAll(".danger-row").forEach((row) => {
     submit.addEventListener("click", async () => {
         if (!matches()) return;
         const label = submit.textContent;
-        submit.disabled = true; submit.textContent = "Deleting…";
+        submit.disabled = true; submit.textContent = _t("Deleting…");
         try {
             await postJSON(row.dataset.url, { confirm: input.value.trim() });
             if (row.dataset.url === "{% url 'delete_account' %}") {
@@ -1205,7 +1205,7 @@ document.querySelectorAll(".danger-row").forEach((row) => {
                 return;
             }
             close();
-            document.getElementById("account-activity").textContent = "0 chats · 0 replies";
+            document.getElementById("account-activity").textContent = _t("0 chats · 0 replies");
             document.querySelectorAll('#sidebar-history [id^="sidebar-section-"]').forEach((el) => el.remove());
             flash(document.getElementById("history-deleted-msg"));
         } catch (err) {
@@ -1242,14 +1242,14 @@ document.querySelectorAll(".shared-link-row").forEach((row) => {
         const btn = e.currentTarget;
         try {
             await navigator.clipboard.writeText(row.querySelector(".shared-link-url").textContent.trim());
-            btn.textContent = "Copied!";
+            btn.textContent = _t("Copied!");
         } catch {
-            btn.textContent = "Copy failed";
+            btn.textContent = _t("Copy failed");
         }
-        setTimeout(() => { btn.textContent = "Copy link"; }, 2000);
+        setTimeout(() => { btn.textContent = _t("Copy link"); }, 2000);
     });
     row.querySelector(".revoke-link-btn").addEventListener("click", (e) => {
-        withBusy(e.currentTarget, "Revoking…", async () => {
+        withBusy(e.currentTarget, _t("Revoking…"), async () => {
             try {
                 await postJSON("{% url 'revoke_shared_links' %}", { chat_id: row.dataset.chatId });
                 row.remove();
@@ -1260,7 +1260,7 @@ document.querySelectorAll(".shared-link-row").forEach((row) => {
 });
 
 document.getElementById("revoke-all-links-btn")?.addEventListener("click", (e) => {
-    withBusy(e.currentTarget, "Revoking…", async () => {
+    withBusy(e.currentTarget, _t("Revoking…"), async () => {
         try {
             await postJSON("{% url 'revoke_shared_links' %}");
             document.querySelectorAll(".shared-link-row").forEach((row) => row.remove());
@@ -1276,7 +1276,7 @@ function updateArchivedEmpty() {
 
 document.querySelectorAll(".archived-row").forEach((row) => {
     row.querySelector(".unarchive-btn").addEventListener("click", (e) => {
-        withBusy(e.currentTarget, "Restoring…", async () => {
+        withBusy(e.currentTarget, _t("Restoring…"), async () => {
             try {
                 await postJSON("{% url 'archive_chat' %}", { chat_id: row.dataset.chatId, archived: false });
                 window.location.reload();   // the chat goes back into the sidebar
@@ -1288,11 +1288,11 @@ document.querySelectorAll(".archived-row").forEach((row) => {
         if (row.dataset.locked === "true" && !(await window.ChatLock?.ensureUnlocked())) return;
         if (btn.dataset.confirm !== "1") {
             btn.dataset.confirm = "1";
-            btn.textContent = "Delete for good?";
-            setTimeout(() => { btn.dataset.confirm = ""; btn.textContent = "Delete"; }, 4000);
+            btn.textContent = _t("Delete for good?");
+            setTimeout(() => { btn.dataset.confirm = ""; btn.textContent = _t("Delete"); }, 4000);
             return;
         }
-        withBusy(btn, "Deleting…", async () => {
+        withBusy(btn, _t("Deleting…"), async () => {
             try {
                 await postJSON("{% url 'delete_chat' %}", { chat_id: row.dataset.chatId });
                 row.remove();
@@ -1308,22 +1308,22 @@ document.getElementById("chat-passcode-btn")?.addEventListener("click", async (e
     const btn = e.currentTarget;
     const hadPasscode = window.ChatLock?.hasPasscode;
     if (!(await window.ChatLock?.changePasscode())) return;
-    btn.textContent = "Change passcode";
+    btn.textContent = _t("Change passcode");
     document.getElementById("chat-passcode-reset-btn").classList.remove("hidden");
-    if (!hadPasscode) document.getElementById("chat-lock-status").textContent = "0 locked chats.";
-    chatLockMsg.textContent = hadPasscode ? "Passcode changed" : "Passcode set";
+    if (!hadPasscode) document.getElementById("chat-lock-status").textContent = _t("0 locked chats.");
+    chatLockMsg.textContent = hadPasscode ? _t("Passcode changed") : _t("Passcode set");
     flash(chatLockMsg);
 });
 document.getElementById("chat-passcode-reset-btn")?.addEventListener("click", async () => {
     if (!(await window.ChatLock?.resetPasscode())) return;
     document.getElementById("chat-lock-now-btn").classList.remove("hidden");
-    chatLockMsg.textContent = "New passcode saved";
+    chatLockMsg.textContent = _t("New passcode saved");
     flash(chatLockMsg);
 });
 document.getElementById("chat-lock-now-btn")?.addEventListener("click", async (e) => {
     await window.ChatLock?.lockNow();
     e.currentTarget.classList.add("hidden");
-    chatLockMsg.textContent = "Locked chats are closed";
+    chatLockMsg.textContent = _t("Locked chats are closed");
     flash(chatLockMsg);
 });
 
@@ -1341,8 +1341,8 @@ async function saveRetention(days) {
         const msg = document.getElementById("retention-saved-msg");
         const n = data.deleted.length;
         msg.textContent = days === 0
-            ? "Auto-delete turned off"
-            : `Auto-delete on${n ? ` — ${n} chat${n === 1 ? "" : "s"} deleted` : ""}`;
+            ? _t("Auto-delete turned off")
+            : (n ? _tn(n, "Auto-delete on — {n} chat deleted", "Auto-delete on — {n} chats deleted") : _t("Auto-delete on"));
         flash(msg);
         data.deleted.forEach((id) => {
             document.querySelector(`#sidebar-history [data-chat-id="${id}"]`)?.closest(".chat-item")?.remove();
@@ -1363,7 +1363,7 @@ retentionSelect?.addEventListener("change", () => {
 });
 
 document.getElementById("retention-confirm-btn")?.addEventListener("click", (e) => {
-    withBusy(e.currentTarget, "Saving…", () => saveRetention(parseInt(retentionSelect.value, 10)));
+    withBusy(e.currentTarget, _t("Saving…"), () => saveRetention(parseInt(retentionSelect.value, 10)));
 });
 
 document.getElementById("retention-cancel-btn")?.addEventListener("click", () => {
@@ -1377,11 +1377,11 @@ document.querySelectorAll(".copy-btn").forEach((btn) => {
         const value = document.getElementById(btn.dataset.copyFrom)?.value || "";
         try {
             await navigator.clipboard.writeText(value);
-            btn.textContent = "Copied!";
+            btn.textContent = _t("Copied!");
         } catch {
-            btn.textContent = "Copy failed";
+            btn.textContent = _t("Copy failed");
         }
-        setTimeout(() => { btn.textContent = "Copy"; }, 2000);
+        setTimeout(() => { btn.textContent = _t("Copy"); }, 2000);
     });
 });
 
@@ -1397,9 +1397,9 @@ function renderCalendar(urls) {
         "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(urls.webcal);
 }
 
-[["calendar-enable-btn", "enable", "Turning on…"],
- ["calendar-regenerate-btn", "regenerate", "Regenerating…"],
- ["calendar-disable-btn", "disable", "Turning off…"]].forEach(([id, action, busy]) => {
+[["calendar-enable-btn", "enable", _t("Turning on…")],
+ ["calendar-regenerate-btn", "regenerate", _t("Regenerating…")],
+ ["calendar-disable-btn", "disable", _t("Turning off…")]].forEach(([id, action, busy]) => {
     document.getElementById(id)?.addEventListener("click", (e) => {
         withBusy(e.currentTarget, busy, async () => {
             try {
@@ -1415,7 +1415,7 @@ const todoistError = document.getElementById("todoist-error");
 
 document.getElementById("todoist-connect-btn")?.addEventListener("click", (e) => {
     const token = document.getElementById("todoist-token").value.trim();
-    withBusy(e.currentTarget, "Connecting…", async () => {
+    withBusy(e.currentTarget, _t("Connecting…"), async () => {
         try {
             const data = await postJSON("{% url 'integrations_todoist_connect' %}", { token });
             document.getElementById("todoist-account").textContent = data.account;
@@ -1428,7 +1428,7 @@ document.getElementById("todoist-connect-btn")?.addEventListener("click", (e) =>
 });
 
 document.getElementById("todoist-disconnect-btn")?.addEventListener("click", (e) => {
-    withBusy(e.currentTarget, "Disconnecting…", async () => {
+    withBusy(e.currentTarget, _t("Disconnecting…"), async () => {
         try {
             await postJSON("{% url 'integrations_todoist_disconnect' %}");
             document.getElementById("todoist-on").classList.add("hidden");
@@ -1443,12 +1443,12 @@ const webhookStatus = document.getElementById("webhook-status");
 
 document.getElementById("webhook-save-btn")?.addEventListener("click", (e) => {
     const url = document.getElementById("webhook-url").value.trim();
-    withBusy(e.currentTarget, "Saving…", async () => {
+    withBusy(e.currentTarget, _t("Saving…"), async () => {
         try {
             const data = await postJSON("{% url 'integrations_webhook_save' %}", { url });
             document.getElementById("webhook-secret").value = data.secret;
             document.getElementById("webhook-details").classList.remove("hidden");
-            webhookStatus.textContent = "Saved — send a test event to check it.";
+            webhookStatus.textContent = _t("Saved — send a test event to check it.");
             showError(webhookError, "");
         } catch (err) { showError(webhookError, err.message); }
     });
@@ -1462,16 +1462,16 @@ document.getElementById("webhook-secret-toggle")?.addEventListener("click", (e) 
 });
 
 document.getElementById("webhook-test-btn")?.addEventListener("click", (e) => {
-    withBusy(e.currentTarget, "Sending…", async () => {
+    withBusy(e.currentTarget, _t("Sending…"), async () => {
         try {
             const data = await postJSON("{% url 'integrations_webhook_test' %}");
-            webhookStatus.textContent = `Test delivery: ${data.status}`;
+            webhookStatus.textContent = _t("Test delivery: {status}", { status: data.status });
         } catch (err) { webhookStatus.textContent = err.message; }
     });
 });
 
 document.getElementById("webhook-delete-btn")?.addEventListener("click", (e) => {
-    withBusy(e.currentTarget, "Removing…", async () => {
+    withBusy(e.currentTarget, _t("Removing…"), async () => {
         try {
             await postJSON("{% url 'integrations_webhook_delete' %}");
             document.getElementById("webhook-url").value = "";
@@ -1485,26 +1485,26 @@ document.getElementById("webhook-delete-btn")?.addEventListener("click", (e) => 
 // API token
 document.getElementById("api-token-generate-btn")?.addEventListener("click", (e) => {
     const btn = e.currentTarget;
-    withBusy(btn, "Generating…", async () => {
+    withBusy(btn, _t("Generating…"), async () => {
         try {
             const data = await postJSON("{% url 'integrations_api_token' %}", { action: "generate" });
             document.getElementById("api-token-value").value = data.token;
             document.getElementById("api-token-new").classList.remove("hidden");
-            document.getElementById("api-token-summary").innerHTML = `<code>${data.prefix}…</code> · created just now`;
+            document.getElementById("api-token-summary").innerHTML = `<code>${data.prefix}…</code> · ${_t("created just now")}`;
             document.getElementById("api-token-revoke-btn").classList.remove("hidden");
         } catch (err) { console.error("Token generation failed", err); }
-    }).then(() => { btn.textContent = "Regenerate"; });
+    }).then(() => { btn.textContent = _t("Regenerate"); });
 });
 
 document.getElementById("api-token-revoke-btn")?.addEventListener("click", (e) => {
     const btn = e.currentTarget;
-    withBusy(btn, "Revoking…", async () => {
+    withBusy(btn, _t("Revoking…"), async () => {
         try {
             await postJSON("{% url 'integrations_api_token' %}", { action: "revoke" });
             document.getElementById("api-token-new").classList.add("hidden");
             document.getElementById("api-token-value").value = "";
-            document.getElementById("api-token-summary").textContent = "No token yet";
-            document.getElementById("api-token-generate-btn").textContent = "Generate token";
+            document.getElementById("api-token-summary").textContent = _t("No token yet");
+            document.getElementById("api-token-generate-btn").textContent = _t("Generate token");
             btn.classList.add("hidden");
         } catch (err) { console.error("Token revoke failed", err); }
     });

@@ -8,6 +8,6 @@
 {{ cta }}: {{ cta_url }}
 
 —
-You're getting this because "{{ pref_label }}" is on in your Recipe Chef settings.
-Turn it off: {{ unsubscribe_url }}
-Manage notifications: {{ settings_url }}
+{% t "You're getting this because “{label}” is on in your Recipe Chef settings." label=pref_label %}
+{% t "Turn it off:" %} {{ unsubscribe_url }}
+{% t "Manage notifications:" %} {{ settings_url }}

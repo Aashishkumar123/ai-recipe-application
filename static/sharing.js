@@ -33,30 +33,34 @@
         pop = document.createElement("div");
         pop.className = "share-pop";
         pop.setAttribute("role", "dialog");
-        pop.setAttribute("aria-label", `Share ${opts.title}`);
+        pop.setAttribute("aria-label", _t("Share {title}", { title: opts.title }));
         document.body.appendChild(pop);
 
         function render() {
             pop.innerHTML = `
                 <div class="share-pop-row">
                     <div>
-                        <p class="share-pop-title">Public link</p>
+                        <p class="share-pop-title">${_t("Public link")}</p>
                         <p class="share-pop-sub"></p>
                     </div>
-                    <button type="button" class="toggle-switch share-pop-toggle" role="switch" aria-checked="${state.isPublic}" aria-label="Public link"${state.busy ? " disabled" : ""}><span class="toggle-thumb"></span></button>
+                    <button type="button" class="toggle-switch share-pop-toggle" role="switch" aria-checked="${state.isPublic}" aria-label="${_t("Public link")}"${state.busy ? " disabled" : ""}><span class="toggle-thumb"></span></button>
                 </div>
                 ${state.isPublic && state.url ? `
                 <div class="share-pop-link">
-                    <input type="text" readonly aria-label="Link">
-                    <button type="button" class="share-pop-copy">Copy</button>
+                    <input type="text" readonly aria-label="${_t("Link")}">
+                    <button type="button" class="share-pop-copy">${_t("Copy")}</button>
                 </div>
                 <div class="share-pop-actions">
-                    <a class="share-pop-open" target="_blank" rel="noopener">Open page ↗</a>
-                    ${navigator.share ? `<button type="button" class="share-pop-native">Share…</button>` : ""}
+                    <a class="share-pop-open" target="_blank" rel="noopener">${_t("Open page ↗")}</a>
+                    ${navigator.share ? `<button type="button" class="share-pop-native">${_t("Share…")}</button>` : ""}
                 </div>` : ""}`;
             pop.querySelector(".share-pop-sub").textContent = state.isPublic
-                ? `Anyone with the link can see this ${opts.kind}, with a preview when it's posted. Your name and email aren't shown.`
-                : `Turn on to get a link you can send or post. Only you can see this ${opts.kind} until then.`;
+                ? (opts.kind === "collection"
+                    ? _t("Anyone with the link can see this collection, with a preview when it's posted. Your name and email aren't shown.")
+                    : _t("Anyone with the link can see this recipe, with a preview when it's posted. Your name and email aren't shown."))
+                : (opts.kind === "collection"
+                    ? _t("Turn on to get a link you can send or post. Only you can see this collection until then.")
+                    : _t("Turn on to get a link you can send or post. Only you can see this recipe until then."));
             const input = pop.querySelector(".share-pop-link input");
             if (input) input.value = state.url;
             pop.querySelector(".share-pop-open")?.setAttribute("href", state.url);
@@ -92,7 +96,7 @@
         async function copy(quiet = false) {
             try {
                 await navigator.clipboard.writeText(state.url);
-                window.showSidebarToast?.(quiet ? "Link is on — copied to clipboard" : "Link copied");
+                window.showSidebarToast?.(quiet ? _t("Link is on — copied to clipboard") : _t("Link copied"));
             } catch {
                 pop?.querySelector(".share-pop-link input")?.select();
             }
