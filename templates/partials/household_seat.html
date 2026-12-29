@@ -2,22 +2,22 @@
 {% if seat.empty %}
 <li class="hh-seat is-empty{% if seat.yours %} is-yours{% endif %}">
     {% if can_invite %}
-    <button type="button" class="hh-seat-circle" data-invite-seat aria-label="Invite someone to this seat">
+    <button type="button" class="hh-seat-circle" data-invite-seat aria-label="{% t "Invite someone to this seat" %}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <span class="hh-seat-name">Invite</span>
+    <span class="hh-seat-name">{% t "Invite" %}</span>
     {% elif seat.yours %}
     <span class="hh-seat-circle" aria-hidden="true">?</span>
-    <span class="hh-seat-name">You</span>
+    <span class="hh-seat-name">{% t "You" %}</span>
     {% else %}
     <span class="hh-seat-circle" aria-hidden="true"></span>
-    <span class="hh-seat-name">Free</span>
+    <span class="hh-seat-name">{% t "Free" %}</span>
     {% endif %}
 </li>
 {% else %}
 <li class="hh-seat seat-c{{ seat.colour }}{% if seat.me %} is-me{% endif %}">
     <span class="hh-seat-circle">{% if seat.picture %}<img src="{{ seat.picture }}" alt="">{% else %}{{ seat.initial }}{% endif %}</span>
-    <span class="hh-seat-name">{% if seat.me %}You{% else %}{{ seat.short }}{% endif %}</span>
-    {% if seat.is_owner %}<span class="hh-seat-role">Owner</span>{% endif %}
+    <span class="hh-seat-name">{% if seat.me %}{% t "You" %}{% else %}{{ seat.short }}{% endif %}</span>
+    {% if seat.is_owner %}<span class="hh-seat-role">{% t "Owner" %}</span>{% endif %}
 </li>
 {% endif %}

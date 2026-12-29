@@ -1,5 +1,5 @@
 {% load sharing %}<!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui_code|default:'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +7,7 @@
     {% load static %}
     <link rel="stylesheet" href="{% static 'output.css' %}?v=100">
     {% include "partials/pwa_head.html" %}
+    {% include "partials/i18n_scripts.html" %}
 </head>
 <body class="min-h-screen antialiased" style="background:#f9fafb;">
 
@@ -15,10 +16,10 @@
         <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
             <a href="/chat/" class="flex items-center gap-2" style="text-decoration:none">
                 <div class="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-sm leading-none">🍳</div>
-                <span class="font-semibold text-sm text-gray-800">Recipe Chef</span>
+                <span class="font-semibold text-sm text-gray-800">{% t "Recipe Chef" %}</span>
             </a>
             <a href="/chat/" class="text-xs font-semibold bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 rounded-lg transition-colors" style="text-decoration:none">
-                Try it yourself →
+                {% t "Try it yourself →" %}
             </a>
         </div>
     </header>
@@ -30,7 +31,7 @@
                 <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
                 <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
             </svg>
-            <span>Shared conversation</span>
+            <span>{% t "Shared conversation" %}</span>
             <span class="text-gray-300 mx-0.5">·</span>
             <span class="font-medium text-gray-700 truncate max-w-[200px]">{{ chat_obj.title }}</span>
         </div>
@@ -58,10 +59,10 @@
     <div class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-100 shadow-lg z-10">
         <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
             <p class="text-xs text-gray-500 hidden sm:block leading-tight">
-                Want to generate your own AI-powered recipes?
+                {% t "Want to generate your own AI-powered recipes?" %}
             </p>
             <a href="/chat/" class="shrink-0 flex items-center gap-1.5 text-xs font-semibold bg-brand-500 hover:bg-brand-600 text-white px-4 py-2.5 rounded-xl transition-colors shadow-sm" style="text-decoration:none">
-                <span>🍳</span> Start cooking with Recipe Chef
+                <span>🍳</span> {% t "Start cooking with Recipe Chef" %}
             </a>
         </div>
     </div>

@@ -21,6 +21,7 @@ from django.conf.urls.static import static
 from django.shortcuts import render
 
 from billing.views import invite_landing
+from ui.views import catalog_js
 
 def home(request):
     return render(request, "home.html")
@@ -37,6 +38,7 @@ urlpatterns = [
     path('billing/', include("billing.urls")),
     path('invite/<str:code>/', invite_landing, name="invite_landing"),
     path('dashboard/', include("dashboard.urls")),
+    path('i18n/<str:code>.js', catalog_js, name="i18n_catalog"),
     path('', include("pwa.urls")),
     path('', include("cookbook.public_urls")),   # /r/<code>/ and /c/<code>/ share links
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

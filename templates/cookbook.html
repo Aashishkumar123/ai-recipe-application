@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}My Recipes — Recipe Chef{% endblock %}
+{% block title %}{% t "My Recipes" %} — Recipe Chef{% endblock %}
 
 {% block content %}
 <div class="flex flex-col flex-1 overflow-hidden page-cookbook">
 
     <!-- Top bar -->
     <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
-        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="{% t "Toggle sidebar" %}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
         </button>
-        <h1 class="text-sm font-semibold">My Recipes</h1>
-        <span class="page-text-muted text-xs">{{ recipes|length }} saved</span>
+        <h1 class="text-sm font-semibold">{% t "My Recipes" %}</h1>
+        <span class="page-text-muted text-xs">{% t "{n} saved" n=recipes|length %}</span>
         {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
     </header>
 
@@ -23,28 +23,28 @@
 
             {% if recipes %}
             <!-- Collections -->
-            <div class="cb-collections" id="cb-collections" role="group" aria-label="Collections"></div>
+            <div class="cb-collections" id="cb-collections" role="group" aria-label="{% t "Collections" %}"></div>
             <div id="cb-coll-head" class="cb-coll-head settings-card border rounded-2xl shadow-sm" hidden></div>
             <div id="cb-select-bar" class="cb-select-bar" hidden>
-                <p><strong id="cb-select-count">0</strong> in this collection · tap recipes to add or remove them</p>
-                <button type="button" id="cb-select-done" class="cb-select-done">Done</button>
+                <p><strong id="cb-select-count">0</strong> {% t "in this collection · tap recipes to add or remove them" %}</p>
+                <button type="button" id="cb-select-done" class="cb-select-done">{% t "Done" %}</button>
             </div>
 
             <!-- Search + filters -->
             <div class="flex flex-col gap-3 mb-6">
                 <div class="cb-search settings-input flex items-center gap-2 px-3 py-2 border rounded-xl">
                     <svg class="page-text-muted shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                    <input id="cb-search" type="search" placeholder="Search recipes, ingredients or tags…" autocomplete="off"
+                    <input id="cb-search" type="search" placeholder="{% t "Search recipes, ingredients or tags…" %}" autocomplete="off"
                         class="flex-1 min-w-0 bg-transparent outline-none text-sm">
                 </div>
-                <div id="cb-filters" class="flex flex-wrap gap-1.5" role="group" aria-label="Filter recipes">
-                    <button type="button" class="cb-chip is-active" data-filter="all">All</button>
-                    <button type="button" class="cb-chip" data-filter="quick">⚡ Quick (≤30 min)</button>
-                    <button type="button" class="cb-chip" data-filter="light">🥗 Light (≤500 kcal)</button>
-                    <button type="button" class="cb-chip" data-filter="difficulty:easy">Easy</button>
-                    <button type="button" class="cb-chip" data-filter="difficulty:medium">Medium</button>
-                    <button type="button" class="cb-chip" data-filter="difficulty:hard">Hard</button>
-                    <button type="button" class="cb-chip" data-filter="kind:pantry">🧺 Pantry</button>
+                <div id="cb-filters" class="flex flex-wrap gap-1.5" role="group" aria-label="{% t "Filter recipes" %}">
+                    <button type="button" class="cb-chip is-active" data-filter="all">{% t "All" %}</button>
+                    <button type="button" class="cb-chip" data-filter="quick">{% t "⚡ Quick (≤30 min)" %}</button>
+                    <button type="button" class="cb-chip" data-filter="light">{% t "🥗 Light (≤500 kcal)" %}</button>
+                    <button type="button" class="cb-chip" data-filter="difficulty:easy">{% t "Easy" %}</button>
+                    <button type="button" class="cb-chip" data-filter="difficulty:medium">{% t "Medium" %}</button>
+                    <button type="button" class="cb-chip" data-filter="difficulty:hard">{% t "Hard" %}</button>
+                    <button type="button" class="cb-chip" data-filter="kind:pantry">{% t "🧺 Pantry" %}</button>
                     {% for cuisine in cuisines %}
                     <button type="button" class="cb-chip" data-filter="cuisine:{{ cuisine|lower }}">{{ cuisine }}</button>
                     {% endfor %}
@@ -83,7 +83,7 @@
                     <div class="px-4 pt-3 pb-4">
                         <p class="cb-card-title">{{ recipe.title }}</p>
                         <p class="page-text-muted text-xs mt-1">
-                            {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{{ recipe.total_minutes }} min{% endif %}{% if recipe.servings %} · Serves {{ recipe.servings }}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
+                            {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{% t "{n} min" n=recipe.total_minutes %}{% endif %}{% if recipe.servings %} · {% t "Serves {n}" n=recipe.servings %}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
                         </p>
                         {% if recipe.tags %}
                         <div class="flex flex-wrap gap-1 mt-2.5">
@@ -95,18 +95,18 @@
                 {% endfor %}
             </div>
             <!-- Pages (filled by the script below; hidden when everything fits on one page) -->
-            <nav id="cb-pager" class="cb-pager" aria-label="Recipe pages" hidden></nav>
+            <nav id="cb-pager" class="cb-pager" aria-label="{% t "Recipe pages" %}" hidden></nav>
             <div id="cb-no-results" class="hidden text-center py-16">
-                <p class="text-sm font-medium" id="cb-no-results-title">No recipes match</p>
-                <p class="page-text-muted text-xs mt-1" id="cb-no-results-hint">Try a different search or filter.</p>
+                <p class="text-sm font-medium" id="cb-no-results-title">{% t "No recipes match" %}</p>
+                <p class="page-text-muted text-xs mt-1" id="cb-no-results-hint">{% t "Try a different search or filter." %}</p>
             </div>
 
             {% else %}
             <div class="flex flex-col items-center justify-center py-24 text-center">
                 <div class="settings-card w-14 h-14 rounded-2xl flex items-center justify-center mb-4 border text-2xl">📖</div>
-                <p class="text-sm font-medium">No saved recipes yet</p>
-                <p class="page-text-muted text-xs mt-1 max-w-xs">Tap <strong>☆ Save</strong> on any recipe in a chat and it will appear here — even if you delete the chat later.</p>
-                <a href="{% url 'chat' %}" class="mt-5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">Find a recipe</a>
+                <p class="text-sm font-medium">{% t "No saved recipes yet" %}</p>
+                <p class="page-text-muted text-xs mt-1 max-w-xs">{% t "Tap" %} <strong>{% t "☆ Save" %}</strong> {% t "on any recipe in a chat and it will appear here — even if you delete the chat later." %}</p>
+                <a href="{% url 'chat' %}" class="mt-5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">{% t "Find a recipe" %}</a>
             </div>
             {% endif %}
 

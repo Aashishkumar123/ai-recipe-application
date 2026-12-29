@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     'pwa.apps.PwaConfig',
     'billing.apps.BillingConfig',
     'dashboard.apps.DashboardConfig',
+    'ui.apps.UiConfig',
 ]
 
 MIDDLEWARE = [
@@ -81,6 +82,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'ui.middleware.InterfaceLanguageMiddleware',   # the app's language setting → the whole interface
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -99,6 +101,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'context_processors.context_processors',
             ],
+            'builtins': ['ui.templatetags.ui'],   # {% t "…" %} in every template without {% load %}
         },
     },
 ]

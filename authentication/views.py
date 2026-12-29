@@ -366,6 +366,9 @@ def set_language(request):
     if language not in VALID_LANGUAGES:
         return JsonResponse({"error": "Invalid language"}, status=400)
     request.session["language"] = language
+    if request.user.is_authenticated and request.user.language != language:
+        request.user.language = language
+        request.user.save(update_fields=["language"])
     return JsonResponse({"ok": True})
 
 VALID_FONTS = {"system", "inter", "lora", "nunito", "poppins"}

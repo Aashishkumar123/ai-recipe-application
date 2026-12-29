@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Settings — Recipe Chef{% endblock %}
+{% block title %}{% t "Settings" %} — Recipe Chef{% endblock %}
 
 {% block content %}
 <div class="flex flex-col flex-1 overflow-hidden page-settings">
 
     <!-- Top bar -->
     <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
-        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="{% t "Toggle sidebar" %}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
         </button>
-        <a href="{% url 'chat' %}" class="p-1.5 rounded-lg transition-colors" title="Back to chat">
+        <a href="{% url 'chat' %}" class="p-1.5 rounded-lg transition-colors" title="{% t "Back to chat" %}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m15 18-6-6 6-6"/>
             </svg>
         </a>
-        <h1 class="text-sm font-semibold">Settings</h1>
+        <h1 class="text-sm font-semibold">{% t "Settings" %}</h1>
         {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
     </header>
 
@@ -31,25 +31,25 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
                     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
                 </svg>
-                General
+                {% t "General" %}
             </button>
             <button data-tab="privacy"      class="settings-nav-btn">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
-                Privacy
+                {% t "Privacy" %}
             </button>
             <button data-tab="integrations" class="settings-nav-btn">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
                 </svg>
-                Integrations
+                {% t "Integrations" %}
             </button>
             <button data-tab="account"      class="settings-nav-btn">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
                 </svg>
-                Account
+                {% t "Account" %}
             </button>
         </nav>
 
@@ -58,10 +58,10 @@
 
         <!-- Mobile tab bar — in normal flow, no absolute positioning -->
         <div class="settings-mobile-tabs sm:hidden flex border-b overflow-x-auto shrink-0">
-            <button data-tab="general"      class="settings-tab-btn active px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">General</button>
-            <button data-tab="privacy"      class="settings-tab-btn px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">Privacy</button>
-            <button data-tab="integrations" class="settings-tab-btn px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">Integrations</button>
-            <button data-tab="account"      class="settings-tab-btn px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">Account</button>
+            <button data-tab="general"      class="settings-tab-btn active px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">{% t "General" %}</button>
+            <button data-tab="privacy"      class="settings-tab-btn px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">{% t "Privacy" %}</button>
+            <button data-tab="integrations" class="settings-tab-btn px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">{% t "Integrations" %}</button>
+            <button data-tab="account"      class="settings-tab-btn px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 border-transparent">{% t "Account" %}</button>
         </div>
 
         <!-- Content -->
@@ -74,29 +74,29 @@
                     <!-- Profile -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Profile</h2>
-                            <p class="page-text-muted text-xs">Update your photo and display name.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Profile" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Update your photo and display name." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border pt-3 divide-y overflow-hidden shadow-sm">
 
                             <!-- Avatar row -->
                             <div class="flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-3">
                                 <div class="sm:w-40 shrink-0">
-                                    <p class="text-sm font-medium">Profile Photo</p>
-                                    <p class="page-text-muted text-xs mt-0.5">JPG, PNG, WebP · max 5 MB</p>
+                                    <p class="text-sm font-medium">{% t "Profile Photo" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "JPG, PNG, WebP · max 5 MB" %}</p>
                                 </div>
                                 <div class="flex items-center gap-4">
                                     <!-- Avatar preview -->
                                     <div class="relative group shrink-0">
                                         {% if user.is_authenticated and user.profile_picture %}
                                         <img id="avatar-preview" src="{{ user.profile_picture.url }}"
-                                            class="w-12 h-12 rounded-full object-cover ring-2 ring-brand-200" alt="Profile photo">
+                                            class="w-12 h-12 rounded-full object-cover ring-2 ring-brand-200" alt="{% t "Profile photo" %}">
                                         {% else %}
                                         <div id="avatar-preview-initials"
                                             class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-white text-2xl font-bold select-none ring-2 ring-brand-200">
                                             {% if user.is_authenticated %}{{ user.name|default:user.email|first|upper }}{% else %}?{% endif %}
                                         </div>
-                                        <img id="avatar-preview" src="" class="hidden w-16 h-16 rounded-full object-cover ring-2 ring-brand-200" alt="Profile photo">
+                                        <img id="avatar-preview" src="" class="hidden w-16 h-16 rounded-full object-cover ring-2 ring-brand-200" alt="{% t "Profile photo" %}">
                                         {% endif %}
                                         <!-- Overlay -->
                                         <label for="avatar-input"
@@ -113,7 +113,7 @@
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
                                             </svg>
-                                            Upload photo
+                                            {% t "Upload photo" %}
                                         </label>
                                         <input id="avatar-input" type="file" accept="image/*" class="hidden">
                                         <p id="avatar-status" class="text-xs page-text-muted hidden"></p>
@@ -123,8 +123,8 @@
 
                             <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4">
                                 <div class="sm:w-40 shrink-0">
-                                    <label class="text-sm font-medium" for="display-name">Display Name</label>
-                                    <p class="page-text-muted text-xs mt-0.5">Shown in chat history</p>
+                                    <label class="text-sm font-medium" for="display-name">{% t "Display Name" %}</label>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Shown in chat history" %}</p>
                                 </div>
                                 <div class="flex flex-1 gap-2">
                                     <input id="display-name" type="text" value="{{ user.name }}"
@@ -132,13 +132,13 @@
                                         class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                     <button id="save-name-btn"
                                         class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">
-                                        Save
+                                        {% t "Save" %}
                                     </button>
                                 </div>
                             </div>
                             <div id="save-name-toast" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                Name saved successfully
+                                {% t "Name saved successfully" %}
                             </div>
                         </div>
                     </section>
@@ -146,41 +146,41 @@
                     <!-- Notifications -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Notifications</h2>
-                            <p class="page-text-muted text-xs">Sent by email and to the 🔔 in the app. Every email has a one-click unsubscribe link.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Notifications" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Sent by email and to the 🔔 in the app. Every email has a one-click unsubscribe link." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Recipe suggestions</p>
-                                    <p class="page-text-muted text-xs mt-0.5">3 recipe ideas each week, picked from what you cook</p>
+                                    <p class="text-sm font-medium">{% t "Recipe suggestions" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "3 recipe ideas each week, picked from what you cook" %}</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="recipe_suggestions" role="switch" aria-checked="{{ user.notif_recipe_suggestions|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Weekly digest</p>
-                                    <p class="page-text-muted text-xs mt-0.5">A Sunday summary of your saved recipes, lists and pantry</p>
+                                    <p class="text-sm font-medium">{% t "Weekly digest" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "A Sunday summary of your saved recipes, lists and pantry" %}</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="weekly_digest" role="switch" aria-checked="{{ user.notif_weekly_digest|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Use-it-up reminders</p>
-                                    <p class="page-text-muted text-xs mt-0.5">When pantry items are about to go off, with ideas to cook them</p>
+                                    <p class="text-sm font-medium">{% t "Use-it-up reminders" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "When pantry items are about to go off, with ideas to cook them" %}</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="expiry_reminders" role="switch" aria-checked="{{ user.notif_expiry_reminders|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div class="flex items-center justify-between px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Tips &amp; updates</p>
-                                    <p class="page-text-muted text-xs mt-0.5">A weekly cooking tip plus product news</p>
+                                    <p class="text-sm font-medium">{% t "Tips & updates" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "A weekly cooking tip plus product news" %}</p>
                                 </div>
                                 <button class="toggle-switch notif-toggle" data-notif="tips_updates" role="switch" aria-checked="{{ user.notif_tips_updates|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div id="notif-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                Preferences saved
+                                {% t "Preferences saved" %}
                             </div>
                         </div>
                     </section>
@@ -188,20 +188,20 @@
                     <!-- Recipe Preferences -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Recipe Preferences</h2>
-                            <p class="page-text-muted text-xs">The AI uses these to personalise every recipe — no need to repeat yourself.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Recipe Preferences" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "The AI uses these to personalise every recipe — no need to repeat yourself." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
 
                             <!-- Cooking skill -->
                             <div class="px-5 py-4">
-                                <p class="text-sm font-medium mb-1">Cooking Skill Level</p>
-                                <p class="page-text-muted text-xs mb-3">Controls technique complexity and assumed kitchen knowledge.</p>
+                                <p class="text-sm font-medium mb-1">{% t "Cooking Skill Level" %}</p>
+                                <p class="page-text-muted text-xs mb-3">{% t "Controls technique complexity and assumed kitchen knowledge." %}</p>
                                 <div class="flex gap-2" id="skill-btns">
                                     {% for val, label in user.SKILL_CHOICES %}
                                     <button data-skill="{{ val }}"
                                         class="skill-btn flex-1 py-2 text-xs font-medium rounded-xl border transition-colors {% if user.cooking_skill == val %}skill-btn-active{% endif %}">
-                                        {{ label }}
+                                        {{ label|t }}
                                     </button>
                                     {% endfor %}
                                 </div>
@@ -210,26 +210,26 @@
                             <!-- Default servings -->
                             <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-5 py-4">
                                 <div class="flex-1">
-                                    <p class="text-sm font-medium">Default Serving Size</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Used unless you specify otherwise in the chat.</p>
+                                    <p class="text-sm font-medium">{% t "Default Serving Size" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Used unless you specify otherwise in the chat." %}</p>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     <button id="servings-dec" class="w-8 h-8 rounded-lg border settings-input flex items-center justify-center text-lg font-medium transition-colors hover:bg-gray-50">−</button>
                                     <span id="servings-val" class="w-8 text-center text-sm font-semibold">{{ user.default_servings }}</span>
                                     <button id="servings-inc" class="w-8 h-8 rounded-lg border settings-input flex items-center justify-center text-lg font-medium transition-colors hover:bg-gray-50">+</button>
-                                    <span class="page-text-muted text-xs ml-1">people</span>
+                                    <span class="page-text-muted text-xs ml-1">{% t "people" %}</span>
                                 </div>
                             </div>
 
                             <!-- Dietary restrictions -->
                             <div class="px-5 py-4">
-                                <p class="text-sm font-medium mb-1">Dietary Restrictions</p>
-                                <p class="page-text-muted text-xs mb-3">The AI will never include these ingredients, even as optional.</p>
+                                <p class="text-sm font-medium mb-1">{% t "Dietary Restrictions" %}</p>
+                                <p class="page-text-muted text-xs mb-3">{% t "The AI will never include these ingredients, even as optional." %}</p>
                                 <div class="flex flex-wrap gap-2" id="dietary-chips">
                                     {% for val, label in dietary_options %}
                                     <button data-dietary="{{ val }}"
                                         class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors {% if val in user.dietary_restrictions %}pref-chip-active{% endif %}">
-                                        {{ label }}
+                                        {{ label|t }}
                                     </button>
                                     {% endfor %}
                                 </div>
@@ -237,13 +237,13 @@
 
                             <!-- Allergies -->
                             <div class="px-5 py-4">
-                                <p class="text-sm font-medium mb-1">Allergies</p>
-                                <p class="page-text-muted text-xs mb-3">Kept out of every recipe, including hidden sources like sauces and stocks. If one still turns up, the recipe shows a warning.</p>
+                                <p class="text-sm font-medium mb-1">{% t "Allergies" %}</p>
+                                <p class="page-text-muted text-xs mb-3">{% t "Kept out of every recipe, including hidden sources like sauces and stocks. If one still turns up, the recipe shows a warning." %}</p>
                                 <div class="flex flex-wrap gap-2" id="allergy-chips">
                                     {% for val, label, emoji in allergy_options %}
                                     <button data-allergy="{{ val }}"
                                         class="pref-chip pref-chip-allergy py-1.5 px-3 text-xs font-medium rounded-full border transition-colors {% if val in user.allergies %}pref-chip-active{% endif %}">
-                                        {{ emoji }} {{ label }}
+                                        {{ emoji }} {{ label|t }}
                                     </button>
                                     {% endfor %}
                                 </div>
@@ -251,23 +251,23 @@
 
                             <!-- Ingredients to avoid -->
                             <div class="px-5 py-4">
-                                <label for="avoid-input" class="text-sm font-medium mb-1 block">Ingredients I avoid</label>
-                                <p class="page-text-muted text-xs mb-3">Things you just don't like. Separate with commas — up to 20.</p>
+                                <label for="avoid-input" class="text-sm font-medium mb-1 block">{% t "Ingredients I avoid" %}</label>
+                                <p class="page-text-muted text-xs mb-3">{% t "Things you just don't like. Separate with commas — up to 20." %}</p>
                                 <input id="avoid-input" type="text" maxlength="600" autocomplete="off"
                                     value="{{ user.avoid_ingredients|join:', ' }}"
-                                    placeholder="e.g. coriander, mushrooms, olives"
+                                    placeholder="{% t "e.g. coriander, mushrooms, olives" %}"
                                     class="settings-input w-full px-3 py-2 text-sm border rounded-xl outline-none">
                             </div>
 
                             <!-- Cuisine preferences -->
                             <div class="px-5 py-4">
-                                <p class="text-sm font-medium mb-1">Cuisine Preferences</p>
-                                <p class="page-text-muted text-xs mb-3">Leans toward these when your request is open-ended.</p>
+                                <p class="text-sm font-medium mb-1">{% t "Cuisine Preferences" %}</p>
+                                <p class="page-text-muted text-xs mb-3">{% t "Leans toward these when your request is open-ended." %}</p>
                                 <div class="flex flex-wrap gap-2" id="cuisine-chips">
                                     {% for val, label in cuisine_options %}
                                     <button data-cuisine="{{ val }}"
                                         class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors {% if val in user.cuisine_preferences %}pref-chip-active{% endif %}">
-                                        {{ label }}
+                                        {{ label|t }}
                                     </button>
                                     {% endfor %}
                                 </div>
@@ -275,11 +275,11 @@
 
                             <!-- Save row -->
                             <div class="flex items-center justify-between px-5 py-3">
-                                <p id="prefs-saved-msg" class="text-xs text-green-600 font-medium hidden">✓ Preferences saved</p>
+                                <p id="prefs-saved-msg" class="text-xs text-green-600 font-medium hidden">{% t "✓ Preferences saved" %}</p>
                                 <span></span>
                                 <button id="save-prefs-btn"
                                     class="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl transition-colors">
-                                    Save Preferences
+                                    {% t "Save Preferences" %}
                                 </button>
                             </div>
                         </div>
@@ -288,15 +288,15 @@
                     <!-- Appearance -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Appearance</h2>
-                            <p class="page-text-muted text-xs">Customise how Recipe Chef looks and feels.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Appearance" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Customise how Recipe Chef looks and feels." %}</p>
                         </div>
 
                         <!-- Theme picker -->
                         <div class="settings-card rounded-2xl border overflow-hidden shadow-sm mb-4">
                             <div class="px-5 py-4 border-b">
-                                <p class="text-sm font-medium">Theme</p>
-                                <p class="page-text-muted text-xs mt-0.5">Choose your preferred colour mode</p>
+                                <p class="text-sm font-medium">{% t "Theme" %}</p>
+                                <p class="page-text-muted text-xs mt-0.5">{% t "Choose your preferred colour mode" %}</p>
                             </div>
                             <div class="p-4">
                                 <div class="grid grid-cols-3 gap-3">
@@ -313,7 +313,7 @@
                                             </div>
                                         </div>
                                         <div class="flex items-center justify-between px-3 py-2">
-                                            <span class="text-xs font-medium">Light</span>
+                                            <span class="text-xs font-medium">{% t "Light" %}</span>
                                             <svg class="theme-check {% if theme != 'light' %}hidden{% endif %} text-brand-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </div>
                                     </button>
@@ -330,7 +330,7 @@
                                             </div>
                                         </div>
                                         <div class="flex items-center justify-between px-3 py-2">
-                                            <span class="text-xs font-medium">Dark</span>
+                                            <span class="text-xs font-medium">{% t "Dark" %}</span>
                                             <svg class="theme-check {% if theme != 'dark' %}hidden{% endif %} text-brand-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </div>
                                     </button>
@@ -352,7 +352,7 @@
                                             </div>
                                         </div>
                                         <div class="flex items-center justify-between px-3 py-2">
-                                            <span class="text-xs font-medium">System</span>
+                                            <span class="text-xs font-medium">{% t "System" %}</span>
                                             <svg class="theme-check {% if theme != 'system' %}hidden{% endif %} text-brand-500 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                                         </div>
                                     </button>
@@ -370,20 +370,20 @@
                     <!-- Personalization -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Personalization</h2>
-                            <p class="page-text-muted text-xs">Control what the assistant knows about you.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Personalization" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Control what the assistant knows about you." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex items-center justify-between gap-4 px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Use my recipe preferences</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Share your diet, allergies, cuisines, skill level and servings with the AI. Turn off for generic recipes — allergy warnings on recipes still show.</p>
+                                    <p class="text-sm font-medium">{% t "Use my recipe preferences" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Share your diet, allergies, cuisines, skill level and servings with the AI. Turn off for generic recipes — allergy warnings on recipes still show." %}</p>
                                 </div>
                                 <button id="personalization-toggle" class="toggle-switch" role="switch" aria-checked="{{ user.personalization_enabled|yesno:'true,false' }}"><span class="toggle-thumb"></span></button>
                             </div>
                             <div id="personalization-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                Saved
+                                {% t "Saved" %}
                             </div>
                         </div>
                     </section>
@@ -392,10 +392,10 @@
                     <section>
                         <div class="mb-5 flex items-end justify-between gap-4">
                             <div>
-                                <h2 class="text-base font-semibold mb-0.5">Shared links</h2>
-                                <p class="page-text-muted text-xs">Anyone with these links can view the chat.</p>
+                                <h2 class="text-base font-semibold mb-0.5">{% t "Shared links" %}</h2>
+                                <p class="page-text-muted text-xs">{% t "Anyone with these links can view the chat." %}</p>
                             </div>
-                            <button id="revoke-all-links-btn" type="button" class="danger-btn shrink-0 {% if not shared_chats %}hidden{% endif %}">Revoke all</button>
+                            <button id="revoke-all-links-btn" type="button" class="danger-btn shrink-0 {% if not shared_chats %}hidden{% endif %}">{% t "Revoke all" %}</button>
                         </div>
                         <div id="shared-links-card" class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             {% for chat in shared_chats %}
@@ -405,13 +405,13 @@
                                     <p class="shared-link-url page-text-muted text-xs mt-0.5 truncate">{{ request.scheme }}://{{ request.get_host }}{% url 'public-chat' chat.id %}</p>
                                 </div>
                                 <div class="flex gap-2 shrink-0">
-                                    <button type="button" class="copy-link-btn account-btn">Copy link</button>
-                                    <button type="button" class="revoke-link-btn danger-btn">Revoke</button>
+                                    <button type="button" class="copy-link-btn account-btn">{% t "Copy link" %}</button>
+                                    <button type="button" class="revoke-link-btn danger-btn">{% t "Revoke" %}</button>
                                 </div>
                             </div>
                             {% endfor %}
                             <div id="shared-links-empty" class="px-5 py-6 text-center {% if shared_chats %}hidden{% endif %}">
-                                <p class="page-text-muted text-xs">You haven't shared any chats.</p>
+                                <p class="page-text-muted text-xs">{% t "You haven't shared any chats." %}</p>
                             </div>
                         </div>
                     </section>
@@ -419,8 +419,8 @@
                     <!-- Archived chats -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Archived chats</h2>
-                            <p class="page-text-muted text-xs">Archived chats are hidden from the sidebar. Sending a new message in one brings it back.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Archived chats" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Archived chats are hidden from the sidebar. Sending a new message in one brings it back." %}</p>
                         </div>
                         <div id="archived-card" class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             {% for chat in archived_chats %}
@@ -430,16 +430,16 @@
                                         {% if chat.is_locked %}<svg class="shrink-0 page-text-muted" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% endif %}
                                         <span class="truncate">{{ chat.title }}</span>
                                     </a>
-                                    <p class="page-text-muted text-xs mt-0.5">Started {{ chat.created_at|date:"j M Y" }}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Started {date}" date=chat.created_at|date:"j M Y" %}</p>
                                 </div>
                                 <div class="flex gap-2 shrink-0">
-                                    <button type="button" class="unarchive-btn account-btn">Unarchive</button>
-                                    <button type="button" class="archived-delete-btn danger-btn">Delete</button>
+                                    <button type="button" class="unarchive-btn account-btn">{% t "Unarchive" %}</button>
+                                    <button type="button" class="archived-delete-btn danger-btn">{% t "Delete" %}</button>
                                 </div>
                             </div>
                             {% endfor %}
                             <div id="archived-empty" class="px-5 py-6 text-center {% if archived_chats %}hidden{% endif %}">
-                                <p class="page-text-muted text-xs">No archived chats. Archive one from its ⋯ menu in the sidebar.</p>
+                                <p class="page-text-muted text-xs">{% t "No archived chats. Archive one from its ⋯ menu in the sidebar." %}</p>
                             </div>
                         </div>
                     </section>
@@ -447,19 +447,19 @@
                     <!-- Chat lock -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Chat lock</h2>
-                            <p class="page-text-muted text-xs">Lock chats from their ⋯ menu. A locked chat needs your 4-digit passcode to open.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Chat lock" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Lock chats from their ⋯ menu. A locked chat needs your 4-digit passcode to open." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Chat passcode</p>
-                                    <p id="chat-lock-status" class="page-text-muted text-xs mt-0.5">{% if chat_lock.has_passcode %}{{ locked_chat_count }} locked chat{{ locked_chat_count|pluralize }}.{% else %}No passcode set yet.{% endif %}</p>
+                                    <p class="text-sm font-medium">{% t "Chat passcode" %}</p>
+                                    <p id="chat-lock-status" class="page-text-muted text-xs mt-0.5">{% if chat_lock.has_passcode %}{% tn locked_chat_count "{n} locked chat." "{n} locked chats." %}{% else %}{% t "No passcode set yet." %}{% endif %}</p>
                                 </div>
                                 <div class="flex flex-wrap gap-2 shrink-0">
-                                    <button type="button" id="chat-passcode-btn" class="account-btn">{% if chat_lock.has_passcode %}Change passcode{% else %}Set passcode{% endif %}</button>
-                                    <button type="button" id="chat-passcode-reset-btn" class="account-btn {% if not chat_lock.has_passcode %}hidden{% endif %}">Forgot passcode</button>
-                                    <button type="button" id="chat-lock-now-btn" class="account-btn {% if not chat_lock.unlocked_until %}hidden{% endif %}">Lock now</button>
+                                    <button type="button" id="chat-passcode-btn" class="account-btn">{% if chat_lock.has_passcode %}{% t "Change passcode" %}{% else %}{% t "Set passcode" %}{% endif %}</button>
+                                    <button type="button" id="chat-passcode-reset-btn" class="account-btn {% if not chat_lock.has_passcode %}hidden{% endif %}">{% t "Forgot passcode" %}</button>
+                                    <button type="button" id="chat-lock-now-btn" class="account-btn {% if not chat_lock.unlocked_until %}hidden{% endif %}">{% t "Lock now" %}</button>
                                 </div>
                             </div>
                             <div id="chat-lock-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium"></div>
@@ -469,28 +469,28 @@
                     <!-- Chat history retention -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Chat history</h2>
-                            <p class="page-text-muted text-xs">Choose how long chats are kept.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Chat history" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Choose how long chats are kept." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="px-5 py-4">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div>
-                                        <p class="text-sm font-medium">Auto-delete chats</p>
-                                        <p class="page-text-muted text-xs mt-0.5">Deletes chats with no activity for this long. Pinned and locked chats are kept.</p>
+                                        <p class="text-sm font-medium">{% t "Auto-delete chats" %}</p>
+                                        <p class="page-text-muted text-xs mt-0.5">{% t "Deletes chats with no activity for this long. Pinned and locked chats are kept." %}</p>
                                     </div>
                                     <select id="retention-select" data-saved="{{ user.history_retention_days }}"
                                         class="settings-input shrink-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                         {% for days, label in retention_choices %}
-                                        <option value="{{ days }}" {% if days == user.history_retention_days %}selected{% endif %}>{{ label }}</option>
+                                        <option value="{{ days }}" {% if days == user.history_retention_days %}selected{% endif %}>{{ label|t }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>
                                 <div id="retention-confirm" class="hidden mt-4 space-y-2">
-                                    <p class="page-text-muted text-xs">Unpinned chats with no activity in the last <strong id="retention-confirm-label"></strong> will be deleted now, and automatically from then on.</p>
+                                    <p class="page-text-muted text-xs">{% t "Unpinned chats with no activity in the last" %} <strong id="retention-confirm-label"></strong> {% t "will be deleted now, and automatically from then on." %}</p>
                                     <div class="flex gap-2">
-                                        <button id="retention-confirm-btn" type="button" class="danger-btn-solid">Turn on auto-delete</button>
-                                        <button id="retention-cancel-btn" type="button" class="account-btn">Cancel</button>
+                                        <button id="retention-confirm-btn" type="button" class="danger-btn-solid">{% t "Turn on auto-delete" %}</button>
+                                        <button id="retention-cancel-btn" type="button" class="account-btn">{% t "Cancel" %}</button>
                                     </div>
                                     <p id="retention-error" class="account-error text-xs hidden"></p>
                                 </div>
@@ -502,16 +502,16 @@
                     <!-- Data export -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Your data</h2>
-                            <p class="page-text-muted text-xs">Get a copy of everything stored about you.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Your data" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Get a copy of everything stored about you." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex items-center justify-between gap-4 px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Export data</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Account, preferences, chats and messages as a JSON file</p>
+                                    <p class="text-sm font-medium">{% t "Export data" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Account, preferences, chats and messages as a JSON file" %}</p>
                                 </div>
-                                <a href="{% url 'export_data' %}" class="account-btn shrink-0" download>Download</a>
+                                <a href="{% url 'export_data' %}" class="account-btn shrink-0" download>{% t "Download" %}</a>
                             </div>
                         </div>
                     </section>
@@ -522,41 +522,41 @@
                 <div id="panel-integrations" class="settings-panel hidden space-y-10">
                     {% if integrations_locked %}
                     <div class="billing-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <span class="inline-flex items-start gap-2"><svg class="lock-icon shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Integrations (calendar feed, Todoist, webhooks and API access) are part of <strong>Pro</strong>.</span></span>
-                        <a href="{% url 'billing' %}" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0 text-center">Upgrade to Pro</a>
+                        <span class="inline-flex items-start gap-2"><svg class="lock-icon shrink-0 mt-0.5" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>{% t "Integrations (calendar feed, Todoist, webhooks and API access) are part of" %} <strong>{% t "Pro" %}</strong>.</span></span>
+                        <a href="{% url 'billing' %}" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0 text-center">{% t "Upgrade to Pro" %}</a>
                     </div>
                     {% endif %}
 
                     <!-- Calendar feed -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Calendar {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
-                            <p class="page-text-muted text-xs">Subscribe to your meal plans in Google, Apple or Outlook Calendar.</p>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">{% t "Calendar" %} {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% t "Pro" %}</span>{% endif %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Subscribe to your meal plans in Google, Apple or Outlook Calendar." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div id="calendar-off" class="flex items-center justify-between gap-4 px-5 py-4 {% if calendar_urls %}hidden{% endif %}">
                                 <div>
-                                    <p class="text-sm font-medium">Meal plan calendar feed</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Each meal plan day appears as an all-day event. New plans show up automatically.</p>
+                                    <p class="text-sm font-medium">{% t "Meal plan calendar feed" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Each meal plan day appears as an all-day event. New plans show up automatically." %}</p>
                                 </div>
-                                <button id="calendar-enable-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Turn on</button>
+                                <button id="calendar-enable-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">{% t "Turn on" %}</button>
                             </div>
                             <div id="calendar-on" class="px-5 py-4 space-y-3 {% if not calendar_urls %}hidden{% endif %}">
                                 <div>
-                                    <p class="text-sm font-medium">Your private feed URL</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Anyone with this link can see your meal plans. Regenerate it if it leaks.</p>
+                                    <p class="text-sm font-medium">{% t "Your private feed URL" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Anyone with this link can see your meal plans. Regenerate it if it leaks." %}</p>
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input id="calendar-url" type="text" readonly value="{{ calendar_urls.https }}"
                                         class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono outline-none">
-                                    <button type="button" class="copy-btn account-btn shrink-0" data-copy-from="calendar-url">Copy</button>
+                                    <button type="button" class="copy-btn account-btn shrink-0" data-copy-from="calendar-url">{% t "Copy" %}</button>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <a id="calendar-google-link" target="_blank" rel="noopener" class="account-btn"
-                                       href="https://calendar.google.com/calendar/r?cid={{ calendar_urls.webcal|urlencode:'' }}">Add to Google Calendar</a>
-                                    <a id="calendar-webcal-link" class="account-btn" href="{{ calendar_urls.webcal }}">Add to Apple / Outlook</a>
-                                    <button id="calendar-regenerate-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="account-btn">Regenerate link</button>
-                                    <button id="calendar-disable-btn" type="button" class="danger-btn">Turn off</button>
+                                       href="https://calendar.google.com/calendar/r?cid={{ calendar_urls.webcal|urlencode:'' }}">{% t "Add to Google Calendar" %}</a>
+                                    <a id="calendar-webcal-link" class="account-btn" href="{{ calendar_urls.webcal }}">{% t "Add to Apple / Outlook" %}</a>
+                                    <button id="calendar-regenerate-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="account-btn">{% t "Regenerate link" %}</button>
+                                    <button id="calendar-disable-btn" type="button" class="danger-btn">{% t "Turn off" %}</button>
                                 </div>
                             </div>
                         </div>
@@ -565,28 +565,28 @@
                     <!-- Todoist -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Todoist {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
-                            <p class="page-text-muted text-xs">Send a recipe's ingredients to Todoist as a shopping list.</p>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Todoist {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% t "Pro" %}</span>{% endif %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Send a recipe's ingredients to Todoist as a shopping list." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div id="todoist-off" class="px-5 py-4 space-y-3 {% if integrations.todoist_token %}hidden{% endif %}">
                                 <div>
-                                    <p class="text-sm font-medium">Connect with an API token</p>
-                                    <p class="page-text-muted text-xs mt-0.5">In Todoist, open Settings → Integrations → Developer and copy your API token.</p>
+                                    <p class="text-sm font-medium">{% t "Connect with an API token" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "In Todoist, open Settings → Integrations → Developer and copy your API token." %}</p>
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2">
-                                    <input id="todoist-token" type="password"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} autocomplete="off" placeholder="Todoist API token"
+                                    <input id="todoist-token" type="password"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} autocomplete="off" placeholder="{% t "Todoist API token" %}"
                                         class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
-                                    <button id="todoist-connect-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Connect</button>
+                                    <button id="todoist-connect-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">{% t "Connect" %}</button>
                                 </div>
                                 <p id="todoist-error" class="account-error text-xs hidden"></p>
                             </div>
                             <div id="todoist-on" class="flex items-center justify-between gap-4 px-5 py-4 {% if not integrations.todoist_token %}hidden{% endif %}">
                                 <div class="min-w-0">
-                                    <p class="text-sm font-medium">Connected</p>
-                                    <p class="page-text-muted text-xs mt-0.5 truncate">Signed in as <span id="todoist-account">{{ integrations.todoist_account }}</span> · use "Send shopping list to Todoist" on any recipe</p>
+                                    <p class="text-sm font-medium">{% t "Connected" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5 truncate">{% t "Signed in as" %} <span id="todoist-account">{{ integrations.todoist_account }}</span> {% t '· use "Send shopping list to Todoist" on any recipe' %}</p>
                                 </div>
-                                <button id="todoist-disconnect-btn" type="button" class="danger-btn shrink-0">Disconnect</button>
+                                <button id="todoist-disconnect-btn" type="button" class="danger-btn shrink-0">{% t "Disconnect" %}</button>
                             </div>
                         </div>
                     </section>
@@ -594,39 +594,39 @@
                     <!-- Webhook -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">Webhook {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
-                            <p class="page-text-muted text-xs">Send every new recipe and meal plan to Zapier, Make or your own server.</p>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">{% t "Webhook" %} {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% t "Pro" %}</span>{% endif %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Send every new recipe and meal plan to Zapier, Make or your own server." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="px-5 py-4 space-y-3">
                                 <div>
-                                    <p class="text-sm font-medium">Endpoint URL</p>
-                                    <p class="page-text-muted text-xs mt-0.5">We POST JSON events (<code>recipe.created</code>, <code>pantry.created</code>, <code>meal_plan.created</code>). Must be a public https URL.</p>
+                                    <p class="text-sm font-medium">{% t "Endpoint URL" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "We POST JSON events (" %}<code>recipe.created</code>, <code>pantry.created</code>, <code>meal_plan.created</code>{% t "). Must be a public https URL." %}</p>
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2">
-                                    <input id="webhook-url" type="url"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} placeholder="https://hooks.zapier.com/…" value="{{ integrations.webhook_url }}"
+                                    <input id="webhook-url" type="url"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} placeholder="{% t "https://hooks.zapier.com/…" %}" value="{{ integrations.webhook_url }}"
                                         class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
-                                    <button id="webhook-save-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">Save</button>
+                                    <button id="webhook-save-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors shrink-0">{% t "Save" %}</button>
                                 </div>
                                 <p id="webhook-error" class="account-error text-xs hidden"></p>
                             </div>
                             <div id="webhook-details" class="px-5 py-4 space-y-3 {% if not integrations.webhook_url %}hidden{% endif %}">
                                 <div>
-                                    <p class="text-sm font-medium">Signing secret</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Verify the <code>X-RecipeChef-Signature</code> header: <code>sha256=</code> HMAC-SHA256 of the raw body with this secret.</p>
+                                    <p class="text-sm font-medium">{% t "Signing secret" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Verify the" %} <code>X-RecipeChef-Signature</code> {% t "header:" %} <code>sha256=</code> {% t "HMAC-SHA256 of the raw body with this secret." %}</p>
                                 </div>
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input id="webhook-secret" type="password" readonly value="{{ integrations.webhook_secret }}"
                                         class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono outline-none">
                                     <div class="flex gap-2">
-                                        <button id="webhook-secret-toggle" type="button" class="account-btn">Show</button>
-                                        <button type="button" class="copy-btn account-btn" data-copy-from="webhook-secret">Copy</button>
+                                        <button id="webhook-secret-toggle" type="button" class="account-btn">{% t "Show" %}</button>
+                                        <button type="button" class="copy-btn account-btn" data-copy-from="webhook-secret">{% t "Copy" %}</button>
                                     </div>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <button id="webhook-test-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="account-btn">Send test event</button>
-                                    <button id="webhook-delete-btn" type="button" class="danger-btn">Remove webhook</button>
-                                    <span id="webhook-status" class="page-text-muted text-xs">{% if integrations.webhook_last_status %}Last delivery: {{ integrations.webhook_last_status }} · {{ integrations.webhook_last_delivery_at|timesince }} ago{% endif %}</span>
+                                    <button id="webhook-test-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="account-btn">{% t "Send test event" %}</button>
+                                    <button id="webhook-delete-btn" type="button" class="danger-btn">{% t "Remove webhook" %}</button>
+                                    <span id="webhook-status" class="page-text-muted text-xs">{% if integrations.webhook_last_status %}{% t "Last delivery: {status} · {when} ago" status=integrations.webhook_last_status when=integrations.webhook_last_delivery_at|timesince %}{% endif %}</span>
                                 </div>
                             </div>
                         </div>
@@ -635,30 +635,30 @@
                     <!-- API token -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">API access {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Pro</span>{% endif %}</h2>
-                            <p class="page-text-muted text-xs">A personal token for reading your chats and recipes from scripts. Read-only.</p>
+                            <h2 class="text-base font-semibold mb-0.5 flex items-center gap-2">{% t "API access" %} {% if integrations_locked %}<span class="plan-chip plan-chip-pro integrations-pro-chip"><svg class="lock-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% t "Pro" %}</span>{% endif %}</h2>
+                            <p class="page-text-muted text-xs">{% t "A personal token for reading your chats and recipes from scripts. Read-only." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
                                 <div class="min-w-0">
-                                    <p class="text-sm font-medium">Personal API token</p>
-                                    <p id="api-token-summary" class="page-text-muted text-xs mt-0.5">{% if integrations.api_token_prefix %}<code>{{ integrations.api_token_prefix }}…</code> · created {{ integrations.api_token_created_at|date:"M j, Y" }}{% else %}No token yet{% endif %}</p>
+                                    <p class="text-sm font-medium">{% t "Personal API token" %}</p>
+                                    <p id="api-token-summary" class="page-text-muted text-xs mt-0.5">{% if integrations.api_token_prefix %}<code>{{ integrations.api_token_prefix }}…</code> · {% t "created {date}" date=integrations.api_token_created_at|date:"M j, Y" %}{% else %}{% t "No token yet" %}{% endif %}</p>
                                 </div>
                                 <div class="flex gap-2 shrink-0">
-                                    <button id="api-token-generate-btn" type="button"{% if integrations_locked %} disabled title="Part of Pro"{% endif %} class="account-btn">{% if integrations.api_token_prefix %}Regenerate{% else %}Generate token{% endif %}</button>
-                                    <button id="api-token-revoke-btn" type="button" class="danger-btn {% if not integrations.api_token_prefix %}hidden{% endif %}">Revoke</button>
+                                    <button id="api-token-generate-btn" type="button"{% if integrations_locked %} disabled title="{% t "Part of Pro" %}"{% endif %} class="account-btn">{% if integrations.api_token_prefix %}{% t "Regenerate" %}{% else %}{% t "Generate token" %}{% endif %}</button>
+                                    <button id="api-token-revoke-btn" type="button" class="danger-btn {% if not integrations.api_token_prefix %}hidden{% endif %}">{% t "Revoke" %}</button>
                                 </div>
                             </div>
                             <div id="api-token-new" class="hidden px-5 py-4 space-y-2">
-                                <p class="text-xs font-medium">Copy your token now — it won't be shown again.</p>
+                                <p class="text-xs font-medium">{% t "Copy your token now — it won't be shown again." %}</p>
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input id="api-token-value" type="text" readonly
                                         class="settings-input flex-1 min-w-0 px-3 py-2 border rounded-xl text-xs font-mono outline-none">
-                                    <button type="button" class="copy-btn account-btn shrink-0" data-copy-from="api-token-value">Copy</button>
+                                    <button type="button" class="copy-btn account-btn shrink-0" data-copy-from="api-token-value">{% t "Copy" %}</button>
                                 </div>
                             </div>
                             <div class="px-5 py-4 space-y-1.5">
-                                <p class="page-text-muted text-xs">Endpoints: <code>chats/</code>, <code>chats/&lt;id&gt;/</code>, <code>recipes/</code></p>
+                                <p class="page-text-muted text-xs">{% t "Endpoints:" %} <code>chats/</code>, <code>chats/&lt;id&gt;/</code>, <code>recipes/</code></p>
                                 <pre class="api-example text-xs rounded-xl px-3 py-2 overflow-x-auto"><code>curl -H "Authorization: Bearer &lt;token&gt;" {{ api_base_url }}recipes/</code></pre>
                             </div>
                         </div>
@@ -673,25 +673,25 @@
                     <!-- Plan & billing -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Plan &amp; billing</h2>
-                            <p class="page-text-muted text-xs">Your subscription, managed securely by Stripe.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Plan & billing" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Your subscription, managed securely by Stripe." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border overflow-hidden shadow-sm">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">You're on <span class="billing-plan-name">{{ user_plan_name }}</span></p>
+                                    <p class="text-sm font-medium">{% t "You're on" %} <span class="billing-plan-name">{{ user_plan_name|t }}</span></p>
                                     <p class="page-text-muted text-xs mt-0.5">
-                                        {% if user_is_admin %}Admin account — every model and feature, no daily limit
-                                        {% elif user.subscription.cancel_at_period_end and user.subscription.current_period_end %}Ends on {{ user.subscription.current_period_end|date:"M j, Y" }}
-                                        {% elif user.subscription.current_period_end and user_plan != "free" %}Renews on {{ user.subscription.current_period_end|date:"M j, Y" }}{% if user.subscription.interval %} · billed {{ user.subscription.interval }}ly{% endif %}
-                                        {% elif trial.ended %}Your free trial has ended — upgrade to keep making new recipes
-                                        {% elif trial %}{{ trial.days_left }} day{{ trial.days_left|pluralize }} left · then Plus or Pro to keep cooking
-                                        {% elif user_plan == "free" %}Upgrade for more models, more recipes and AI planning
-                                        {% else %}Complimentary plan{% endif %}
+                                        {% if user_is_admin %}{% t "Admin account — every model and feature, no daily limit" %}
+                                        {% elif user.subscription.cancel_at_period_end and user.subscription.current_period_end %}{% t "Ends on {date}" date=user.subscription.current_period_end|date:"M j, Y" %}
+                                        {% elif user.subscription.current_period_end and user_plan != "free" %}{% t "Renews on {date}" date=user.subscription.current_period_end|date:"M j, Y" %}{% if user.subscription.interval == "month" %} · {% t "billed monthly" %}{% elif user.subscription.interval == "year" %} · {% t "billed yearly" %}{% endif %}
+                                        {% elif trial.ended %}{% t "Your free trial has ended — upgrade to keep making new recipes" %}
+                                        {% elif trial %}{% tn trial.days_left "{n} day left · then Plus or Pro to keep cooking" "{n} days left · then Plus or Pro to keep cooking" %}
+                                        {% elif user_plan == "free" %}{% t "Upgrade for more models, more recipes and AI planning" %}
+                                        {% else %}{% t "Complimentary plan" %}{% endif %}
                                     </p>
                                 </div>
                                 <a href="{% url 'billing' %}" class="{% if user_plan == 'pro' %}account-btn{% else %}px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors{% endif %} shrink-0 text-center">
-                                    {% if user_plan == "pro" %}View plans{% else %}Upgrade{% endif %}
+                                    {% if user_plan == "pro" %}{% t "View plans" %}{% else %}{% t "Upgrade" %}{% endif %}
                                 </a>
                             </div>
                         </div>
@@ -701,8 +701,8 @@
                     <!-- Account info -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Account</h2>
-                            <p class="page-text-muted text-xs">Your sign-in email and account details.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Account" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Your sign-in email and account details." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
 
@@ -710,35 +710,35 @@
                             <div class="px-5 py-4">
                                 <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                                     <div class="sm:w-40 shrink-0">
-                                        <p class="text-sm font-medium">Email</p>
-                                        <p class="page-text-muted text-xs mt-0.5">Used to sign in</p>
+                                        <p class="text-sm font-medium">{% t "Email" %}</p>
+                                        <p class="page-text-muted text-xs mt-0.5">{% t "Used to sign in" %}</p>
                                     </div>
                                     <div class="flex flex-1 items-center justify-between gap-3 min-w-0">
                                         <span id="account-email" class="text-sm truncate">{{ user.email }}</span>
-                                        <button id="change-email-btn" type="button" class="account-btn shrink-0">Change</button>
+                                        <button id="change-email-btn" type="button" class="account-btn shrink-0">{% t "Change" %}</button>
                                     </div>
                                 </div>
 
                                 <!-- Change email flow -->
                                 <div id="email-change-form" class="hidden mt-4 sm:pl-43 space-y-3">
                                     <div id="email-step-address" class="flex flex-col sm:flex-row gap-2">
-                                        <input id="new-email" type="email" placeholder="New email address" autocomplete="email"
+                                        <input id="new-email" type="email" placeholder="{% t "New email address" %}" autocomplete="email"
                                             class="settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                         <div class="flex gap-2">
                                             <button id="send-email-code-btn" type="button"
-                                                class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">Send code</button>
-                                            <button type="button" class="email-change-cancel account-btn">Cancel</button>
+                                                class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">{% t "Send code" %}</button>
+                                            <button type="button" class="email-change-cancel account-btn">{% t "Cancel" %}</button>
                                         </div>
                                     </div>
                                     <div id="email-step-code" class="hidden space-y-2">
-                                        <p class="page-text-muted text-xs">Enter the 6-digit code sent to <strong id="pending-email"></strong>.</p>
+                                        <p class="page-text-muted text-xs">{% t "Enter the 6-digit code sent to" %} <strong id="pending-email"></strong>.</p>
                                         <div class="flex flex-col sm:flex-row gap-2">
                                             <input id="email-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"
                                                 class="settings-input sm:w-36 px-3 py-2 border rounded-xl text-sm tracking-widest outline-none transition-all">
                                             <div class="flex gap-2">
                                                 <button id="verify-email-code-btn" type="button"
-                                                    class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">Verify</button>
-                                                <button type="button" class="email-change-cancel account-btn">Cancel</button>
+                                                    class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-xl transition-colors">{% t "Verify" %}</button>
+                                                <button type="button" class="email-change-cancel account-btn">{% t "Cancel" %}</button>
                                             </div>
                                         </div>
                                     </div>
@@ -747,21 +747,21 @@
                             </div>
 
                             <div class="flex items-center justify-between gap-3 px-5 py-4">
-                                <p class="text-sm font-medium">Signed in with</p>
+                                <p class="text-sm font-medium">{% t "Signed in with" %}</p>
                                 <span class="page-text-muted text-sm">{{ auth_method_label|default:"—" }}</span>
                             </div>
                             <div class="flex items-center justify-between gap-3 px-5 py-4">
-                                <p class="text-sm font-medium">Member since</p>
+                                <p class="text-sm font-medium">{% t "Member since" %}</p>
                                 <span class="page-text-muted text-sm">{{ user.date_joined|date:"F j, Y" }}</span>
                             </div>
                             <div class="flex items-center justify-between gap-3 px-5 py-4">
-                                <p class="text-sm font-medium">Activity</p>
-                                <span id="account-activity" class="page-text-muted text-sm">{{ chat_count }} chat{{ chat_count|pluralize }} · {{ recipe_count }} repl{{ recipe_count|pluralize:"y,ies" }}</span>
+                                <p class="text-sm font-medium">{% t "Activity" %}</p>
+                                <span id="account-activity" class="page-text-muted text-sm">{% tn chat_count "{n} chat" "{n} chats" %} · {% tn recipe_count "{n} reply" "{n} replies" %}</span>
                             </div>
 
                             <div id="email-saved-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                Email updated
+                                {% t "Email updated" %}
                             </div>
                         </div>
                     </section>
@@ -769,23 +769,23 @@
                     <!-- Sessions -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Sessions</h2>
-                            <p class="page-text-muted text-xs">Manage where you're signed in.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Sessions" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "Manage where you're signed in." %}</p>
                         </div>
                         <div class="settings-card rounded-2xl border divide-y overflow-hidden shadow-sm">
                             <div class="flex items-center justify-between gap-4 px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Sign out</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Sign out of Recipe Chef on this device</p>
+                                    <p class="text-sm font-medium">{% t "Sign out" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Sign out of Recipe Chef on this device" %}</p>
                                 </div>
-                                <button id="account-logout-btn" type="button" class="account-btn shrink-0">Sign out</button>
+                                <button id="account-logout-btn" type="button" class="account-btn shrink-0">{% t "Sign out" %}</button>
                             </div>
                             <div class="flex items-center justify-between gap-4 px-5 py-4">
                                 <div>
-                                    <p class="text-sm font-medium">Sign out of other devices</p>
-                                    <p class="page-text-muted text-xs mt-0.5">Ends every session except this one</p>
+                                    <p class="text-sm font-medium">{% t "Sign out of other devices" %}</p>
+                                    <p class="page-text-muted text-xs mt-0.5">{% t "Ends every session except this one" %}</p>
                                 </div>
-                                <button id="sign-out-others-btn" type="button" class="account-btn shrink-0">Sign out others</button>
+                                <button id="sign-out-others-btn" type="button" class="account-btn shrink-0">{% t "Sign out others" %}</button>
                             </div>
                             <div id="sessions-msg" class="hidden flex items-center gap-2 px-5 py-2.5 text-xs font-medium"></div>
                         </div>
@@ -794,26 +794,26 @@
                     <!-- Danger zone -->
                     <section>
                         <div class="mb-5">
-                            <h2 class="text-base font-semibold mb-0.5">Danger zone</h2>
-                            <p class="page-text-muted text-xs">These actions are permanent and can't be undone.</p>
+                            <h2 class="text-base font-semibold mb-0.5">{% t "Danger zone" %}</h2>
+                            <p class="page-text-muted text-xs">{% t "These actions are permanent and can't be undone." %}</p>
                         </div>
                         <div class="settings-card danger-card rounded-2xl border divide-y overflow-hidden shadow-sm">
 
                             <div class="danger-row px-5 py-4" data-confirm="DELETE" data-url="{% url 'delete_all_chats' %}">
                                 <div class="flex items-center justify-between gap-4">
                                     <div>
-                                        <p class="text-sm font-medium">Delete chat history</p>
-                                        <p class="page-text-muted text-xs mt-0.5">Removes all chats, recipes and uploaded images</p>
+                                        <p class="text-sm font-medium">{% t "Delete chat history" %}</p>
+                                        <p class="page-text-muted text-xs mt-0.5">{% t "Removes all chats, recipes and uploaded images" %}</p>
                                     </div>
-                                    <button type="button" class="danger-open danger-btn shrink-0">Delete history</button>
+                                    <button type="button" class="danger-open danger-btn shrink-0">{% t "Delete history" %}</button>
                                 </div>
                                 <div class="danger-confirm hidden mt-4 space-y-2">
-                                    <p class="page-text-muted text-xs">Type <strong>DELETE</strong> to confirm.</p>
+                                    <p class="page-text-muted text-xs">{% t "Type" %} <strong>{% t "DELETE" %}</strong> {% t "to confirm." %}</p>
                                     <div class="flex flex-col sm:flex-row gap-2">
                                         <input type="text" autocomplete="off" class="danger-input settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                         <div class="flex gap-2">
-                                            <button type="button" class="danger-submit danger-btn-solid" disabled>Delete history</button>
-                                            <button type="button" class="danger-cancel account-btn">Cancel</button>
+                                            <button type="button" class="danger-submit danger-btn-solid" disabled>{% t "Delete history" %}</button>
+                                            <button type="button" class="danger-cancel account-btn">{% t "Cancel" %}</button>
                                         </div>
                                     </div>
                                     <p class="danger-error account-error text-xs hidden"></p>
@@ -823,18 +823,18 @@
                             <div class="danger-row px-5 py-4" data-confirm="{{ user.email }}" data-url="{% url 'delete_account' %}">
                                 <div class="flex items-center justify-between gap-4">
                                     <div>
-                                        <p class="text-sm font-medium">Delete account</p>
-                                        <p class="page-text-muted text-xs mt-0.5">Permanently deletes your account and all of its data</p>
+                                        <p class="text-sm font-medium">{% t "Delete account" %}</p>
+                                        <p class="page-text-muted text-xs mt-0.5">{% t "Permanently deletes your account and all of its data" %}</p>
                                     </div>
-                                    <button type="button" class="danger-open danger-btn shrink-0">Delete account</button>
+                                    <button type="button" class="danger-open danger-btn shrink-0">{% t "Delete account" %}</button>
                                 </div>
                                 <div class="danger-confirm hidden mt-4 space-y-2">
-                                    <p class="page-text-muted text-xs">Type your email <strong class="account-confirm-email">{{ user.email }}</strong> to confirm.</p>
+                                    <p class="page-text-muted text-xs">{% t "Type your email" %} <strong class="account-confirm-email">{{ user.email }}</strong> {% t "to confirm." %}</p>
                                     <div class="flex flex-col sm:flex-row gap-2">
                                         <input type="text" autocomplete="off" class="danger-input settings-input flex-1 px-3 py-2 border rounded-xl text-sm outline-none transition-all">
                                         <div class="flex gap-2">
-                                            <button type="button" class="danger-submit danger-btn-solid" disabled>Delete account</button>
-                                            <button type="button" class="danger-cancel account-btn">Cancel</button>
+                                            <button type="button" class="danger-submit danger-btn-solid" disabled>{% t "Delete account" %}</button>
+                                            <button type="button" class="danger-cancel account-btn">{% t "Cancel" %}</button>
                                         </div>
                                     </div>
                                     <p class="danger-error account-error text-xs hidden"></p>
@@ -843,7 +843,7 @@
 
                             <div id="history-deleted-msg" class="hidden flex items-center gap-2 px-5 py-2.5 bg-green-50 text-green-700 text-xs font-medium">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                Chat history deleted
+                                {% t "Chat history deleted" %}
                             </div>
                         </div>
                     </section>

@@ -4,13 +4,13 @@
     <div class="flex items-center justify-between px-3 py-3.5 border-b border-zinc-800/60 shrink-0">
         <div class="sidebar-logo-wrap sc-hide flex items-center gap-2.5 min-w-0">
             <div class="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-sm leading-none shrink-0">🍳</div>
-            <span class="sc-hide text-white font-semibold text-sm tracking-tight truncate">Recipe Chef</span>
+            <span class="sc-hide text-white font-semibold text-sm tracking-tight truncate">{% t "Recipe Chef" %}</span>
         </div>
         <div class="flex items-center gap-0.5 shrink-0">
             <a href="{% url 'chat' %}"
                 id="new-chat-btn"
                 class="sc-hide text-zinc-500 hover:text-white hover:bg-zinc-800 p-1.5 rounded-md transition-colors"
-                title="New chat"
+                title="{% t "New chat" %}"
             >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -20,7 +20,7 @@
             {% if user.is_authenticated %}
             <a href="{% url 'cookbook' %}"
                 class="sc-hide text-zinc-500 hover:text-white hover:bg-zinc-800 p-1.5 rounded-md transition-colors{% if request.resolver_match.app_name == 'cookbook' or request.path|slice:':10' == '/cookbook/' %} text-white bg-zinc-800{% endif %}"
-                title="My Recipes" aria-label="My Recipes">
+                title="{% t "My Recipes" %}" aria-label="{% t "My Recipes" %}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
             </a>
             {% endif %}
@@ -28,7 +28,7 @@
             <button
                 id="sidebar-collapse-btn"
                 class="hidden md:flex text-zinc-500 hover:text-white hover:bg-zinc-800 p-1.5 rounded-md transition-colors"
-                title="Collapse sidebar"
+                title="{% t "Collapse sidebar" %}"
             >
                 <svg id="collapse-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m15 18-6-6 6-6"/>
@@ -41,9 +41,9 @@
     <!-- Chats / Lists tabs -->
     <div class="sc-hide px-3 pt-3 shrink-0">
         <div id="sidebar-tabs" class="sidebar-tabs" role="tablist">
-            <button type="button" class="sidebar-tab active" data-sidebar-tab="chats" role="tab" aria-selected="true">Chats</button>
-            <button type="button" class="sidebar-tab" data-sidebar-tab="lists" role="tab" aria-selected="false">Lists</button>
-            <button type="button" class="sidebar-tab" data-sidebar-tab="pantry" role="tab" aria-selected="false">Pantry</button>
+            <button type="button" class="sidebar-tab active" data-sidebar-tab="chats" role="tab" aria-selected="true">{% t "Chats" %}</button>
+            <button type="button" class="sidebar-tab" data-sidebar-tab="lists" role="tab" aria-selected="false">{% t "Lists" %}</button>
+            <button type="button" class="sidebar-tab" data-sidebar-tab="pantry" role="tab" aria-selected="false">{% t "Pantry" %}</button>
         </div>
     </div>
     {% endif %}
@@ -57,11 +57,11 @@
             <input
                 id="sidebar-search"
                 type="text"
-                placeholder="Search conversations..."
+                placeholder="{% t "Search conversations..." %}"
                 class="bg-transparent text-zinc-300 text-xs placeholder-zinc-600 outline-none w-full"
                 autocomplete="off"
             >
-            <button id="sidebar-search-clear" class="hidden text-zinc-600 hover:text-zinc-300 transition-colors shrink-0" title="Clear search">
+            <button id="sidebar-search-clear" class="hidden text-zinc-600 hover:text-zinc-300 transition-colors shrink-0" title="{% t "Clear search" %}">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 6 6 18M6 6l12 12"/>
                 </svg>
@@ -76,7 +76,7 @@
         <div id="sidebar-section-pinned">
             <button type="button" class="pinned-toggle" aria-expanded="true" aria-controls="sidebar-list-pinned">
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/></svg>
-                Pinned
+                {% t "Pinned" %}
                 <svg class="pinned-chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="sidebar-list-pinned" class="space-y-0.5">
@@ -89,7 +89,7 @@
                     </a>
                     {% if chat.is_locked %}<svg class="chat-lock-icon shrink-0 text-zinc-600" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{% endif %}
                     <button class="chat-menu-btn shrink-0 {% if chat.id == active_id %}opacity-100{% else %}opacity-0 group-hover:opacity-100{% endif %} focus:opacity-100 p-1.5 mr-1 rounded text-zinc-500 hover:text-zinc-200 hover:bg-zinc-700 transition-opacity"
-                            data-chat-id="{{ chat.id }}" data-chat-title="{{ chat.title }}" data-pinned="true" data-locked="{{ chat.is_locked|yesno:'true,false' }}" data-public="{{ chat.is_public|yesno:'true,false' }}" title="Options">
+                            data-chat-id="{{ chat.id }}" data-chat-title="{{ chat.title }}" data-pinned="true" data-locked="{{ chat.is_locked|yesno:'true,false' }}" data-public="{{ chat.is_public|yesno:'true,false' }}" title="{% t "Options" %}">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                             <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
                         </svg>
@@ -101,7 +101,7 @@
         {% endif %}
         {% for section in sidebar_sections %}{% if section.chats %}
         <div id="sidebar-section-{{ section.key }}">
-            <p class="text-zinc-600 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 {% if section.key == 'today' %}pt-1{% else %}pt-1.5{% endif %}">{{ section.label }}</p>
+            <p class="text-zinc-600 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 {% if section.key == 'today' %}pt-1{% else %}pt-1.5{% endif %}">{{ section.label|t }}</p>
             <div id="sidebar-list-{{ section.key }}" class="space-y-0.5">
                 {% for chat in section.chats %}{% include "partials/sidebar_chat_item.html" with bucket=section.key %}{% endfor %}
             </div>
@@ -110,13 +110,13 @@
         {% if sidebar_more_before %}
         <!-- Older chats load when this scrolls into view (sidebar.js: loadMoreChats) -->
         <div id="sidebar-more" class="sidebar-more" data-before="{{ sidebar_more_before }}">
-            <button type="button" id="sidebar-more-btn" class="sidebar-more-btn">Show more chats</button>
+            <button type="button" id="sidebar-more-btn" class="sidebar-more-btn">{% t "Show more chats" %}</button>
         </div>
         {% endif %}
         {% if not chats_today and not chats_yesterday and not chats_week and not chats_older and not chats_pinned %}
         <div id="sidebar-empty" class="flex flex-col items-center gap-2 py-8 px-4">
             <div class="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center text-base">🍳</div>
-            <p class="text-zinc-600 text-xs text-center">No conversations yet.<br>Start a new chat!</p>
+            <p class="text-zinc-600 text-xs text-center">{% t "No conversations yet." %}<br>{% t "Start a new chat!" %}</p>
         </div>
         {% endif %}
         {% endwith %}
@@ -150,26 +150,26 @@
 
     <!-- Collapsed icon rail (shown only when collapsed) -->
     <div class="sc-show hidden flex-1 flex-col items-center gap-1 pt-3 px-1.5">
-        <button id="new-chat-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="New chat">
+        <button id="new-chat-btn-icon" class="w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="{% t "New chat" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
             </svg>
         </button>
         {% if user.is_authenticated %}
-        <a href="{% url 'cookbook' %}" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors{% if request.resolver_match.app_name == 'cookbook' or request.path|slice:':10' == '/cookbook/' %} is-active" aria-current="page{% endif %}" title="My Recipes" aria-label="My Recipes">
+        <a href="{% url 'cookbook' %}" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors{% if request.resolver_match.app_name == 'cookbook' or request.path|slice:':10' == '/cookbook/' %} is-active" aria-current="page{% endif %}" title="{% t "My Recipes" %}" aria-label="{% t "My Recipes" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
         </a>
-        <button id="chats-btn-icon" data-rail-tab="chats" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Chats" aria-label="Chats">
+        <button id="chats-btn-icon" data-rail-tab="chats" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="{% t "Chats" %}" aria-label="{% t "Chats" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </button>
-        <button id="lists-btn-icon" data-rail-tab="lists" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Shopping lists">
+        <button id="lists-btn-icon" data-rail-tab="lists" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="{% t "Shopping lists" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="m3 6 1 1 2-2"/><path d="m3 12 1 1 2-2"/><path d="m3 18 1 1 2-2"/></svg>
         </button>
-        <button id="pantry-btn-icon" data-rail-tab="pantry" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="Pantry" aria-label="Pantry">
+        <button id="pantry-btn-icon" data-rail-tab="pantry" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors" title="{% t "Pantry" %}" aria-label="{% t "Pantry" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8"/><path d="M9 2v2.8a2 2 0 0 1-.6 1.4L7.6 7A4 4 0 0 0 6 10.2V20a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9.8A4 4 0 0 0 16.4 7l-.8-.8A2 2 0 0 1 15 4.8V2"/><path d="M6 13h12"/></svg>
         </button>
-        <a href="{% url 'settings' %}" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors{% if request.resolver_match.url_name == 'settings' %} is-active" aria-current="page{% endif %}" title="Settings">
+        <a href="{% url 'settings' %}" class="rail-btn w-9 h-9 flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors{% if request.resolver_match.url_name == 'settings' %} is-active" aria-current="page{% endif %}" title="{% t "Settings" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
             </svg>
@@ -191,8 +191,8 @@
                 </svg>
             </div>
             <div class="sc-hide flex-1 min-w-0 text-left">
-                <p class="text-zinc-300 text-xs font-medium group-hover:text-white transition-colors">Sign in</p>
-                <p class="text-zinc-600 text-[11px]">Save your recipes &amp; history</p>
+                <p class="text-zinc-300 text-xs font-medium group-hover:text-white transition-colors">{% t "Sign in" %}</p>
+                <p class="text-zinc-600 text-[11px]">{% t "Save your recipes & history" %}</p>
             </div>
             <svg class="sc-hide text-zinc-600 group-hover:text-zinc-400 shrink-0 transition-colors" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m9 18 6-6-6-6"/>
@@ -200,15 +200,15 @@
         </button>
     {% else %}
         <!-- Profile button -->
-        <button id="profile-btn" data-tip="{{ user.name|default:'Account' }}" aria-label="Account menu" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group">
+        <button id="profile-btn" data-tip="{{ user.name|default:'Account' }}" aria-label="{% t "Account menu" %}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-800/80 transition-colors group">
             {% if user.profile_picture %}
-            <img src="{{ user.profile_picture.url }}" class="w-8 h-8 max-w-none rounded-full object-cover shrink-0" alt="Avatar">
+            <img src="{{ user.profile_picture.url }}" class="w-8 h-8 max-w-none rounded-full object-cover shrink-0" alt="{% t "Avatar" %}">
             {% else %}
             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-violet-600 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0">{{ user.name|default:user.email|first|upper }}</div>
             {% endif %}
             <div class="sc-hide flex-1 min-w-0 text-left">
-                <p class="text-zinc-200 text-xs font-medium truncate">{% if user.name %}{{ user.name.split.0 }}{% else %}Your account{% endif %}</p>
-                <p class="text-zinc-600 text-[11px] truncate">{% if user_is_admin %}Admin{% elif trial and not trial.ended %}Free trial · {{ trial.days_left }} day{{ trial.days_left|pluralize }} left{% elif billing_enabled %}{{ user_plan_name }} plan{% else %}All features{% endif %}</p>
+                <p class="text-zinc-200 text-xs font-medium truncate">{% if user.name %}{{ user.name.split.0 }}{% else %}{% t "Your account" %}{% endif %}</p>
+                <p class="text-zinc-600 text-[11px] truncate">{% if user_is_admin %}{% t "Admin" %}{% elif trial and not trial.ended %}{% tn trial.days_left "Free trial · {n} day left" "Free trial · {n} days left" %}{% elif billing_enabled %}{% t "{plan} plan" plan=user_plan_name|t %}{% else %}{% t "All features" %}{% endif %}</p>
             </div>
             <svg id="profile-chevron" class="sc-hide text-zinc-600 group-hover:text-zinc-400 shrink-0 transition-transform duration-200" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m18 15-6-6-6 6"/>

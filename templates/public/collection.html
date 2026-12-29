@@ -1,17 +1,18 @@
 {% load sharing %}<!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui_code|default:'en' }}">
 <head>
     {% include "public/_head.html" %}
+    {% include "partials/i18n_scripts.html" %}
 </head>
 <body class="min-h-screen antialiased public-page" style="background:#f9fafb;">
     {% include "public/_chrome.html" %}
 
     <main class="max-w-4xl mx-auto px-4 pt-6 pb-28">
         <section class="pub-collection-head">
-            <p class="pub-label">📁 Recipe collection</p>
+            <p class="pub-label">{% t "📁 Recipe collection" %}</p>
             <h1>{{ collection.name }}</h1>
             {% if collection.description %}<p class="pub-desc">{{ collection.description }}</p>{% endif %}
-            <p class="pub-count">{{ recipes|length }} recipe{{ recipes|length|pluralize }}</p>
+            <p class="pub-count">{% tn recipes|length "{n} recipe" "{n} recipes" %}</p>
         </section>
 
         {% if recipes %}
@@ -34,14 +35,14 @@
                 <div class="px-4 pt-3 pb-4">
                     <p class="cb-card-title text-gray-900">{{ recipe.title }}</p>
                     <p class="text-xs text-gray-500 mt-1">
-                        {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{{ recipe.total_minutes }} min{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
+                        {% if recipe.cuisine %}{{ recipe.cuisine }}{% endif %}{% if recipe.cuisine and recipe.total_minutes %} · {% endif %}{% if recipe.total_minutes %}{% t "{n} min" n=recipe.total_minutes %}{% endif %}{% if recipe.calories %} · 🔥 {{ recipe.calories }} kcal{% endif %}
                     </p>
                 </div>
             </article>
             {% endfor %}
         </div>
         {% else %}
-        <p class="text-sm text-gray-500 text-center py-16">This collection is empty for now.</p>
+        <p class="text-sm text-gray-500 text-center py-16">{% t "This collection is empty for now." %}</p>
         {% endif %}
     </main>
 

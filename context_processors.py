@@ -25,7 +25,7 @@ def chat_bucket(chat, starts) -> str:
 def context_processors(request):
     ctx = {
         "theme": request.session.get("theme", "light"),
-        "language": request.session.get("language", "English"),
+        "language": getattr(request, "ui_language", request.session.get("language", "English")),
         "font": request.session.get("font", "system"),
         "name": request.user.name if request.user.is_authenticated else "Guest",
         "chats_pinned": [],
@@ -35,6 +35,9 @@ def context_processors(request):
         "chats_older": [],
         "unread_notifications_count": 0,
     }
+    from ui.i18n import catalog_version, code_for
+    ctx["ui_code"] = code_for(ctx["language"])
+    ctx["i18n_version"] = catalog_version(ctx["ui_code"])
     from billing.plans import PLANS, billing_enabled, effective_plan, is_admin, trial_status
     ctx["billing_enabled"] = billing_enabled()
     ctx["user_plan"] = effective_plan(request.user)

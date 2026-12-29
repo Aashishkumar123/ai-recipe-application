@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Household — Recipe Chef{% endblock %}
+{% block title %}{% t "Household" %} — Recipe Chef{% endblock %}
 
 {% block content %}
 <div class="flex flex-col flex-1 overflow-hidden">
     <header class="page-top-bar flex items-center gap-3 px-3 md:px-6 py-3 border-b shrink-0">
-        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="{% t "Toggle sidebar" %}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
-        <h1 class="text-sm font-semibold">Household</h1>
+        <h1 class="text-sm font-semibold">{% t "Household" %}</h1>
         {% include "partials/notif_bell.html" with extra_class=" ml-auto" %}
     </header>
 
@@ -20,8 +20,8 @@
             {% if not household %}
             {# ── No household yet ── #}
             <section class="hh-hero">
-                <h2 class="hh-title">Shop and cook as a household</h2>
-                <p class="hh-lede">One pantry and shared shopping lists for you and up to {{ max_members|add:"-1" }} others. Tick off the milk and everyone sees it a few seconds later.</p>
+                <h2 class="hh-title">{% t "Shop and cook as a household" %}</h2>
+                <p class="hh-lede">{% t "One pantry and shared shopping lists for you and up to {n} others. Tick off the milk and everyone sees it a few seconds later." n=max_members|add:"-1" %}</p>
                 <ol class="hh-seats" aria-label="Up to {{ max_members }} people">
                     {% for seat in seats %}{% include "partials/household_seat.html" %}{% endfor %}
                 </ol>
@@ -29,26 +29,26 @@
 
             {% if can_create %}
             <form id="hh-create-form" class="hh-panel hh-create">
-                <label for="hh-name" class="hh-panel-title">Name your household</label>
+                <label for="hh-name" class="hh-panel-title">{% t "Name your household" %}</label>
                 <div class="hh-inline-form">
                     <input id="hh-name" class="settings-input" type="text" maxlength="60" value="{{ default_name }}" autocomplete="off">
-                    <button type="submit" class="billing-btn is-primary">Start household</button>
+                    <button type="submit" class="billing-btn is-primary">{% t "Start household" %}</button>
                 </div>
-                <p class="hh-hint">Your pantry becomes the household's pantry. You'll get a link to send to the others; they don't need Pro.</p>
+                <p class="hh-hint">{% t "Your pantry becomes the household's pantry. You'll get a link to send to the others; they don't need Pro." %}</p>
             </form>
             {% else %}
             <div class="hh-panel hh-create">
-                <p class="hh-panel-title">Households come with Pro</p>
-                <p class="hh-hint">One Pro plan covers everyone in it. Only the person who starts the household pays.</p>
-                <a href="{% url 'billing' %}" class="billing-btn is-primary mt-4 inline-flex">See Pro</a>
-                <p class="hh-hint mt-4">Someone already invited you? Open their link to join for free.</p>
+                <p class="hh-panel-title">{% t "Households come with Pro" %}</p>
+                <p class="hh-hint">{% t "One Pro plan covers everyone in it. Only the person who starts the household pays." %}</p>
+                <a href="{% url 'billing' %}" class="billing-btn is-primary mt-4 inline-flex">{% t "See Pro" %}</a>
+                <p class="hh-hint mt-4">{% t "Someone already invited you? Open their link to join for free." %}</p>
             </div>
             {% endif %}
 
             <ol class="hh-steps">
-                <li><span class="hh-step-num">1</span><p><strong>Start a household.</strong> Your pantry moves in with it.</p></li>
-                <li><span class="hh-step-num">2</span><p><strong>Send the link.</strong> When someone joins, their pantry is added to yours and matching items are added up.</p></li>
-                <li><span class="hh-step-num">3</span><p><strong>Shop together.</strong> New lists are shared. Older lists stay private until you share them from the list's ⋯ menu.</p></li>
+                <li><span class="hh-step-num">1</span><p><strong>{% t "Start a household." %}</strong> {% t "Your pantry moves in with it." %}</p></li>
+                <li><span class="hh-step-num">2</span><p><strong>{% t "Send the link." %}</strong> {% t "When someone joins, their pantry is added to yours and matching items are added up." %}</p></li>
+                <li><span class="hh-step-num">3</span><p><strong>{% t "Shop together." %}</strong> {% t "New lists are shared. Older lists stay private until you share them from the list's ⋯ menu." %}</p></li>
             </ol>
 
             {% else %}
@@ -57,27 +57,27 @@
                 <div class="hh-hero-top">
                     {% if is_owner %}
                     <form id="hh-rename-form" class="hh-rename-form">
-                        <input id="hh-rename" class="hh-title hh-title-input" value="{{ household.name }}" maxlength="60" aria-label="Household name">
+                        <input id="hh-rename" class="hh-title hh-title-input" value="{{ household.name }}" maxlength="60" aria-label="{% t "Household name" %}">
                     </form>
                     {% else %}
                     <h2 class="hh-title">{{ household.name }}</h2>
                     {% endif %}
                     {% if summary.paused %}
-                    <span class="hh-status is-paused"><span class="hh-status-dot"></span>Paused</span>
+                    <span class="hh-status is-paused"><span class="hh-status-dot"></span>{% t "Paused" %}</span>
                     {% else %}
-                    <span class="hh-status" title="Changes show up for everyone within a few seconds"><span class="hh-status-dot"></span>Live</span>
+                    <span class="hh-status" title="{% t "Changes show up for everyone within a few seconds" %}"><span class="hh-status-dot"></span>{% t "Live" %}</span>
                     {% endif %}
                 </div>
                 <ol class="hh-seats" aria-label="{{ members|length }} of {{ max_members }} seats taken">
                     {% for seat in seats %}{% include "partials/household_seat.html" with can_invite=is_owner %}{% endfor %}
                 </ol>
-                <p class="hh-seat-count">{% if full %}All {{ max_members }} seats are taken.{% elif is_owner %}{{ seats_left }} seat{{ seats_left|pluralize }} free. Tap one to invite someone.{% else %}{{ seats_left }} seat{{ seats_left|pluralize }} free.{% endif %}</p>
+                <p class="hh-seat-count">{% if full %}{% t "All {n} seats are taken." n=max_members %}{% elif is_owner %}{% tn seats_left "{n} seat free. Tap one to invite someone." "{n} seats free. Tap one to invite someone." %}{% else %}{% tn seats_left "{n} seat free." "{n} seats free." %}{% endif %}</p>
             </section>
 
             {% if summary.paused %}
             <p class="billing-banner">
-                {% if is_owner %}Sharing is paused because your plan no longer includes Pro. Nothing has been deleted. <a href="{% url 'billing' %}" class="underline font-medium">Upgrade to Pro</a> to switch it back on for everyone.
-                {% else %}Sharing is paused because {{ summary.owner_name }}'s Pro plan ended. The shared lists and pantry come back when it's on again; your own lists are still here.{% endif %}
+                {% if is_owner %}{% url 'billing' as billing_url %}{% th "Sharing is paused because your plan no longer includes Pro. Nothing has been deleted. <a>Upgrade to Pro</a> to switch it back on for everyone." href=billing_url a_class="underline font-medium" %}
+                {% else %}{% t "Sharing is paused because {name}'s Pro plan ended. The shared lists and pantry come back when it's on again; your own lists are still here." name=summary.owner_name %}{% endif %}
             </p>
             {% endif %}
 
@@ -85,75 +85,75 @@
                 <button type="button" class="hh-tile" data-open-tab="pantry">
                     <span class="hh-tile-icon" aria-hidden="true">🧺</span>
                     <span class="hh-tile-body">
-                        <span class="hh-tile-title">Pantry</span>
-                        <span class="hh-tile-text">{% if pantry_count %}{{ pantry_count }} item{{ pantry_count|pluralize }}{% if pantry_soon %}, {{ pantry_soon }} to use soon{% endif %}{% else %}Empty for now{% endif %}</span>
+                        <span class="hh-tile-title">{% t "Pantry" %}</span>
+                        <span class="hh-tile-text">{% if pantry_count %}{% tn pantry_count "{n} item" "{n} items" %}{% if pantry_soon %}{% t ", {n} to use soon" n=pantry_soon %}{% endif %}{% else %}{% t "Empty for now" %}{% endif %}</span>
                     </span>
-                    <span class="hh-tile-open">Open</span>
+                    <span class="hh-tile-open">{% t "Open" %}</span>
                 </button>
                 <button type="button" class="hh-tile" data-open-tab="lists">
                     <span class="hh-tile-icon" aria-hidden="true">🛒</span>
                     <span class="hh-tile-body">
-                        <span class="hh-tile-title">Shared lists</span>
-                        <span class="hh-tile-text">{% if shared_lists_count %}{{ shared_lists|join:", " }}{% if shared_lists_count > 3 %} and {{ shared_lists_count|add:"-3" }} more{% endif %}{% else %}None yet. New lists are shared automatically.{% endif %}</span>
+                        <span class="hh-tile-title">{% t "Shared lists" %}</span>
+                        <span class="hh-tile-text">{% if shared_lists_count %}{{ shared_lists|join:", " }}{% if shared_lists_count > 3 %} {% t "and {n} more" n=shared_lists_count|add:"-3" %}{% endif %}{% else %}{% t "None yet. New lists are shared automatically." %}{% endif %}</span>
                     </span>
-                    <span class="hh-tile-open">Open</span>
+                    <span class="hh-tile-open">{% t "Open" %}</span>
                 </button>
             </div>
 
             {% if is_owner and not full %}
             <section class="hh-panel" id="hh-invite">
-                <label for="invite-link" class="hh-panel-title">Invite link</label>
+                <label for="invite-link" class="hh-panel-title">{% t "Invite link" %}</label>
                 <div class="hh-inline-form">
                     <input id="invite-link" class="settings-input invite-link-input" type="text" value="{{ join_link }}" readonly>
-                    <button type="button" id="invite-copy" class="billing-btn is-primary">Copy link</button>
-                    <button type="button" id="invite-share" class="billing-btn hidden">Share</button>
+                    <button type="button" id="invite-copy" class="billing-btn is-primary">{% t "Copy link" %}</button>
+                    <button type="button" id="invite-share" class="billing-btn hidden">{% t "Share" %}</button>
                 </div>
-                <p class="hh-hint">Anyone with this link can take a free seat. <button type="button" id="hh-reset-link" class="hh-link">Make a new link</button> to stop this one working.</p>
+                <p class="hh-hint">{% t "Anyone with this link can take a free seat." %} <button type="button" id="hh-reset-link" class="hh-link">{% t "Make a new link" %}</button> {% t "to stop this one working." %}</p>
             </section>
             {% endif %}
 
             {% if is_owner and members|length > 1 %}
             <section class="hh-panel hh-people" aria-labelledby="hh-people-title">
-                <h3 id="hh-people-title" class="hh-panel-title">People</h3>
+                <h3 id="hh-people-title" class="hh-panel-title">{% t "People" %}</h3>
                 <ul>
                     {% for m in members %}
                     <li class="hh-person seat-c{{ m.colour }}">
                         <span class="hh-seat-circle is-small">{% if m.picture %}<img src="{{ m.picture }}" alt="">{% else %}{{ m.initial }}{% endif %}</span>
-                        <span class="hh-person-name">{{ m.name }}{% if m.me %} (you){% endif %}</span>
-                        <span class="hh-person-meta">{% if m.is_owner %}Owner{% else %}Joined {{ m.joined_at|date:"M j" }}{% endif %}</span>
-                        {% if not m.me %}<button type="button" class="hh-remove" data-remove="{{ m.user_id }}" data-name="{{ m.short }}">Remove</button>{% endif %}
+                        <span class="hh-person-name">{{ m.name }}{% if m.me %} {% t "(you)" %}{% endif %}</span>
+                        <span class="hh-person-meta">{% if m.is_owner %}{% t "Owner" %}{% else %}{% t "Joined {date}" date=m.joined_at|date:"M j" %}{% endif %}</span>
+                        {% if not m.me %}<button type="button" class="hh-remove" data-remove="{{ m.user_id }}" data-name="{{ m.short }}">{% t "Remove" %}</button>{% endif %}
                     </li>
                     {% endfor %}
                 </ul>
             </section>
             {% endif %}
 
-            <section class="hh-compare" aria-label="What the household can see">
+            <section class="hh-compare" aria-label="{% t "What the household can see" %}">
                 <div>
-                    <h3 class="hh-compare-title">Shared with everyone here</h3>
+                    <h3 class="hh-compare-title">{% t "Shared with everyone here" %}</h3>
                     <ul>
-                        <li>The pantry, including what you tick off shopping lists</li>
-                        <li>Lists marked shared (the people icon in the sidebar)</li>
+                        <li>{% t "The pantry, including what you tick off shopping lists" %}</li>
+                        <li>{% t "Lists marked shared (the people icon in the sidebar)" %}</li>
                     </ul>
                 </div>
                 <div>
-                    <h3 class="hh-compare-title">Only you see</h3>
+                    <h3 class="hh-compare-title">{% t "Only you see" %}</h3>
                     <ul>
-                        <li>Chats and saved recipes</li>
-                        <li>Lists you keep private</li>
-                        <li>Your settings and plan</li>
+                        <li>{% t "Chats and saved recipes" %}</li>
+                        <li>{% t "Lists you keep private" %}</li>
+                        <li>{% t "Your settings and plan" %}</li>
                     </ul>
                 </div>
             </section>
 
             <footer class="hh-footer">
                 {% if is_owner and members|length > 1 %}
-                <button type="button" class="hh-quiet-danger" id="hh-leave" data-confirm="Leave “{{ household.name }}”? {{ next_owner }} becomes the owner. Your lists come back to you as private; the pantry stays with the household.">Leave household</button>
+                <button type="button" class="hh-quiet-danger" id="hh-leave" data-confirm="Leave “{{ household.name }}”? {{ next_owner }} becomes the owner. Your lists come back to you as private; the pantry stays with the household.">{% t "Leave household" %}</button>
                 {% elif not is_owner %}
-                <button type="button" class="hh-quiet-danger" id="hh-leave" data-confirm="Leave “{{ household.name }}”? Your lists come back to you as private; the pantry stays with the household.">Leave household</button>
+                <button type="button" class="hh-quiet-danger" id="hh-leave" data-confirm="Leave “{{ household.name }}”? Your lists come back to you as private; the pantry stays with the household.">{% t "Leave household" %}</button>
                 {% endif %}
                 {% if is_owner %}
-                <button type="button" class="hh-quiet-danger" id="hh-delete" data-confirm="Delete “{{ household.name }}”? Everyone's lists go back to whoever made them, and the pantry stays with you.">Delete household</button>
+                <button type="button" class="hh-quiet-danger" id="hh-delete" data-confirm="Delete “{{ household.name }}”? Everyone's lists go back to whoever made them, and the pantry stays with you.">{% t "Delete household" %}</button>
                 {% endif %}
             </footer>
             {% endif %}

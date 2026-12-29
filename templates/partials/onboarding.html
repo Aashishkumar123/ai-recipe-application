@@ -5,82 +5,82 @@
             <div class="ob-progress" aria-hidden="true">
                 <span class="is-active"></span><span></span><span></span>{% if onboarding.plans %}<span></span>{% endif %}
             </div>
-            <p class="ob-step-label" id="ob-step-label">Step 1 of {% if onboarding.plans %}4{% else %}3{% endif %}</p>
-            <button type="button" class="ob-skip" id="ob-skip">Skip for now</button>
+            <p class="ob-step-label" id="ob-step-label">{% if onboarding.plans %}{% t "Step {n} of {total}" n=1 total=4 %}{% else %}{% t "Step {n} of {total}" n=1 total=3 %}{% endif %}</p>
+            <button type="button" class="ob-skip" id="ob-skip">{% t "Skip for now" %}</button>
         </div>
 
         <div class="ob-body">
             <!-- 1. Name -->
             <section class="ob-step" data-step="name">
                 <div class="ob-hero">👋</div>
-                <h2 id="ob-title" class="ob-title">Welcome to Recipe Chef!</h2>
-                <p class="ob-sub">Let's set things up in under a minute. First — what should we call you?</p>
+                <h2 id="ob-title" class="ob-title">{% t "Welcome to Recipe Chef!" %}</h2>
+                <p class="ob-sub">{% t "Let's set things up in under a minute. First — what should we call you?" %}</p>
                 <input id="ob-name" class="ob-input settings-input" maxlength="150" autocomplete="given-name"
-                       placeholder="Your name" value="{{ user.name }}" aria-label="Your name">
-                <p class="ob-hint">Shown in your sidebar and greetings. You can change it later in Settings.</p>
+                       placeholder="{% t "Your name" %}" value="{{ user.name }}" aria-label="{% t "Your name" %}">
+                <p class="ob-hint">{% t "Shown in your sidebar and greetings. You can change it later in Settings." %}</p>
             </section>
 
             <!-- 2. Kitchen -->
             <section class="ob-step" data-step="kitchen" hidden>
-                <h2 class="ob-title">Your kitchen</h2>
-                <p class="ob-sub">Every recipe is tailored to this. Pick what fits — all optional.</p>
+                <h2 class="ob-title">{% t "Your kitchen" %}</h2>
+                <p class="ob-sub">{% t "Every recipe is tailored to this. Pick what fits — all optional." %}</p>
 
-                <p class="ob-label">Cooking skill</p>
+                <p class="ob-label">{% t "Cooking skill" %}</p>
                 <div class="ob-row" id="ob-skill">
                     {% for val, label in onboarding.skills %}
-                    <button type="button" class="skill-btn flex-1 py-2 text-xs font-medium rounded-xl border transition-colors{% if user.cooking_skill == val %} skill-btn-active{% endif %}" data-skill="{{ val }}">{{ label }}</button>
+                    <button type="button" class="skill-btn flex-1 py-2 text-xs font-medium rounded-xl border transition-colors{% if user.cooking_skill == val %} skill-btn-active{% endif %}" data-skill="{{ val }}">{{ label|t }}</button>
                     {% endfor %}
                 </div>
 
-                <p class="ob-label">Usually cooking for</p>
+                <p class="ob-label">{% t "Usually cooking for" %}</p>
                 <div class="ob-stepper">
-                    <button type="button" class="ob-step-btn" data-serv="-1" aria-label="Fewer people">−</button>
-                    <span id="ob-servings">{{ user.default_servings }}</span><span class="ob-hint ob-inline">people</span>
-                    <button type="button" class="ob-step-btn" data-serv="1" aria-label="More people">+</button>
+                    <button type="button" class="ob-step-btn" data-serv="-1" aria-label="{% t "Fewer people" %}">−</button>
+                    <span id="ob-servings">{{ user.default_servings }}</span><span class="ob-hint ob-inline">{% t "people" %}</span>
+                    <button type="button" class="ob-step-btn" data-serv="1" aria-label="{% t "More people" %}">+</button>
                 </div>
 
-                <p class="ob-label">Diet</p>
+                <p class="ob-label">{% t "Diet" %}</p>
                 <div class="ob-chips" id="ob-diets">
                     {% for val, label in onboarding.diets %}
-                    <button type="button" class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.dietary_restrictions %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ label }}</button>
+                    <button type="button" class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.dietary_restrictions %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ label|t }}</button>
                     {% endfor %}
                 </div>
 
-                <p class="ob-label">Allergies <span class="ob-hint ob-inline">— always kept out, and flagged if one slips in</span></p>
+                <p class="ob-label">{% t "Allergies" %} <span class="ob-hint ob-inline">{% t "— always kept out, and flagged if one slips in" %}</span></p>
                 <div class="ob-chips" id="ob-allergies">
                     {% for val, label, emoji in onboarding.allergies %}
-                    <button type="button" class="pref-chip pref-chip-allergy py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.allergies %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ emoji }} {{ label }}</button>
+                    <button type="button" class="pref-chip pref-chip-allergy py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.allergies %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ emoji }} {{ label|t }}</button>
                     {% endfor %}
                 </div>
 
-                <p class="ob-label">Favourite cuisines</p>
+                <p class="ob-label">{% t "Favourite cuisines" %}</p>
                 <div class="ob-chips" id="ob-cuisines">
                     {% for val, label in onboarding.cuisines %}
-                    <button type="button" class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.cuisine_preferences %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ label }}</button>
+                    <button type="button" class="pref-chip py-1.5 px-3 text-xs font-medium rounded-full border transition-colors{% if val in user.cuisine_preferences %} pref-chip-active{% endif %}" data-val="{{ val }}">{{ label|t }}</button>
                     {% endfor %}
                 </div>
 
-                <p class="ob-label">Ingredients you don't like</p>
-                <input id="ob-avoid" class="ob-input settings-input" maxlength="600" placeholder="e.g. coriander, mushrooms"
-                       value="{{ user.avoid_ingredients|join:', ' }}" aria-label="Ingredients you avoid">
+                <p class="ob-label">{% t "Ingredients you don't like" %}</p>
+                <input id="ob-avoid" class="ob-input settings-input" maxlength="600" placeholder="{% t "e.g. coriander, mushrooms" %}"
+                       value="{{ user.avoid_ingredients|join:', ' }}" aria-label="{% t "Ingredients you avoid" %}">
             </section>
 
             <!-- 3. Look -->
             <section class="ob-step" data-step="look" hidden>
-                <h2 class="ob-title">Pick your look</h2>
-                <p class="ob-sub">Tap one — the whole app changes behind this window so you can see it for real.</p>
+                <h2 class="ob-title">{% t "Pick your look" %}</h2>
+                <p class="ob-sub">{% t "Tap one — the whole app changes behind this window so you can see it for real." %}</p>
                 <div class="ob-themes" id="ob-themes">
                     <button type="button" class="ob-theme" data-theme-choice="light" aria-pressed="false">
                         <span class="ob-theme-mock is-light"><i></i><b><em></em><em></em><u></u></b></span>
-                        <span class="ob-theme-name">☀️ Light</span>
+                        <span class="ob-theme-name">{% t "☀️ Light" %}</span>
                     </button>
                     <button type="button" class="ob-theme" data-theme-choice="dark" aria-pressed="false">
                         <span class="ob-theme-mock is-dark"><i></i><b><em></em><em></em><u></u></b></span>
-                        <span class="ob-theme-name">🌙 Dark</span>
+                        <span class="ob-theme-name">{% t "🌙 Dark" %}</span>
                     </button>
                     <button type="button" class="ob-theme" data-theme-choice="system" aria-pressed="false">
                         <span class="ob-theme-mock is-system"><span class="is-light"><i></i><b><em></em><u></u></b></span><span class="is-dark"><i></i><b><em></em><u></u></b></span></span>
-                        <span class="ob-theme-name">💻 Match my device</span>
+                        <span class="ob-theme-name">{% t "💻 Match my device" %}</span>
                     </button>
                 </div>
             </section>
@@ -88,11 +88,11 @@
             {% if onboarding.plans %}
             <!-- 4. Plan -->
             <section class="ob-step" data-step="plan" hidden>
-                <h2 class="ob-title">Choose your plan</h2>
-                <p class="ob-sub">Try everything free for {{ onboarding.trial_days }} days, or go straight to Plus or Pro — cancel any time.</p>
-                <div class="ob-interval" role="group" aria-label="Billing period">
-                    <button type="button" class="is-active" data-interval="monthly">Monthly</button>
-                    <button type="button" data-interval="yearly">Yearly</button>
+                <h2 class="ob-title">{% t "Choose your plan" %}</h2>
+                <p class="ob-sub">{% t "Try everything free for {n} days, or go straight to Plus or Pro — cancel any time." n=onboarding.trial_days %}</p>
+                <div class="ob-interval" role="group" aria-label="{% t "Billing period" %}">
+                    <button type="button" class="is-active" data-interval="monthly">{% t "Monthly" %}</button>
+                    <button type="button" data-interval="yearly">{% t "Yearly" %}</button>
                 </div>
                 <div class="ob-plans" id="ob-plans">
                     {% for plan in onboarding.plans %}
@@ -100,17 +100,17 @@
                             data-plan="{{ plan.key }}" data-purchasable="{{ plan.purchasable|yesno:'1,0' }}"
                             aria-pressed="{% if plan.key == 'free' %}true{% else %}false{% endif %}"{% if plan.key != 'free' and not plan.purchasable %} disabled{% endif %}>
                         <span class="ob-plan-top">
-                            <span class="ob-plan-name">{{ plan.name }}</span>
-                            {% if plan.key == 'pro' %}<span class="ob-plan-badge">Best value</span>{% endif %}
+                            <span class="ob-plan-name">{{ plan.name|t }}</span>
+                            {% if plan.key == 'pro' %}<span class="ob-plan-badge">{% t "Best value" %}</span>{% endif %}
                         </span>
-                        <span class="ob-plan-price" data-monthly="{% if plan.key == 'free' %}Free{% else %}{{ plan.prices.monthly|default:'—' }}{% endif %}"
-                              data-yearly="{% if plan.key == 'free' %}Free{% else %}{{ plan.prices.yearly|default:'—' }}{% endif %}">
-                            {% if plan.key == 'free' %}Free{% else %}{{ plan.prices.monthly|default:'—' }}{% endif %}
+                        <span class="ob-plan-price" data-monthly="{% if plan.key == 'free' %}{% t 'Free' %}{% else %}{{ plan.prices.monthly|default:'—' }}{% endif %}"
+                              data-yearly="{% if plan.key == 'free' %}{% t 'Free' %}{% else %}{{ plan.prices.yearly|default:'—' }}{% endif %}">
+                            {% if plan.key == 'free' %}{% t 'Free' %}{% else %}{{ plan.prices.monthly|default:'—' }}{% endif %}
                         </span>
                         <span class="ob-plan-features">
-                            {% for f in plan.features %}<span>✓ {{ f }}</span>{% endfor %}
+                            {% for f in plan.features %}<span>✓ {{ f|t }}</span>{% endfor %}
                         </span>
-                        {% if plan.key != 'free' and not plan.purchasable %}<span class="ob-hint">Not available yet</span>{% endif %}
+                        {% if plan.key != 'free' and not plan.purchasable %}<span class="ob-hint">{% t "Not available yet" %}</span>{% endif %}
                     </button>
                     {% endfor %}
                 </div>
@@ -119,9 +119,9 @@
         </div>
 
         <div class="ob-foot">
-            <button type="button" class="ob-back" id="ob-back" hidden>← Back</button>
+            <button type="button" class="ob-back" id="ob-back" hidden>{% t "← Back" %}</button>
             <p class="ob-error" id="ob-error" role="alert"></p>
-            <button type="button" class="ob-next" id="ob-next">Continue</button>
+            <button type="button" class="ob-next" id="ob-next">{% t "Continue" %}</button>
         </div>
     </div>
 </div>

@@ -1,10 +1,10 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui_code|default:'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ffffff">
-    <title>Offline — Recipe Chef</title>
+    <title>{% t "Offline — Recipe Chef" %}</title>
     <link rel="icon" href="{% static 'icons/favicon-32.png' %}" type="image/png">
     <style>
         :root { color-scheme: light dark; }
@@ -20,14 +20,15 @@
         button { background: transparent; color: #6b7280; }
         @media (prefers-color-scheme: dark) { body { background: #0f0f10; color: #f4f4f5; } p { color: #a1a1aa; } }
     </style>
+    {% include "partials/i18n_scripts.html" %}
 </head>
 <body>
     <div class="card">
         <img src="{% static 'icons/icon-192.png' %}" alt="">
-        <h1>You're offline</h1>
-        <p>New recipes need a connection, but your shopping lists and pantry still work — changes sync when you're back online.</p>
-        <a href="/chat/">Open my lists</a>
-        <button type="button" onclick="location.reload()">Try again</button>
+        <h1>{% t "You're offline" %}</h1>
+        <p>{% t "New recipes need a connection, but your shopping lists and pantry still work — changes sync when you're back online." %}</p>
+        <a href="/chat/">{% t "Open my lists" %}</a>
+        <button type="button" onclick="location.reload()">{% t "Try again" %}</button>
     </div>
 </body>
 </html>

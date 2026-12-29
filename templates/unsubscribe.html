@@ -1,9 +1,9 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui_code|default:'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notifications — Recipe Chef</title>
+    <title>{% t "Notifications — Recipe Chef" %}</title>
     <link rel="icon" href="{% static 'icons/favicon-32.png' %}" type="image/png">
     <style>
         :root { color-scheme: light dark; }
@@ -18,23 +18,24 @@
         a.link { color: #6b7280; font-size: 0.85rem; }
         @media (prefers-color-scheme: dark) { body { background: #0f0f10; color: #f4f4f5; } p { color: #a1a1aa; } }
     </style>
+    {% include "partials/i18n_scripts.html" %}
 </head>
 <body>
     <div class="card">
         <img src="{% static 'icons/icon-192.png' %}" alt="">
         {% if state == "invalid" %}
-            <h1>This link has expired</h1>
-            <p>You can still change your notifications in Settings.</p>
-            <a class="btn" href="{% url 'settings' %}">Open Settings</a>
+            <h1>{% t "This link has expired" %}</h1>
+            <p>{% t "You can still change your notifications in Settings." %}</p>
+            <a class="btn" href="{% url 'settings' %}">{% t "Open Settings" %}</a>
         {% elif state == "done" %}
-            <h1>You're unsubscribed</h1>
-            <p>We won't send “{{ label }}” anymore. You can turn it back on any time in Settings.</p>
-            <a class="link" href="{% url 'settings' %}">Notification settings</a>
+            <h1>{% t "You're unsubscribed" %}</h1>
+            <p>{% t "We won't send “{label}” anymore. You can turn it back on any time in Settings." label=label|t %}</p>
+            <a class="link" href="{% url 'settings' %}">{% t "Notification settings" %}</a>
         {% else %}
-            <h1>Turn off “{{ label }}”?</h1>
-            <p>You'll stop getting these emails and in-app notifications.</p>
+            <h1>{% t "Turn off “{label}”?" label=label|t %}</h1>
+            <p>{% t "You'll stop getting these emails and in-app notifications." %}</p>
             <form method="post">
-                <button type="submit">Turn off {{ label|lower }}</button>
+                <button type="submit">{% t "Turn off {label}" label=label|t %}</button>
             </form>
         {% endif %}
     </div>

@@ -5,7 +5,7 @@
      role="dialog" aria-modal="true" aria-labelledby="chat-lock-title">
     <div class="chat-lock-backdrop absolute inset-0" data-lock-close></div>
     <form class="chat-lock-card relative w-full max-w-xs rounded-2xl p-6" novalidate>
-        <button type="button" class="chat-lock-close" data-lock-close aria-label="Close">
+        <button type="button" class="chat-lock-close" data-lock-close aria-label="{% t "Close" %}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
         <div class="chat-lock-badge" aria-hidden="true">
@@ -16,19 +16,19 @@
 
         <div class="chat-lock-fields">
             <label class="chat-lock-field" data-field="current">
-                <span>Current passcode</span>
+                <span>{% t "Current passcode" %}</span>
                 <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" name="current">
             </label>
             <label class="chat-lock-field" data-field="code">
-                <span>Code from your email</span>
+                <span>{% t "Code from your email" %}</span>
                 <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" name="code">
             </label>
             <label class="chat-lock-field" data-field="passcode">
-                <span data-label-for="passcode">Passcode</span>
+                <span data-label-for="passcode">{% t "Passcode" %}</span>
                 <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" name="passcode">
             </label>
             <label class="chat-lock-field" data-field="confirm">
-                <span>Type it again</span>
+                <span>{% t "Type it again" %}</span>
                 <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" name="confirm">
             </label>
         </div>
@@ -36,6 +36,6 @@
         <p id="chat-lock-error" class="chat-lock-error hidden" role="alert"></p>
 
         <button type="submit" id="chat-lock-submit" class="chat-lock-submit"></button>
-        <button type="button" id="chat-lock-forgot" class="chat-lock-link">Forgot passcode?</button>
+        <button type="button" id="chat-lock-forgot" class="chat-lock-link">{% t "Forgot passcode?" %}</button>
     </form>
 </div>

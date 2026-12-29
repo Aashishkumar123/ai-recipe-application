@@ -1,10 +1,10 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ ui_code|default:'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recipe Chef — AI-Powered Recipe Generator</title>
+    <title>{% t "Recipe Chef — AI-Powered Recipe Generator" %}</title>
     <link rel="stylesheet" href="{% static 'output.css' %}?v=100">
     <style>
         /* ── Gradient text ── */
@@ -95,6 +95,7 @@
         }
     </style>
     {% include "partials/pwa_head.html" %}
+    {% include "partials/i18n_scripts.html" %}
 </head>
 <body class="bg-white text-gray-900 antialiased overflow-x-hidden">
 
@@ -106,14 +107,14 @@
         <!-- Logo -->
         <a href="/" class="flex items-center gap-2 shrink-0">
             <div class="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-sm leading-none shadow-sm">🍳</div>
-            <span class="font-bold text-sm tracking-tight text-gray-900">Recipe Chef</span>
+            <span class="font-bold text-sm tracking-tight text-gray-900">{% t "Recipe Chef" %}</span>
         </a>
 
         <!-- Desktop nav links -->
         <nav class="hidden md:flex items-center gap-6 text-sm text-gray-500">
-            <a href="#features"    class="hover:text-gray-900 transition-colors">Features</a>
-            <a href="#how-it-works" class="hover:text-gray-900 transition-colors">How it works</a>
-            <a href="#preview"     class="hover:text-gray-900 transition-colors">Preview</a>
+            <a href="#features"    class="hover:text-gray-900 transition-colors">{% t "Features" %}</a>
+            <a href="#how-it-works" class="hover:text-gray-900 transition-colors">{% t "How it works" %}</a>
+            <a href="#preview"     class="hover:text-gray-900 transition-colors">{% t "Preview" %}</a>
         </nav>
 
         <!-- CTAs -->
@@ -121,14 +122,14 @@
             {% if user.is_authenticated %}
             <a href="/chat/"
                class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
-                Open App
+                {% t "Open App" %}
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </a>
             {% else %}
-            <a href="/chat/" class="hidden sm:inline text-sm text-gray-500 hover:text-gray-900 transition-colors px-3 py-2">Sign in</a>
+            <a href="/chat/" class="hidden sm:inline text-sm text-gray-500 hover:text-gray-900 transition-colors px-3 py-2">{% t "Sign in" %}</a>
             <a href="/chat/"
                class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold rounded-xl transition-colors shadow-sm">
-                Start Cooking
+                {% t "Start Cooking" %}
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </a>
             {% endif %}
@@ -159,30 +160,30 @@
         <!-- Badge -->
         <div class="fade-in inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-600 text-xs font-semibold mb-6 shadow-sm">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            Powered by Mistral AI — Large Model
+            {% t "Powered by Mistral AI — Large Model" %}
         </div>
 
         <!-- Headline -->
         <h1 class="fade-in delay-1 text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] mb-6">
-            Cook anything,<br>
-            <span class="gradient-text">instantly.</span>
+            {% t "Cook anything," %}<br>
+            <span class="gradient-text">{% t "instantly." %}</span>
         </h1>
 
         <!-- Sub-text -->
         <p class="fade-in delay-2 text-lg sm:text-xl text-gray-500 leading-relaxed mb-10 max-w-xl mx-auto">
-            Type any dish name and get a detailed, step-by-step recipe in seconds — ingredients, method, tips and all. Powered by AI, streamed live to your screen.
+            {% t "Type any dish name and get a detailed, step-by-step recipe in seconds — ingredients, method, tips and all. Powered by AI, streamed live to your screen." %}
         </p>
 
         <!-- CTA buttons -->
         <div class="fade-in delay-3 flex flex-col sm:flex-row items-center justify-center gap-3 mb-14">
             <a href="/chat/"
                class="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-2xl transition-all shadow-lg hover:shadow-brand-200 hover:-translate-y-0.5">
-                Start Cooking for Free
+                {% t "Start Cooking for Free" %}
                 <svg class="group-hover:translate-x-0.5 transition-transform" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </a>
             <a href="#how-it-works"
                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold rounded-2xl transition-all">
-                See how it works
+                {% t "See how it works" %}
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </a>
         </div>
@@ -191,15 +192,15 @@
         <div class="fade-in delay-4 grid grid-cols-3 gap-4 max-w-lg mx-auto">
             <div class="bg-white/80 border border-gray-100 rounded-2xl px-4 py-3 shadow-sm">
                 <p class="text-2xl font-black text-brand-500">100+</p>
-                <p class="text-xs text-gray-500 mt-0.5">Cuisines</p>
+                <p class="text-xs text-gray-500 mt-0.5">{% t "Cuisines" %}</p>
             </div>
             <div class="bg-white/80 border border-gray-100 rounded-2xl px-4 py-3 shadow-sm">
-                <p class="text-2xl font-black text-brand-500">Live</p>
-                <p class="text-xs text-gray-500 mt-0.5">Streaming</p>
+                <p class="text-2xl font-black text-brand-500">{% t "Live" %}</p>
+                <p class="text-xs text-gray-500 mt-0.5">{% t "Streaming" %}</p>
             </div>
             <div class="bg-white/80 border border-gray-100 rounded-2xl px-4 py-3 shadow-sm">
-                <p class="text-2xl font-black text-brand-500">Free</p>
-                <p class="text-xs text-gray-500 mt-0.5">To Use</p>
+                <p class="text-2xl font-black text-brand-500">{% t "Free" %}</p>
+                <p class="text-xs text-gray-500 mt-0.5">{% t "To Use" %}</p>
             </div>
         </div>
     </div>
@@ -213,9 +214,9 @@
     <div class="max-w-6xl mx-auto">
 
         <div class="text-center mb-14">
-            <span class="inline-block text-xs font-semibold text-brand-500 uppercase tracking-widest mb-3">Features</span>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight">Everything you need to cook smarter</h2>
-            <p class="text-gray-500 mt-3 max-w-lg mx-auto">From quick weeknight dinners to complex gourmet dishes — Recipe Chef has you covered.</p>
+            <span class="inline-block text-xs font-semibold text-brand-500 uppercase tracking-widest mb-3">{% t "Features" %}</span>
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight">{% t "Everything you need to cook smarter" %}</h2>
+            <p class="text-gray-500 mt-3 max-w-lg mx-auto">{% t "From quick weeknight dinners to complex gourmet dishes — Recipe Chef has you covered." %}</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -223,43 +224,43 @@
             <!-- Card 1 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
                 <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">🤖</div>
-                <h3 class="font-bold text-base mb-2">Mistral Large AI</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Powered by Mistral's most capable model for accurate, creative, and detailed recipes every single time.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Mistral Large AI" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Powered by Mistral's most capable model for accurate, creative, and detailed recipes every single time." %}</p>
             </div>
 
             <!-- Card 2 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
                 <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">⚡</div>
-                <h3 class="font-bold text-base mb-2">Real-time Streaming</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Watch your recipe appear word by word with live token streaming — no waiting for the full response to load.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Real-time Streaming" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Watch your recipe appear word by word with live token streaming — no waiting for the full response to load." %}</p>
             </div>
 
             <!-- Card 3 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
                 <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">📝</div>
-                <h3 class="font-bold text-base mb-2">Rich Markdown Output</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Recipes are beautifully formatted with headings, ingredient lists, numbered steps, and cooking tips.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Rich Markdown Output" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Recipes are beautifully formatted with headings, ingredient lists, numbered steps, and cooking tips." %}</p>
             </div>
 
             <!-- Card 4 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
                 <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">💬</div>
-                <h3 class="font-bold text-base mb-2">Chat History</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Every conversation is saved. Revisit any past recipe instantly — organised by Today, Yesterday, and older.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Chat History" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Every conversation is saved. Revisit any past recipe instantly — organised by Today, Yesterday, and older." %}</p>
             </div>
 
             <!-- Card 5 -->
             <div class="feature-card bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
                 <div class="w-11 h-11 bg-brand-50 rounded-2xl flex items-center justify-center text-xl mb-4">🌍</div>
-                <h3 class="font-bold text-base mb-2">Multi-language Support</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Get recipes in English, Hindi, Spanish, French, or Japanese. Cook in the language you're most comfortable with.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Multi-language Support" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Get recipes in English, Hindi, Spanish, French, or Japanese. Cook in the language you're most comfortable with." %}</p>
             </div>
 
             <!-- Card 6 -->
             <div class="feature-card bg-gradient-to-br from-brand-500 to-brand-600 rounded-3xl p-6 shadow-sm text-white">
                 <div class="w-11 h-11 bg-white/20 rounded-2xl flex items-center justify-center text-xl mb-4">🎨</div>
-                <h3 class="font-bold text-base mb-2">Light & Dark Mode</h3>
-                <p class="text-sm text-white/80 leading-relaxed">Switch between light, dark, or system theme. Cook comfortably at any hour without straining your eyes.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Light & Dark Mode" %}</h3>
+                <p class="text-sm text-white/80 leading-relaxed">{% t "Switch between light, dark, or system theme. Cook comfortably at any hour without straining your eyes." %}</p>
             </div>
 
         </div>
@@ -274,8 +275,8 @@
     <div class="max-w-5xl mx-auto">
 
         <div class="text-center mb-16">
-            <span class="inline-block text-xs font-semibold text-brand-500 uppercase tracking-widest mb-3">How it works</span>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight">From craving to recipe in 3 steps</h2>
+            <span class="inline-block text-xs font-semibold text-brand-500 uppercase tracking-widest mb-3">{% t "How it works" %}</span>
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight">{% t "From craving to recipe in 3 steps" %}</h2>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6">
@@ -286,8 +287,8 @@
                     <div class="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center text-2xl">🍽️</div>
                     <span class="absolute -top-2 -right-2 w-6 h-6 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">1</span>
                 </div>
-                <h3 class="font-bold text-base mb-2">Type a dish name</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Enter any dish — "Butter Chicken", "Tiramisu", "Pad Thai" — or just describe a craving.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Type a dish name" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t 'Enter any dish — "Butter Chicken", "Tiramisu", "Pad Thai" — or just describe a craving.' %}</p>
             </div>
 
             <!-- Connector -->
@@ -304,8 +305,8 @@
                     <div class="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center text-2xl">🤖</div>
                     <span class="absolute -top-2 -right-2 w-6 h-6 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">2</span>
                 </div>
-                <h3 class="font-bold text-base mb-2">AI generates your recipe</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Mistral AI streams a complete recipe live — ingredients, steps, tips, serving suggestions.</p>
+                <h3 class="font-bold text-base mb-2">{% t "AI generates your recipe" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Mistral AI streams a complete recipe live — ingredients, steps, tips, serving suggestions." %}</p>
             </div>
 
             <!-- Connector -->
@@ -322,8 +323,8 @@
                     <div class="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center text-2xl">🍳</div>
                     <span class="absolute -top-2 -right-2 w-6 h-6 bg-brand-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow">3</span>
                 </div>
-                <h3 class="font-bold text-base mb-2">Cook and enjoy!</h3>
-                <p class="text-sm text-gray-500 leading-relaxed">Follow the beautifully formatted recipe and impress everyone at the table. Save it to your history anytime.</p>
+                <h3 class="font-bold text-base mb-2">{% t "Cook and enjoy!" %}</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">{% t "Follow the beautifully formatted recipe and impress everyone at the table. Save it to your history anytime." %}</p>
             </div>
 
         </div>
@@ -338,9 +339,9 @@
     <div class="max-w-5xl mx-auto">
 
         <div class="text-center mb-12">
-            <span class="inline-block text-xs font-semibold text-brand-400 uppercase tracking-widest mb-3">Live Preview</span>
-            <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">See it in action</h2>
-            <p class="text-zinc-400 mt-3 max-w-md mx-auto text-sm">A real conversation with Recipe Chef — streaming recipe generation right in the browser.</p>
+            <span class="inline-block text-xs font-semibold text-brand-400 uppercase tracking-widest mb-3">{% t "Live Preview" %}</span>
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">{% t "See it in action" %}</h2>
+            <p class="text-zinc-400 mt-3 max-w-md mx-auto text-sm">{% t "A real conversation with Recipe Chef — streaming recipe generation right in the browser." %}</p>
         </div>
 
         <!-- Browser chrome mockup -->
@@ -353,7 +354,7 @@
                     <span class="w-3 h-3 rounded-full bg-yellow-500/70"></span>
                     <span class="w-3 h-3 rounded-full bg-green-500/70"></span>
                 </div>
-                <div class="flex-1 bg-zinc-700/50 rounded-md px-3 py-1 text-zinc-400 text-xs text-center">recipechef.app/chat</div>
+                <div class="flex-1 bg-zinc-700/50 rounded-md px-3 py-1 text-zinc-400 text-xs text-center">{% t "recipechef.app/chat" %}</div>
             </div>
 
             <!-- App layout -->
@@ -363,17 +364,17 @@
                 <div class="hidden sm:flex w-48 bg-zinc-950 border-r border-zinc-800/60 flex-col p-3 gap-2 shrink-0">
                     <div class="flex items-center gap-2 px-1 py-1 mb-1">
                         <div class="w-6 h-6 bg-brand-500 rounded-md flex items-center justify-center text-xs">🍳</div>
-                        <span class="text-white text-xs font-semibold">Recipe Chef</span>
+                        <span class="text-white text-xs font-semibold">{% t "Recipe Chef" %}</span>
                     </div>
-                    <div class="text-zinc-600 text-[9px] font-semibold uppercase tracking-widest px-2 pt-1">Today</div>
+                    <div class="text-zinc-600 text-[9px] font-semibold uppercase tracking-widest px-2 pt-1">{% t "Today" %}</div>
                     <div class="bg-zinc-800/60 rounded-lg px-2.5 py-2">
-                        <p class="text-zinc-200 text-[11px] truncate">Chicken Tikka Masala</p>
+                        <p class="text-zinc-200 text-[11px] truncate">{% t "Chicken Tikka Masala" %}</p>
                     </div>
                     <div class="rounded-lg px-2.5 py-2">
-                        <p class="text-zinc-500 text-[11px] truncate">Miso Ramen</p>
+                        <p class="text-zinc-500 text-[11px] truncate">{% t "Miso Ramen" %}</p>
                     </div>
                     <div class="rounded-lg px-2.5 py-2">
-                        <p class="text-zinc-500 text-[11px] truncate">Tiramisu</p>
+                        <p class="text-zinc-500 text-[11px] truncate">{% t "Tiramisu" %}</p>
                     </div>
                 </div>
 
@@ -382,8 +383,8 @@
 
                     <!-- Top bar -->
                     <div class="flex items-center justify-between px-4 py-2.5 border-b border-zinc-800/60 shrink-0">
-                        <span class="text-zinc-200 text-xs font-semibold">Recipe Chef</span>
-                        <span class="text-[10px] bg-brand-900/40 text-brand-400 px-2 py-0.5 rounded-full font-medium">mistral-large</span>
+                        <span class="text-zinc-200 text-xs font-semibold">{% t "Recipe Chef" %}</span>
+                        <span class="text-[10px] bg-brand-900/40 text-brand-400 px-2 py-0.5 rounded-full font-medium">{% t "mistral-large" %}</span>
                     </div>
 
                     <!-- Messages -->
@@ -392,7 +393,7 @@
                         <!-- User message -->
                         <div class="flex justify-end">
                             <div class="mock-user text-xs px-3.5 py-2.5 max-w-[70%] leading-relaxed shadow-sm">
-                                Chicken Tikka Masala
+                                {% t "Chicken Tikka Masala" %}
                             </div>
                         </div>
 
@@ -400,26 +401,26 @@
                         <div class="flex gap-2.5">
                             <div class="w-7 h-7 bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center text-sm shrink-0 mt-0.5">🍳</div>
                             <div class="mock-bot text-[11px] leading-relaxed px-3.5 py-3 max-w-[85%] text-zinc-800 space-y-1.5">
-                                <p class="font-bold text-xs text-zinc-900">🍗 Chicken Tikka Masala</p>
-                                <p class="text-zinc-600 text-[10px]">Serves 4 · Prep 30 min · Cook 40 min</p>
+                                <p class="font-bold text-xs text-zinc-900">{% t "🍗 Chicken Tikka Masala" %}</p>
+                                <p class="text-zinc-600 text-[10px]">{% t "Serves 4 · Prep 30 min · Cook 40 min" %}</p>
                                 <div class="border-t border-gray-100 pt-1.5">
-                                    <p class="font-semibold text-[10px] text-zinc-700 mb-1">Ingredients</p>
+                                    <p class="font-semibold text-[10px] text-zinc-700 mb-1">{% t "Ingredients" %}</p>
                                     <ul class="text-zinc-600 text-[10px] space-y-0.5 list-disc list-inside">
-                                        <li>500g chicken breast, cubed</li>
-                                        <li>200ml thick yoghurt</li>
-                                        <li>2 tbsp tikka masala paste</li>
-                                        <li>1 can (400g) crushed tomatoes</li>
-                                        <li>150ml heavy cream</li>
+                                        <li>{% t "500g chicken breast, cubed" %}</li>
+                                        <li>{% t "200ml thick yoghurt" %}</li>
+                                        <li>{% t "2 tbsp tikka masala paste" %}</li>
+                                        <li>{% t "1 can (400g) crushed tomatoes" %}</li>
+                                        <li>{% t "150ml heavy cream" %}</li>
                                     </ul>
                                 </div>
                                 <div class="border-t border-gray-100 pt-1.5">
-                                    <p class="font-semibold text-[10px] text-zinc-700 mb-1">Method</p>
+                                    <p class="font-semibold text-[10px] text-zinc-700 mb-1">{% t "Method" %}</p>
                                     <ol class="text-zinc-600 text-[10px] space-y-0.5 list-decimal list-inside">
-                                        <li>Marinate chicken in yoghurt and tikka paste for 2 hours...</li>
-                                        <li>Grill or pan-fry until lightly charred...</li>
+                                        <li>{% t "Marinate chicken in yoghurt and tikka paste for 2 hours..." %}</li>
+                                        <li>{% t "Grill or pan-fry until lightly charred..." %}</li>
                                     </ol>
                                 </div>
-                                <p class="text-brand-500 text-[10px] font-medium cursor">Generating</p>
+                                <p class="text-brand-500 text-[10px] font-medium cursor">{% t "Generating" %}</p>
                             </div>
                         </div>
 
@@ -428,7 +429,7 @@
                     <!-- Input bar -->
                     <div class="px-3 pb-3 shrink-0">
                         <div class="flex items-center gap-2 bg-zinc-800 border border-zinc-700/80 rounded-xl px-3 py-2">
-                            <span class="text-zinc-600 text-xs flex-1">Ask for a recipe...</span>
+                            <span class="text-zinc-600 text-xs flex-1">{% t "Ask for a recipe..." %}</span>
                             <div class="w-6 h-6 bg-brand-500 rounded-lg flex items-center justify-center shrink-0">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
                             </div>
@@ -447,20 +448,20 @@
 ══════════════════════════════════════════ -->
 <section class="py-20 px-4 sm:px-6 bg-white">
     <div class="max-w-5xl mx-auto text-center">
-        <p class="text-sm text-gray-400 mb-8 font-medium">Works with cuisines from around the world</p>
+        <p class="text-sm text-gray-400 mb-8 font-medium">{% t "Works with cuisines from around the world" %}</p>
         <div class="flex flex-wrap justify-center gap-3">
-                    <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇮🇳 Indian</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇯🇵 Japanese</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇮🇹 Italian</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇲🇽 Mexican</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇹🇭 Thai</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇫🇷 French</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇨🇳 Chinese</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇬🇷 Greek</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇱🇧 Lebanese</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇪🇸 Spanish</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇺🇸 American</span>
-            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">🇰🇷 Korean</span>
+                    <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇮🇳 Indian" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇯🇵 Japanese" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇮🇹 Italian" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇲🇽 Mexican" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇹🇭 Thai" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇫🇷 French" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇨🇳 Chinese" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇬🇷 Greek" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇱🇧 Lebanese" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇪🇸 Spanish" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇺🇸 American" %}</span>
+            <span class="px-4 py-2 bg-gray-50 border border-gray-100 rounded-full text-sm text-gray-600 font-medium hover:border-brand-200 hover:bg-brand-50 hover:text-brand-600 transition-colors cursor-default">{% t "🇰🇷 Korean" %}</span>
         </div>
     </div>
 </section>
@@ -473,14 +474,14 @@
     <div class="max-w-3xl mx-auto text-center">
         <div class="text-5xl mb-5">🍳</div>
         <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
-            Ready to start cooking?
+            {% t "Ready to start cooking?" %}
         </h2>
         <p class="text-brand-100 mb-8 max-w-md mx-auto leading-relaxed">
-            Join thousands of home cooks using Recipe Chef to discover new dishes every day. It's completely free.
+            {% t "Join thousands of home cooks using Recipe Chef to discover new dishes every day. It's completely free." %}
         </p>
         <a href="/chat/"
            class="inline-flex items-center gap-2 px-8 py-4 bg-white text-brand-600 font-bold rounded-2xl hover:bg-brand-50 transition-all shadow-lg hover:-translate-y-0.5 text-sm">
-            Open Recipe Chef
+            {% t "Open Recipe Chef" %}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         </a>
     </div>
@@ -494,13 +495,13 @@
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2">
             <div class="w-6 h-6 bg-brand-500 rounded-md flex items-center justify-center text-xs">🍳</div>
-            <span class="text-zinc-300 font-semibold text-sm">Recipe Chef</span>
+            <span class="text-zinc-300 font-semibold text-sm">{% t "Recipe Chef" %}</span>
         </div>
         <p class="text-xs text-center">
-            Built with ❤️ using Django &amp; Mistral AI ·
-            <a href="/chat/" class="hover:text-brand-400 transition-colors">Open App</a>
+            {% t "Built with ❤️ using Django & Mistral AI ·" %}
+            <a href="/chat/" class="hover:text-brand-400 transition-colors">{% t "Open App" %}</a>
         </p>
-        <p class="text-xs">© 2026 Recipe Chef. All rights reserved.</p>
+        <p class="text-xs">{% t "© 2026 Recipe Chef. All rights reserved." %}</p>
     </div>
 </footer>
 

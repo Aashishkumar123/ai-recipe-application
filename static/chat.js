@@ -23,7 +23,7 @@ const scrollBottomBtn  = document.getElementById("scroll-bottom-btn");
 
     function setIdle() {
         micBtn.classList.remove("is-recording");
-        input.placeholder = "Ask for a recipe...";
+        input.placeholder = _t("Ask for a recipe...");
     }
 
     function createAndStart() {
@@ -73,7 +73,7 @@ const scrollBottomBtn  = document.getElementById("scroll-bottom-btn");
         finalText = "";
         listening = true;
         micBtn.classList.add("is-recording");
-        input.placeholder = "Listening…";
+        input.placeholder = _t("Listening…");
         createAndStart();
     });
 }());
@@ -135,7 +135,7 @@ function setStopMode(on) {
     if (on) {
         sendBtn.type = "button";
         sendBtn.innerHTML = stopIconSvg;
-        sendBtn.title = "Stop generating";
+        sendBtn.title = _t("Stop generating");
         sendBtn.classList.add("is-stop");
         sendBtn.disabled = false;
     } else {
@@ -169,10 +169,10 @@ input?.addEventListener("keydown", (e) => {
     const hour = new Date().getHours();
     const meal = hour >= 5 && hour < 11 ? "breakfast" : hour < 16 && hour >= 11 ? "lunch" : hour < 22 && hour >= 16 ? "dinner" : "late";
     const copy = {
-        breakfast: ["Good morning", "What's for breakfast?", "breakfast"],
-        lunch:     ["Good afternoon", "What's for lunch?", "lunch"],
-        dinner:    ["Good evening", "What's for dinner?", "dinner"],
-        late:      ["Still up", "Fancy a late-night bite?", "a late bite"],
+        breakfast: [_t("Good morning"), _t("What's for breakfast?"), _t("breakfast")],
+        lunch:     [_t("Good afternoon"), _t("What's for lunch?"), _t("lunch")],
+        dinner:    [_t("Good evening"), _t("What's for dinner?"), _t("dinner")],
+        late:      [_t("Still up"), _t("Fancy a late-night bite?"), _t("a late bite")],
     }[meal];
     const hello = document.getElementById("welcome-hello");
     if (hello) hello.textContent = hello.dataset.name ? `${copy[0]}, ${hello.dataset.name}` : copy[0];
@@ -191,7 +191,7 @@ input?.addEventListener("keydown", (e) => {
     const shuffleBtn = document.getElementById("today-menu-shuffle");
     const note = document.getElementById("today-menu-note");
     const ideas = document.getElementById("ideas");
-    const LABELS = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+    const LABELS = { breakfast: _t("Breakfast"), lunch: _t("Lunch"), snack: _t("Snack"), dinner: _t("Dinner") };
     let shownDay = null;
     let busy = false;
 
@@ -208,15 +208,15 @@ input?.addEventListener("keydown", (e) => {
         grid.innerHTML = data.meals.map((m) => `
             <div class="meal-card${m.meal === now ? " is-now" : ""}">
                 <span class="meal-card-top">
-                    <span class="meal-card-meal">${m.meal === now ? '<span class="meal-card-now" aria-hidden="true"></span>' : ""}${escHtml(LABELS[m.meal] || m.meal)}${m.meal === now ? '<span class="meal-card-now-label"> · now</span>' : ""}</span>
-                    ${m.minutes ? `<span>${m.minutes} min</span>` : ""}
+                    <span class="meal-card-meal">${m.meal === now ? '<span class="meal-card-now" aria-hidden="true"></span>' : ""}${escHtml(LABELS[m.meal] || m.meal)}${m.meal === now ? `<span class="meal-card-now-label"> · ${_t("now")}</span>` : ""}</span>
+                    ${m.minutes ? `<span>${_t("{n} min", { n: m.minutes })}</span>` : ""}
                 </span>
-                <button type="button" class="meal-card-go" data-dish="${escHtml(m.title)}" aria-label="${escHtml(`${LABELS[m.meal] || m.meal}: ${m.title}. Get the recipe`)}">
+                <button type="button" class="meal-card-go" data-dish="${escHtml(m.title)}" aria-label="${escHtml(_t("{meal}: {dish}. Get the recipe", { meal: LABELS[m.meal] || m.meal, dish: m.title }))}">
                     <span class="meal-card-title"><span class="meal-card-emoji" aria-hidden="true">${escHtml(m.emoji)}</span>${escHtml(m.title)}</span>
                 </button>
                 ${m.why ? `<span class="meal-card-why">${escHtml(m.why)}</span>` : ""}
-                ${m.uses?.length ? `<span class="meal-card-uses">Uses ${escHtml(m.uses.join(", "))}</span>` : ""}
-                ${m.backup ? `<button type="button" class="meal-card-alt" data-dish="${escHtml(m.backup)}">or ${escHtml(m.backup)}</button>` : ""}
+                ${m.uses?.length ? `<span class="meal-card-uses">${escHtml(_t("Uses {items}", { items: m.uses.join(", ") }))}</span>` : ""}
+                ${m.backup ? `<button type="button" class="meal-card-alt" data-dish="${escHtml(m.backup)}">${escHtml(_t("or {dish}", { dish: m.backup }))}</button>` : ""}
             </div>`).join("");
         grid.removeAttribute("aria-busy");
         // Phones show the cards as a swipeable row: start it at the meal for now
@@ -279,7 +279,7 @@ input?.addEventListener("keydown", (e) => {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                note.textContent = data.error || "Couldn't get new ideas. Try again in a moment.";
+                note.textContent = data.error || _t("Couldn't get new ideas. Try again in a moment.");
                 note.hidden = false;
                 if (res.status === 429) shuffleBtn.hidden = true;
                 return;
@@ -287,7 +287,7 @@ input?.addEventListener("keydown", (e) => {
             remember(data);
             render(data);
         } catch {
-            note.textContent = "Couldn't get new ideas. Check your connection and try again.";
+            note.textContent = _t("Couldn't get new ideas. Check your connection and try again.");
             note.hidden = false;
         } finally {
             busy = false;
@@ -335,8 +335,8 @@ function refreshTempToggle() {
     tempChatBtn.classList.toggle("hidden", hasMessages && !temporaryChat);
     tempChatBtn.setAttribute("aria-pressed", String(temporaryChat));
     tempChatBtn.title = temporaryChat
-        ? (hasMessages ? "Leave temporary chat (it will be cleared)" : "Turn off temporary chat")
-        : "Temporary chat: not saved to your history";
+        ? (hasMessages ? _t("Leave temporary chat (it will be cleared)") : _t("Turn off temporary chat"))
+        : _t("Temporary chat: not saved to your history");
 }
 
 function setTemporary(on) {
@@ -355,7 +355,7 @@ tempChatBtn?.addEventListener("click", () => {
     if (abortController) return;   // wait for the reply to finish
     if (temporaryChat && hasMessages) {
         // Leaving a temporary chat throws it away: start a fresh, normal chat
-        if (!confirm("Leave this temporary chat? It will be cleared.")) return;
+        if (!confirm(_t("Leave this temporary chat? It will be cleared."))) return;
         newChatBtn?.click();
         return;
     }
@@ -435,7 +435,7 @@ function updateMsgCount() {
     if (!msgCountBadge || !msgCountText) return;
     const n = (messageList?.querySelectorAll(".chat-msg").length ?? 0) + olderCount;
     if (n === 0) { msgCountBadge.classList.add("hidden"); return; }
-    msgCountText.textContent = `${n} message${n === 1 ? "" : "s"}`;
+    msgCountText.textContent = _tn(n, "{n} message", "{n} messages");
     msgCountBadge.classList.remove("hidden");
 }
 
@@ -464,7 +464,7 @@ function buildMsgNav() {
     if (!userMsgs.length && !notLoaded.length) {
         const empty = document.createElement("p");
         empty.className = "msg-nav-empty";
-        empty.textContent = "No messages yet";
+        empty.textContent = _t("No messages yet");
         msgNavDropdown.appendChild(empty);
         return;
     }
@@ -586,7 +586,7 @@ function addChatToSidebar(chatId, title) {
         const section = document.createElement("div");
         section.id = "sidebar-section-today";
         section.innerHTML =
-            '<p class="text-zinc-600 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1">Today</p>' +
+            `<p class="text-zinc-600 text-[10px] font-semibold uppercase tracking-widest px-2 pb-1 pt-1">${_t("Today")}</p>` +
             '<div id="sidebar-list-today" class="space-y-0.5"></div>';
         historyEl.prepend(section);
         todayList = document.getElementById("sidebar-list-today");
@@ -768,7 +768,7 @@ function injectServingsScaler(bubble) {
         if (!ingTable || _scaledTables.has(ingTable)) return;
         const scope = wrap.closest(".recipe-block") || wrap.closest(".bot-bubble") || bubble;
         const servesVal = [...scope.querySelectorAll(".recipe-meta-item")]
-            .find((item) => item.querySelector(".recipe-meta-item-key")?.textContent.trim().toLowerCase() === "serves")
+            .find((item) => labelKey(item.querySelector(".recipe-meta-item-key")).toLowerCase() === "serves")
             ?.querySelector(".recipe-meta-item-val");
         if (!servesVal) return;
         servesVal.dataset.baseServes ??= servesVal.textContent.trim();
@@ -786,9 +786,9 @@ function injectServingsScaler(bubble) {
         scaler.className = "servings-scaler";
         scaler.setAttribute("role", "group");
         scaler.setAttribute("aria-label", "Servings");
-        scaler.innerHTML = `<button type="button" class="servings-btn" data-step="-1" aria-label="Fewer servings">−</button>
+        scaler.innerHTML = `<button type="button" class="servings-btn" data-step="-1" aria-label="${_t("Fewer servings")}">−</button>
             <span class="servings-val" aria-live="polite">${base}</span><span class="servings-label">${base === 1 ? "serving" : "servings"}</span>
-            <button type="button" class="servings-btn" data-step="1" aria-label="More servings">+</button>`;
+            <button type="button" class="servings-btn" data-step="1" aria-label="${_t("More servings")}">+</button>`;
 
         let servings = base;
         const update = () => {
@@ -875,13 +875,13 @@ function injectUnitToggle(bubble) {
     metricBtn.type = "button";
     metricBtn.className = "unit-toggle-btn";
     metricBtn.dataset.unit = "metric";
-    metricBtn.textContent = "Metric";
+    metricBtn.textContent = _t("Metric");
 
     const imperialBtn = document.createElement("button");
     imperialBtn.type = "button";
     imperialBtn.className = "unit-toggle-btn";
     imperialBtn.dataset.unit = "imperial";
-    imperialBtn.textContent = "Imperial";
+    imperialBtn.textContent = _t("Imperial");
 
     toggleWrap.appendChild(metricBtn);
     toggleWrap.appendChild(imperialBtn);
@@ -945,7 +945,7 @@ function _sourceLine(data) {
     try { url = new URL(data.source_url); } catch { return ""; }
     if (!["http:", "https:"].includes(url.protocol)) return "";
     const name = data.source_name || url.hostname.replace(/^www\./, "");
-    return `<p class="recipe-source">🔗 Imported from <a href="${escHtml(url.href)}" target="_blank" rel="noopener nofollow">${escHtml(name)}</a></p>`;
+    return `<p class="recipe-source">🔗 ${escHtml(_t("Imported from"))} <a href="${escHtml(url.href)}" target="_blank" rel="noopener nofollow">${escHtml(name)}</a></p>`;
 }
 
 // AI-tagged allergen keys, kept in the saved HTML for the allergen row (see injectAllergenInfo)
@@ -1095,7 +1095,7 @@ function buildMealPlanHtml(bubble, data) {
         const name = escHtml(meal.name || "");
         const note = meal.note ? `<small>${escHtml(meal.note)}</small>` : "";
         return `<td>
-            <button class="meal-plan-recipe-btn" data-recipe="${name}" title="Generate recipe for ${name}">
+            <button class="meal-plan-recipe-btn" data-recipe="${name}" title="${escHtml(_t("Generate recipe for {name}", { name: meal.name || "" }))}">
                 ${name}
             </button>
             ${note ? `<br>${note}` : ""}
@@ -1132,7 +1132,7 @@ function buildFollowupHtml(bubble, data) {
 }
 
 function buildOffTopicHtml(bubble, data) {
-    const msg = escHtml(data.message || "I can only help with recipes. What would you like to cook?");
+    const msg = escHtml(data.message || _t("I can only help with recipes. What would you like to cook?"));
     const suggestions = [
         { flag: "🇮🇳", name: "Chicken Tikka Masala" },
         { flag: "🇯🇵", name: "Miso Ramen" },
@@ -1182,6 +1182,28 @@ function buildOffTopicHtml(bubble, data) {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Recipe labels (headings, table heads, meta keys, nutrition names…) are written in English and shown
+// in the interface language. The English stays in data-i18n, so saved replies follow a later switch
+// and code that looks for a label ("serves") can still find it.
+const I18N_LABELS = ".h2-label, .ing-th, .recipe-meta-item-key, .nutrition-label, .nutrition-extra-label, " +
+    ".nutrition-split-title, .cook-now-btn, .cook-now-extra, .allergen-contains-label, .recipe-videos-title, " +
+    ".recipe-videos-subtitle, .recipe-video-watch-pill, .followup-badge, .unit-toggle-btn, .nutrition-view-toggle [data-view='serving'], " +
+    ".recipe-meta-item[class*='recipe-meta-item--'] .recipe-meta-item-val";
+function localizeLabels(root) {
+    root.querySelectorAll(I18N_LABELS).forEach((el) => {
+        const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /\p{L}/u.test(n.textContent));
+        if (!node) return;
+        const m = node.textContent.match(/^([^\p{L}]*)(.*?)(\s*)$/su);
+        if (!m) return;
+        const key = el.dataset.i18n || m[2];
+        el.dataset.i18n = key;
+        node.textContent = m[1] + _t(key) + m[3];
+    });
+}
+
+// English label of a recipe label element (see localizeLabels)
+const labelKey = (el) => (el?.dataset.i18n || el?.textContent || "").trim();
+
 function applyRecipeStyles(bubble) {
     const metaKeyNames = Object.keys(META_ICONS); // ["Prep","Cook","Serves","Difficulty","Pantry match","Missing"]
     bubble.querySelectorAll("p").forEach((p) => {
@@ -1205,6 +1227,7 @@ function applyRecipeStyles(bubble) {
     animateInstructions(bubble);
     if (bubble.dataset.saved) observeRecipeMedia(bubble);   // photos + videos once it scrolls into view
     else injectRecipeImage(bubble);
+    localizeLabels(bubble);
 }
 
 // Saved replies fetch their photos and videos only when they come near the screen, so opening
@@ -1256,7 +1279,7 @@ async function injectYouTubeVideos(bubble, { quiet = false } = {}) {
     const skeleton = document.createElement("div");
     skeleton.className = "recipe-videos recipe-videos-skel";
     skeleton.setAttribute("role", "status");
-    skeleton.setAttribute("aria-label", "Finding video tutorials");
+    skeleton.setAttribute("aria-label", _t("Finding video tutorials"));
     skeleton.innerHTML =
         `<div class="rv-skel-head"><span class="skel skel-circle"></span>` +
         `<span style="flex:1;display:flex;flex-direction:column;gap:.4rem"><span class="skel skel-line" style="width:7rem"></span><span class="skel skel-line" style="width:10rem;height:.5rem"></span></span></div>` +
@@ -1285,8 +1308,8 @@ async function injectYouTubeVideos(bubble, { quiet = false } = {}) {
                     <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
                 </div>
                 <div class="recipe-videos-text">
-                    <p class="recipe-videos-title">Watch &amp; Learn</p>
-                    <p class="recipe-videos-subtitle">Hand-picked video tutorials</p>
+                    <p class="recipe-videos-title">${escHtml(_t("Watch & Learn"))}</p>
+                    <p class="recipe-videos-subtitle">${escHtml(_t("Hand-picked video tutorials"))}</p>
                 </div>
             </div>
         `;
@@ -1307,7 +1330,7 @@ async function injectYouTubeVideos(bubble, { quiet = false } = {}) {
                         `<span class="recipe-video-play-btn"><svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M8 5v14l11-7z"/></svg></span>` +
                     `</div>` +
                     `<span class="recipe-video-badge">${idx + 1}/${total}</span>` +
-                    `<span class="recipe-video-watch-pill"><svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M8 5v14l11-7z"/></svg>Watch</span>` +
+                    `<span class="recipe-video-watch-pill"><svg viewBox="0 0 24 24" fill="currentColor" width="10" height="10"><path d="M8 5v14l11-7z"/></svg>${_t("Watch")}</span>` +
                 `</div>` +
                 `<div class="recipe-video-info">` +
                     `<p class="recipe-video-title">${v.title}</p>` +
@@ -1395,7 +1418,7 @@ function showStepTooltip(e) {
     if (!_stepTooltipEl) {
         _stepTooltipEl = document.createElement("div");
         _stepTooltipEl.className = "step-tooltip";
-        _stepTooltipEl.textContent = "Tap for tips";
+        _stepTooltipEl.textContent = _t("Tap for tips");
         document.body.appendChild(_stepTooltipEl);
     }
     const isDark  = document.documentElement.getAttribute("data-theme") === "dark";
@@ -1463,7 +1486,7 @@ async function expandStep(li, recipeName) {
     const loader = document.createElement("div");
     loader.className = "step-loader step-skel";
     loader.setAttribute("role", "status");
-    loader.setAttribute("aria-label", "Getting cooking tips");
+    loader.setAttribute("aria-label", _t("Getting cooking tips"));
     loader.innerHTML = `
         <span class="skel skel-circle"></span>
         <span class="step-skel-lines">
@@ -1547,7 +1570,7 @@ function matchDietRule(rule, text) {
 function _listText(items) {
     const shown = items.slice(0, 4);
     const more = items.length - shown.length;
-    return shown.join(", ") + (more > 0 ? ` +${more} more` : "");
+    return shown.join(", ") + (more > 0 ? " " + _t("+{n} more", { n: more }) : "");
 }
 
 function _allergenAlert(level, icon, strong, rest) {
@@ -1597,8 +1620,8 @@ function injectAllergenInfo(bubble) {
             mine.forEach((k) => found.get(k).forEach((r) => flag(r, "allergy", DIET_CONFIG.allergens[k].label)));
             const labels = mine.map((k) => DIET_CONFIG.allergens[k].label.toLowerCase());
             const located = mine.some((k) => found.get(k).length);
-            alerts.push(_allergenAlert("allergy", "⚠️", `Contains ${_listText(labels)}`,
-                ` — on your allergy list. ${located ? "Check the highlighted ingredients" : "Check the ingredients and product labels"} before cooking.`));
+            alerts.push(_allergenAlert("allergy", "⚠️", _t("Contains {items}", { items: _listText(labels) }),
+                " " + (located ? _t("— on your allergy list. Check the highlighted ingredients before cooking.") : _t("— on your allergy list. Check the ingredients and product labels before cooking."))));
         }
         (profile?.diets || []).forEach((d) => {
             const rule = DIET_CONFIG.diets[d];
@@ -1607,14 +1630,14 @@ function injectAllergenInfo(bubble) {
             rule.allergens.forEach((k) => {
                 if (!found.has(k)) return;
                 if (!found.get(k).length) items.add(DIET_CONFIG.allergens[k].label.toLowerCase());
-                found.get(k).forEach((r) => { items.add(r.name); flag(r, "diet", `Not ${rule.label.toLowerCase()}`); });
+                found.get(k).forEach((r) => { items.add(r.name); flag(r, "diet", _t("Not {diet}", { diet: rule.label.toLowerCase() })); });
             });
             rule.groups.forEach((g) => rows.forEach((r) => {
                 if (!matchDietRule(DIET_CONFIG.groups[g], r.name)) return;
                 items.add(r.name);
-                flag(r, "diet", `Not ${rule.label.toLowerCase()}`);
+                flag(r, "diet", _t("Not {diet}", { diet: rule.label.toLowerCase() }));
             }));
-            if (items.size) alerts.push(_allergenAlert("diet", "🥗", `Not ${rule.label.toLowerCase()}: `, _listText([...items])));
+            if (items.size) alerts.push(_allergenAlert("diet", "🥗", _t("Not {diet}", { diet: rule.label.toLowerCase() }) + ": ", _listText([...items])));
         });
         const avoided = new Set();
         (profile?.avoid || []).forEach((term) => {
@@ -1622,10 +1645,10 @@ function injectAllergenInfo(bubble) {
             rows.forEach((r) => {
                 if (!re.test(r.name)) return;
                 avoided.add(term);
-                flag(r, "avoid", "You avoid this");
+                flag(r, "avoid", _t("You avoid this"));
             });
         });
-        if (avoided.size) alerts.push(_allergenAlert("avoid", "🚫", `Includes ${_listText([...avoided])}`, " — on your avoid list."));
+        if (avoided.size) alerts.push(_allergenAlert("avoid", "🚫", _t("Includes {items}", { items: _listText([...avoided]) }), " " + _t("— on your avoid list.")));
 
         flags.forEach(({ level, labels }, tr) => {
             tr.classList.add(`ing-row--${level}`);
@@ -1768,7 +1791,7 @@ function finishNutritionPanel(panel) {
         if (!NUTRITION_DV[key]) return;
         const dv = document.createElement("span");
         dv.className = "nutrition-dv";
-        dv.textContent = `${Math.round((n / NUTRITION_DV[key]) * 100)}% DV`;
+        dv.textContent = _t("{n}% DV", { n: Math.round((n / NUTRITION_DV[key]) * 100) });
         val.closest(".nutrition-card, .nutrition-extra").appendChild(dv);
     });
 
@@ -1777,11 +1800,11 @@ function finishNutritionPanel(panel) {
     const total = kcal.protein + kcal.carbs + kcal.fat;
     if (total > 0) {
         const pct = Object.fromEntries(Object.entries(kcal).map(([k, v]) => [k, Math.round((v / total) * 100)]));
-        const label = { protein: "Protein", carbs: "Carbs", fat: "Fat" };
+        const label = { protein: _t("Protein"), carbs: _t("Carbs"), fat: _t("Fat") };
         const split = document.createElement("div");
         split.className = "nutrition-split";
         split.setAttribute("role", "img");
-        split.setAttribute("aria-label", `Calories from protein ${pct.protein}%, carbs ${pct.carbs}%, fat ${pct.fat}%`);
+        split.setAttribute("aria-label", _t("Calories from protein {p}%, carbs {c}%, fat {f}%", { p: pct.protein, c: pct.carbs, f: pct.fat }));
         split.innerHTML =
             `<div class="nutrition-split-bar">${Object.keys(kcal).map((k) => `<span class="nutrition-seg nutrition-seg--${k}" style="width:${pct[k]}%"></span>`).join("")}</div>` +
             `<div class="nutrition-split-legend"><span class="nutrition-split-title">Calories from</span>${Object.keys(kcal).map((k) => `<span><i class="nutrition-dot nutrition-seg--${k}"></i>${label[k]} ${pct[k]}%</span>`).join("")}</div>`;
@@ -1789,7 +1812,7 @@ function finishNutritionPanel(panel) {
     }
     const note = document.createElement("p");
     note.className = "nutrition-note";
-    note.textContent = "AI estimate · % Daily Value per serving, based on a 2,000 kcal diet. Not medical advice.";
+    note.textContent = _t("AI estimate · % Daily Value per serving, based on a 2,000 kcal diet. Not medical advice.");
     panel.appendChild(note);
     panel.dataset.ready = "1";
 }
@@ -1800,7 +1823,7 @@ function wireNutritionToggles(bubble) {
         if (panel.querySelector(".nutrition-view-toggle")) return;
         const scope = panel.closest(".recipe-block") || panel.closest(".bot-bubble") || bubble;
         const servesVal = [...scope.querySelectorAll(".recipe-meta-item")]
-            .find((item) => item.querySelector(".recipe-meta-item-key")?.textContent.trim().toLowerCase() === "serves")
+            .find((item) => labelKey(item.querySelector(".recipe-meta-item-key")).toLowerCase() === "serves")
             ?.querySelector(".recipe-meta-item-val");
         const base = parseInt(servesVal?.dataset.baseServes ?? servesVal?.textContent, 10);
         if (!base) return;
@@ -1808,15 +1831,15 @@ function wireNutritionToggles(bubble) {
         const toggle = document.createElement("div");
         toggle.className = "nutrition-view-toggle";
         toggle.setAttribute("role", "group");
-        toggle.setAttribute("aria-label", "Nutrition amounts");
-        toggle.innerHTML = `<button type="button" data-view="serving">Per serving</button><button type="button" data-view="total"></button>`;
+        toggle.setAttribute("aria-label", _t("Nutrition amounts"));
+        toggle.innerHTML = `<button type="button" data-view="serving">${escHtml(_t("Per serving"))}</button><button type="button" data-view="total"></button>`;
         let view = "serving";
         const render = () => {
             const servings = parseInt(servesVal.textContent, 10) || base;
             const factor = view === "total" ? servings : 1;
             panel.querySelectorAll("[data-per-serving]").forEach((el) => { el.textContent = scaleNutrition(el.dataset.perServing, factor); });
             panel.classList.toggle("is-total", view === "total");
-            toggle.querySelector('[data-view="total"]').textContent = `Whole recipe · ${servings}`;
+            toggle.querySelector('[data-view="total"]').textContent = _t("Whole recipe · {n}", { n: servings });
             toggle.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
         };
         toggle.addEventListener("click", (e) => {
@@ -1847,7 +1870,7 @@ function wireNutritionToggles(bubble) {
         const val = panel?.querySelector(`.nutrition-value[data-nutrient="${label}"]`);
         const grams = val ? nutritionAmount(val.textContent, label) : null;
         const pct = parseFloat(split.querySelector(`.nutrition-seg--${key}`)?.style.width) || 0;
-        const scope = panel?.classList.contains("is-total") ? "whole recipe" : "per serving";
+        const scope = panel?.classList.contains("is-total") ? _t("whole recipe") : _t("per serving");
         return { label, pct, scope, grams, kcal: grams === null ? null : grams * perGram };
     }
 
@@ -1873,7 +1896,7 @@ function wireNutritionToggles(bubble) {
             document.body.appendChild(tip);
         }
         tip.innerHTML =
-            `<div class="nutrition-tip-head"><i class="nutrition-dot nutrition-seg--${key}"></i>${d.label}<span>${fmt(d.pct)}% of calories</span></div>` +
+            `<div class="nutrition-tip-head"><i class="nutrition-dot nutrition-seg--${key}"></i>${escHtml(_t(d.label))}<span>${escHtml(_t("{n}% of calories", { n: fmt(d.pct) }))}</span></div>` +
             (d.grams === null ? "" : `<div class="nutrition-tip-body">${fmt(d.grams)} g × ${MACROS[key][1]} kcal/g = <strong>${fmt(d.kcal)} kcal</strong> ${d.scope}</div>`);
         const seg = split.querySelector(`.nutrition-seg--${key}`);
         const r = (seg && seg.offsetWidth ? seg : split.querySelector(".nutrition-split-bar")).getBoundingClientRect();
@@ -1919,7 +1942,7 @@ function wireNutritionToggles(bubble) {
 function stylePantryIngredients(bubble) {
     // Status icons (✓/✗) are now built directly into the ing-table HTML;
     // only need to tag the bubble so the green theme applies.
-    if (bubble.textContent.includes("Pantry match")) bubble.classList.add("pantry-bubble");
+    if (bubble.textContent.includes("Pantry match") || bubble.querySelector('[data-i18n="Pantry match"]')) bubble.classList.add("pantry-bubble");
 }
 
 function bubbleHtmlForSave(bubble) {
@@ -2086,20 +2109,20 @@ function injectIngredientToolbar(bubble) {
             const listBtn = document.createElement("button");
             listBtn.type = "button";
             listBtn.className = "add-to-list-btn";
-            listBtn.textContent = "🛒 Add to shopping list";
+            listBtn.textContent = "🛒 " + _t("Add to shopping list");
             actions.appendChild(listBtn);
             const cookedBtn = document.createElement("button");
             cookedBtn.type = "button";
             cookedBtn.className = "cooked-it-btn";
-            cookedBtn.title = "Take what this recipe used out of your pantry";
-            cookedBtn.textContent = "✅ Cooked it";
+            cookedBtn.title = _t("Take what this recipe used out of your pantry");
+            cookedBtn.textContent = "✅ " + _t("Cooked it");
             actions.appendChild(cookedBtn);
         }
         if (window.TODOIST_CONNECTED) {
             const todoistBtn = document.createElement("button");
             todoistBtn.type = "button";
             todoistBtn.className = "todoist-btn";
-            todoistBtn.textContent = "Send to Todoist";
+            todoistBtn.textContent = _t("Send to Todoist");
             actions.appendChild(todoistBtn);
         }
         if (actions.children.length) toolbar.appendChild(actions);
@@ -2127,8 +2150,8 @@ function recipeScopes(bubble) {
 function setSaveState(btn, recipeId) {
     btn.dataset.recipeId = recipeId || "";
     btn.classList.toggle("is-saved", Boolean(recipeId));
-    btn.textContent = recipeId ? "★ Saved" : "☆ Save";
-    btn.title = recipeId ? "Remove from My Recipes" : "Save to My Recipes";
+    btn.textContent = recipeId ? "★ " + _t("Saved") : "☆ " + _t("Save");
+    btn.title = recipeId ? _t("Remove from My Recipes") : _t("Save to My Recipes");
 }
 
 function injectSaveButtons(bubble) {
@@ -3080,7 +3103,7 @@ function exitImportLinkMode() {
     importLinkBtn?.classList.remove("is-active");
     importLinkPrefix?.classList.add("hidden");
     importLinkPrefix?.classList.remove("flex", "is-invalid");
-    input.placeholder = "Ask for a recipe...";
+    input.placeholder = _t("Ask for a recipe...");
 }
 
 // The message to send for what was typed: has a link → as is; a bare domain gets https://; else null
@@ -3181,7 +3204,7 @@ function exitPantryMode() {
     pantryBtn?.classList.remove("is-active");
     pantryPrefix?.classList.add("hidden");
     pantryPrefix?.classList.remove("flex");
-    input.placeholder = "Ask for a recipe...";
+    input.placeholder = _t("Ask for a recipe...");
 }
 
 pantryBtn?.addEventListener("click", () => {
@@ -3229,7 +3252,7 @@ function exitMealPlanMode() {
     mealPlanBtn?.classList.remove("is-active");
     mealPlanPrefix?.classList.add("hidden");
     mealPlanPrefix?.classList.remove("flex");
-    input.placeholder = "Ask for a recipe...";
+    input.placeholder = _t("Ask for a recipe...");
 }
 
 mealPlanBtn?.addEventListener("click", () => {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ theme }}" data-font="{{ font }}">
+<html lang="{{ ui_code|default:'en' }}" data-theme="{{ theme }}" data-font="{{ font }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,6 +26,7 @@
             }
         })();
     </script>
+    {% include "partials/i18n_scripts.html" %}
 </head>
 <body class="flex h-dvh overflow-hidden antialiased">
     <!-- CSRF token available to every page's JS -->
@@ -40,13 +41,13 @@
     <!-- Notification dropdown — anchored to bell button -->
     <div id="notif-dropdown" class="hidden fixed z-[200] w-80 bg-zinc-800 border border-zinc-700/80 rounded-xl shadow-2xl overflow-hidden">
         <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-700/60">
-            <span class="text-sm font-semibold text-zinc-100">Notifications</span>
-            <button id="notif-mark-all" class="text-xs text-brand-400 hover:text-brand-300 transition-colors">Mark all read</button>
+            <span class="text-sm font-semibold text-zinc-100">{% t "Notifications" %}</span>
+            <button id="notif-mark-all" class="text-xs text-brand-400 hover:text-brand-300 transition-colors">{% t "Mark all read" %}</button>
         </div>
         <div id="notif-list" class="max-h-80 overflow-y-auto">
             <div id="notif-empty" class="flex flex-col items-center gap-2 py-8 px-4">
                 <div class="w-8 h-8 rounded-full bg-zinc-700/60 flex items-center justify-center text-base">🔔</div>
-                <p class="text-zinc-500 text-xs text-center">You're all caught up!</p>
+                <p class="text-zinc-500 text-xs text-center">{% t "You're all caught up!" %}</p>
             </div>
         </div>
     </div>
@@ -57,37 +58,37 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M16 2v6l2 4v2h-6v6l-1 2-1-2v-6H4v-2l2-4V2h10z"/>
             </svg>
-            <span id="chat-menu-pin-label">Pin</span>
+            <span id="chat-menu-pin-label">{% t "Pin" %}</span>
         </button>
         <button id="chat-menu-rename" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
             </svg>
-            Rename
+            {% t "Rename" %}
         </button>
         <button id="chat-menu-archive" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
-            Archive
+            {% t "Archive" %}
         </button>
         <button id="chat-menu-lock" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            <span id="chat-menu-lock-label">Lock</span>
+            <span id="chat-menu-lock-label">{% t "Lock" %}</span>
         </button>
         <div class="h-px bg-zinc-700/60 mx-2 my-0.5"></div>
         <button id="chat-menu-copy" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            Copy link
+            {% t "Copy link" %}
         </button>
         <button id="chat-menu-share" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>
-            Share
+            {% t "Share" %}
         </button>
         <div class="h-px bg-zinc-700/60 mx-2 my-0.5"></div>
         <button id="chat-menu-delete" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
             </svg>
-            Delete
+            {% t "Delete" %}
         </button>
     </div>
 

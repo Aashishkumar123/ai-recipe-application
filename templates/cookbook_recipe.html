@@ -1,36 +1,36 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ recipe.title }} — My Recipes{% endblock %}
+{% block title %}{{ recipe.title }} — {% t "My Recipes" %}{% endblock %}
 
 {% block content %}
 <div class="flex flex-col flex-1 overflow-hidden page-cookbook">
 
     <!-- Top bar -->
     <header class="page-top-bar flex items-center gap-2 px-3 md:px-6 py-3 border-b shrink-0">
-        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="Toggle sidebar">
+        <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded-lg transition-colors" aria-label="{% t "Toggle sidebar" %}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
         </button>
-        <a href="{% url 'cookbook' %}" class="p-1.5 rounded-lg transition-colors shrink-0" title="Back to My Recipes" aria-label="Back to My Recipes">
+        <a href="{% url 'cookbook' %}" class="p-1.5 rounded-lg transition-colors shrink-0" title="{% t "Back to My Recipes" %}" aria-label="{% t "Back to My Recipes" %}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </a>
         <h1 class="text-sm font-semibold truncate min-w-0 flex-1">{{ recipe.title }}</h1>
         {% if recipe.source_chat_id %}
-        <a href="{% url 'chat-history' recipe.source_chat_id %}" class="account-btn shrink-0 hidden sm:inline-flex">Open chat</a>
+        <a href="{% url 'chat-history' recipe.source_chat_id %}" class="account-btn shrink-0 hidden sm:inline-flex">{% t "Open chat" %}</a>
         {% endif %}
         <div class="relative shrink-0">
-            <button id="cb-coll-btn" type="button" class="account-btn" aria-haspopup="true" aria-expanded="false">📁<span class="hidden sm:inline"> Collections</span></button>
+            <button id="cb-coll-btn" type="button" class="account-btn" aria-haspopup="true" aria-expanded="false">📁<span class="hidden sm:inline"> {% t "Collections" %}</span></button>
             <div id="cb-coll-menu" class="cb-coll-menu" hidden></div>
         </div>
-        <button id="cb-share-btn" type="button" class="account-btn cb-head-btn shrink-0 inline-flex items-center gap-1.5" aria-haspopup="dialog" aria-expanded="false" aria-label="Share" title="Share">
+        <button id="cb-share-btn" type="button" class="account-btn cb-head-btn shrink-0 inline-flex items-center gap-1.5" aria-haspopup="dialog" aria-expanded="false" aria-label="{% t "Share" %}" title="{% t "Share" %}">
             <svg class="sm:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            <span class="cb-head-btn-label">Share</span>
+            <span class="cb-head-btn-label">{% t "Share" %}</span>
         </button>
-        <button id="cb-remove-btn" type="button" class="danger-btn cb-head-btn shrink-0 inline-flex items-center gap-1.5" aria-label="Remove from My Recipes" title="Remove from My Recipes">
+        <button id="cb-remove-btn" type="button" class="danger-btn cb-head-btn shrink-0 inline-flex items-center gap-1.5" aria-label="{% t "Remove from My Recipes" %}" title="{% t "Remove from My Recipes" %}">
             <svg class="sm:hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-            <span class="cb-head-btn-label">Remove</span>
+            <span class="cb-head-btn-label">{% t "Remove" %}</span>
         </button>
         {% include "partials/notif_bell.html" %}
     </header>
@@ -43,12 +43,12 @@
                 <span class="cb-tag cb-tag-edit" data-tag="{{ t }}">#{{ t }}<button type="button" class="cb-tag-remove" aria-label="Remove tag {{ t }}">×</button></span>
                 {% endfor %}
                 <form id="cb-tag-form" class="inline-flex">
-                    <input id="cb-tag-input" list="cb-tag-suggestions" maxlength="24" placeholder="+ Add tag" aria-label="Add a tag"
+                    <input id="cb-tag-input" list="cb-tag-suggestions" maxlength="24" placeholder="{% t "+ Add tag" %}" aria-label="{% t "Add a tag" %}"
                         class="cb-tag-input">
                 </form>
                 <datalist id="cb-tag-suggestions">{% for t in all_tags %}<option value="{{ t }}">{% endfor %}</datalist>
             </div>
-            <p class="page-text-muted text-[11px] mt-1.5">Saved {{ recipe.created_at|date:"M j, Y" }}{% if recipe.source_chat_id %}<span class="sm:hidden"> · <a class="underline" href="{% url 'chat-history' recipe.source_chat_id %}">Open chat</a></span>{% endif %}</p>
+            <p class="page-text-muted text-[11px] mt-1.5">{% t "Saved {date}" date=recipe.created_at|date:"M j, Y" %}{% if recipe.source_chat_id %}<span class="sm:hidden"> · <a class="underline" href="{% url 'chat-history' recipe.source_chat_id %}">{% t "Open chat" %}</a></span>{% endif %}</p>
         </div>
 
         <!-- Recipe (same markup as a chat reply so chat.js styles and enhances it) -->
@@ -72,7 +72,7 @@ window.COOKBOOK_PAGE      = true;
 {{ diet_config|json_script:"diet-config" }}
 {{ collections|json_script:"cb-recipe-collections" }}
 <script src="{% static 'sharing.js' %}?v=1"></script>
-<script src="{% static 'chat.js' %}?v=55"></script>
+<script src="{% static 'chat.js' %}?v=56"></script>
 <script>
 (function () {
     const RECIPE_ID = {{ recipe.id }};
