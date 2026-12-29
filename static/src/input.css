@@ -817,6 +817,64 @@ body {
 [data-theme="dark"] .idea-chip.is-plan { color: #c4b5fd; border-color: rgb(139 92 246 / 0.35); background: rgb(139 92 246 / 0.1); }
 [data-theme="dark"] .idea-chip.is-pantry { color: #6ee7b7; border-color: rgb(16 185 129 / 0.35); background: rgb(16 185 129 / 0.1); }
 
+/* ── Today's menu (empty chat, signed in; chat.js fills #today-menu-grid) ── */
+.today-menu { margin-bottom: 1.25rem; }
+.today-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.55rem; }
+.today-menu-head .ideas-title { margin-bottom: 0; }
+.today-menu-shuffle {
+    display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.55rem; border-radius: 0.5rem;
+    font-size: 0.75rem; font-weight: 500; color: #71717a; transition: background-color 0.15s, color 0.15s;
+}
+.today-menu-shuffle:hover, .today-menu-shuffle:focus-visible { background: #f4f4f5; color: #18181b; outline: none; }
+.today-menu-shuffle[hidden] { display: none; }
+.today-menu-shuffle:disabled { opacity: 0.55; cursor: default; }
+.today-menu-shuffle.is-busy svg { animation: spin 0.9s linear infinite; }
+.today-menu-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .today-menu-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.meal-card {
+    position: relative; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; text-align: left;
+    padding: 0.7rem 0.8rem 0.75rem; border-radius: 0.875rem; border: 1px solid #e4e4e7; background: #fff;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+.meal-card.is-loading { gap: 0.55rem; min-height: 7.5rem; }
+.meal-card:not(.is-loading):hover, .meal-card:focus-within { border-color: #a1a1aa; }
+.meal-card.is-now { border-color: var(--color-brand-300); background: var(--color-brand-50); }
+.meal-card.is-now:hover, .meal-card.is-now:focus-within { border-color: var(--color-brand-400); }
+.meal-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.72rem; color: #71717a; }
+.meal-card-meal { font-weight: 600; color: #52525b; }
+.meal-card.is-now .meal-card-meal { color: var(--color-brand-700); }
+.meal-card-now { display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: 0.3rem; border-radius: 999px; background: var(--color-brand-500); vertical-align: 0.1em; }
+.meal-card-go { all: unset; cursor: pointer; display: block; }
+.meal-card-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* whole card opens the dish */
+.meal-card-go:focus-visible::after { outline: 2px solid var(--color-brand-400); outline-offset: 2px; }
+.meal-card-title { display: block; font-size: 0.9rem; font-weight: 650; line-height: 1.25; color: #18181b; }
+.meal-card-emoji { margin-right: 0.3rem; }
+.meal-card-why { font-size: 0.75rem; line-height: 1.35; color: #71717a; }
+.meal-card-uses { font-size: 0.72rem; color: #047857; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meal-card-alt {
+    position: relative; z-index: 1; align-self: flex-start; margin-top: auto; padding-top: 0.15rem;
+    font-size: 0.72rem; color: #71717a; text-decoration: underline; text-decoration-color: #d4d4d8; text-underline-offset: 2px;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.meal-card-alt:hover, .meal-card-alt:focus-visible { color: #18181b; text-decoration-color: currentColor; outline: none; }
+.today-menu-note { margin-top: 0.5rem; font-size: 0.75rem; color: #71717a; }
+.today-menu-note[hidden] { display: none; }
+.today-menu[hidden] { display: none; }
+/* The fixed dish chips are the fallback when the menu can't load */
+.ideas.has-menu .ideas-title, .ideas.has-menu .idea-chip[data-meal] { display: none !important; }
+[data-theme="dark"] .today-menu-shuffle { color: #a1a1aa; }
+[data-theme="dark"] .today-menu-shuffle:hover, [data-theme="dark"] .today-menu-shuffle:focus-visible { background: #27272a; color: #f4f4f5; }
+[data-theme="dark"] .meal-card { border-color: #27272a; background: #18181b; }
+[data-theme="dark"] .meal-card:not(.is-loading):hover, [data-theme="dark"] .meal-card:focus-within { border-color: #52525b; }
+[data-theme="dark"] .meal-card.is-now { border-color: color-mix(in srgb, var(--color-brand-500) 45%, transparent); background: color-mix(in srgb, var(--color-brand-500) 8%, #18181b); }
+[data-theme="dark"] .meal-card-meal { color: #d4d4d8; }
+[data-theme="dark"] .meal-card.is-now .meal-card-meal { color: var(--color-brand-300); }
+[data-theme="dark"] .meal-card-title { color: #fafafa; }
+[data-theme="dark"] .meal-card-why, [data-theme="dark"] .meal-card-top, [data-theme="dark"] .meal-card-alt { color: #a1a1aa; }
+[data-theme="dark"] .meal-card-alt { text-decoration-color: #52525b; }
+[data-theme="dark"] .meal-card-alt:hover { color: #fafafa; }
+[data-theme="dark"] .meal-card-uses { color: #6ee7b7; }
+
 /* ── Bot message action buttons (copy / download) ── */
 .bot-copy-btn,
 .bot-download-btn {

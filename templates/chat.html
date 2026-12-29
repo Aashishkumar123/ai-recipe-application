@@ -341,7 +341,24 @@
             </div>
             {% endif %}
 
-            <div class="ideas" aria-labelledby="ideas-title">
+            {% if user.is_authenticated %}
+            <!-- Today's menu: filled by chat.js from /chat/api/todays-meals/ (a new set each day) -->
+            <section class="today-menu" id="today-menu" data-owner="{{ user.pk }}" aria-labelledby="today-menu-title">
+                <div class="today-menu-head">
+                    <h2 class="ideas-title" id="today-menu-title">Today's menu</h2>
+                    <button type="button" id="today-menu-shuffle" class="today-menu-shuffle" hidden>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                        <span>New ideas</span>
+                    </button>
+                </div>
+                <div class="today-menu-grid" id="today-menu-grid" aria-busy="true">
+                    {% for i in "1234" %}<div class="meal-card is-loading" aria-hidden="true"><span class="skel skel-line" style="width:45%"></span><span class="skel skel-line" style="width:85%;height:.9rem"></span><span class="skel skel-line" style="width:70%"></span></div>{% endfor %}
+                </div>
+                <p class="today-menu-note" id="today-menu-note" role="status" hidden></p>
+            </section>
+            {% endif %}
+
+            <div class="ideas{% if user.is_authenticated %} has-menu{% endif %}" id="ideas" aria-labelledby="ideas-title">
                 <p class="ideas-title" id="ideas-title">Ideas for <span data-meal-word>today</span></p>
                 <div class="ideas-chips">
                     {% for meal, dishes in welcome_ideas %}
@@ -459,7 +476,7 @@ window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free m
 {{ diet_config|json_script:"diet-config" }}
 {{ chat_prompts|json_script:"chat-prompts" }}
 <script>window.CHAT_TOTAL = {{ chat_total|default:0 }};   // all messages in this chat, loaded or not</script>
-<script src="{% static 'chat.js' %}?v=52"></script>
+<script src="{% static 'chat.js' %}?v=53"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

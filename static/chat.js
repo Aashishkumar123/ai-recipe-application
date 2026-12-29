@@ -182,6 +182,122 @@ input?.addEventListener("keydown", (e) => {
     document.querySelectorAll(".idea-chip[data-meal]").forEach((chip) => { chip.hidden = chip.dataset.meal !== meal; });
 })();
 
+// Today's menu on the empty chat (signed in): breakfast, lunch, snack and dinner, a new set each day.
+// The server makes it once a day (/chat/api/todays-meals/); this tab keeps a copy so it shows at once.
+(function todaysMenu() {
+    const section = document.getElementById("today-menu");
+    if (!section) return;
+    const grid = document.getElementById("today-menu-grid");
+    const shuffleBtn = document.getElementById("today-menu-shuffle");
+    const note = document.getElementById("today-menu-note");
+    const ideas = document.getElementById("ideas");
+    const LABELS = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+    let shownDay = null;
+    let busy = false;
+
+    const pad = (n) => String(n).padStart(2, "0");
+    const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const cacheKey = (day) => `todays-meals:${section.dataset.owner}:${day}`;
+    function mealNow() {
+        const h = new Date().getHours();
+        return h >= 5 && h < 11 ? "breakfast" : h >= 11 && h < 15 ? "lunch" : h >= 15 && h < 18 ? "snack" : h >= 18 && h < 22 ? "dinner" : "";
+    }
+
+    function render(data) {
+        const now = mealNow();
+        grid.innerHTML = data.meals.map((m) => `
+            <div class="meal-card${m.meal === now ? " is-now" : ""}">
+                <span class="meal-card-top">
+                    <span class="meal-card-meal">${m.meal === now ? '<span class="meal-card-now" aria-hidden="true"></span>' : ""}${escHtml(LABELS[m.meal] || m.meal)}</span>
+                    ${m.minutes ? `<span>${m.minutes} min</span>` : ""}
+                </span>
+                <button type="button" class="meal-card-go" data-dish="${escHtml(m.title)}" aria-label="${escHtml(`${LABELS[m.meal] || m.meal}: ${m.title}. Get the recipe`)}">
+                    <span class="meal-card-title"><span class="meal-card-emoji" aria-hidden="true">${escHtml(m.emoji)}</span>${escHtml(m.title)}</span>
+                </button>
+                ${m.why ? `<span class="meal-card-why">${escHtml(m.why)}</span>` : ""}
+                ${m.uses?.length ? `<span class="meal-card-uses">Uses ${escHtml(m.uses.join(", "))}</span>` : ""}
+                ${m.backup ? `<button type="button" class="meal-card-alt" data-dish="${escHtml(m.backup)}">or ${escHtml(m.backup)}</button>` : ""}
+            </div>`).join("");
+        grid.removeAttribute("aria-busy");
+        shownDay = data.day;
+        shuffleBtn.hidden = !(data.shuffles_left > 0);
+        section.hidden = false;
+        ideas?.classList.add("has-menu");
+    }
+
+    function remember(data) {
+        try { sessionStorage.setItem(cacheKey(data.day), JSON.stringify(data)); } catch { /* storage off */ }
+    }
+
+    // Can't load: fall back to the fixed ideas for the time of day
+    function giveUp() {
+        section.hidden = true;
+        ideas?.classList.remove("has-menu");
+    }
+
+    async function load() {
+        const day = localDay();
+        if (busy || shownDay === day) return;
+        let cached = null;
+        try { cached = JSON.parse(sessionStorage.getItem(cacheKey(day)) || "null"); } catch { /* storage off */ }
+        if (cached?.meals?.length) render(cached);
+        busy = true;
+        try {
+            const res = await fetch(`/chat/api/todays-meals/?day=${day}`);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.meals?.length) throw new Error(data.error || res.status);
+            remember(data);
+            // Re-draw only when it changed (another tab's "New ideas", a new language)
+            if (JSON.stringify(data) !== JSON.stringify(cached)) render(data);
+        } catch {
+            if (!cached) giveUp();
+        } finally {
+            busy = false;
+        }
+    }
+
+    grid.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-dish]");
+        if (!btn || !input || !form) return;
+        input.value = btn.dataset.dish;
+        input.dispatchEvent(new Event("input"));
+        form.requestSubmit();
+    });
+
+    shuffleBtn.addEventListener("click", async () => {
+        if (busy) return;
+        busy = true;
+        shuffleBtn.disabled = true;
+        shuffleBtn.classList.add("is-busy");
+        note.hidden = true;
+        try {
+            const res = await fetch(`/chat/api/todays-meals/?day=${localDay()}`, {
+                method: "POST", headers: { "X-CSRFToken": getCsrfToken() },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                note.textContent = data.error || "Couldn't get new ideas. Try again in a moment.";
+                note.hidden = false;
+                if (res.status === 429) shuffleBtn.hidden = true;
+                return;
+            }
+            remember(data);
+            render(data);
+        } catch {
+            note.textContent = "Couldn't get new ideas. Check your connection and try again.";
+            note.hidden = false;
+        } finally {
+            busy = false;
+            shuffleBtn.disabled = false;
+            shuffleBtn.classList.remove("is-busy");
+        }
+    });
+
+    // Only fetch while the empty chat is showing; New chat shows it again (and a new day brings a new menu)
+    if (document.querySelector(".page-chat.is-empty")) load();
+    newChatBtn?.addEventListener("click", () => setTimeout(load, 0));
+})();
+
 // Grey placeholder recipe card shown while a reply is being written (CSS: "Skeleton loaders")
 function recipeSkeleton(label) {
     const line = (w, extra = "") => `<span class="skel skel-line${extra}" style="width:${w}"></span>`;

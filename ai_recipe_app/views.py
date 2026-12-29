@@ -405,6 +405,29 @@ def image_recipe(request):
     return response
 
 
+@require_http_methods(["GET", "POST"])
+def todays_meals(request):
+    """Today's menu on the empty chat. GET: the day's menu (made on first ask); POST: "New ideas".
+    ?day=YYYY-MM-DD is the visitor's date, so it changes at their midnight."""
+    from . import daily_meals
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Sign in to see today's menu."}, status=401)
+    day = daily_meals.today_for(request.GET.get("day"))
+    language = request.session.get("language", "English")
+    try:
+        if request.method == "POST":
+            row = daily_meals.shuffle(request.user, day, language)
+            if row is None:
+                return JsonResponse({"error": "That's all the new ideas for today. Come back tomorrow."}, status=429)
+        else:
+            row = daily_meals.todays_menu(request.user, day, language)
+    except daily_meals.MealsUnavailable:
+        return JsonResponse({"error": "Couldn't make today's menu. Try again in a moment."}, status=503)
+    return JsonResponse({"day": row.day.isoformat(), "meals": row.meals,
+                         "shuffles_left": max(0, daily_meals.MAX_SHUFFLES - row.shuffles)})
+
+
 @require_http_methods(["GET"])
 def older_messages(request):
     """The CHAT_PAGE_SIZE messages before message `before` in a chat, as rendered HTML for the chat page."""

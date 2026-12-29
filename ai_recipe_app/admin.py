@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Chat, ChatMessage
+from .models import Chat, ChatMessage, DailyMeals
 
 @admin.register(Chat)
 class ChatAdmin(admin.ModelAdmin):
@@ -13,3 +13,10 @@ class ChatMessageAdmin(admin.ModelAdmin):
     search_fields = ('content', 'chat__title', 'sender')
     list_filter = ('sender', 'timestamp')
     ordering = ('timestamp',)
+
+
+@admin.register(DailyMeals)
+class DailyMealsAdmin(admin.ModelAdmin):
+    list_display = ('user__email', 'day', 'language', 'shuffles', 'updated_at')
+    search_fields = ('user__email',)
+    list_filter = ('day',)

@@ -63,3 +63,21 @@ class FoodImageCache(models.Model):
 
     def __str__(self):
         return f"FoodImageCache({self.query!r})"
+
+
+class DailyMeals(models.Model):
+    """One person's "Today's menu" (breakfast, lunch, snack, dinner) for one day; see daily_meals.py."""
+    user       = models.ForeignKey('authentication.User', on_delete=models.CASCADE, related_name='daily_meals')
+    day        = models.DateField()
+    language   = models.CharField(max_length=40, default="English")
+    meals      = models.JSONField(default=list)   # [{meal, emoji, title, why, minutes, uses, backup}]
+    shuffles   = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="daily_meals_one_per_day")]
+        ordering = ["-day"]
+
+    def __str__(self):
+        return f"DailyMeals({self.user_id}, {self.day})"

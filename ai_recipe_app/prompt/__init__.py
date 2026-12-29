@@ -5,6 +5,7 @@ from .image_recipe_prompt import IMAGE_IDENTIFY_PROMPT
 from .meal_plan_shopping_prompt import MEAL_PLAN_SHOPPING_PROMPT
 from .aisle_classify_prompt import AISLE_CLASSIFY_PROMPT
 from .notification_prompts import RECIPE_SUGGESTIONS_PROMPT, WEEKLY_TIP_PROMPT
+from .daily_meals_prompt import DAILY_MEALS_PROMPT
 
 __all__ = [
     "RECIPE_SYSTEM_PROMPT",
@@ -15,4 +16,5 @@ __all__ = [
     "AISLE_CLASSIFY_PROMPT",
     "RECIPE_SUGGESTIONS_PROMPT",
     "WEEKLY_TIP_PROMPT",
+    "DAILY_MEALS_PROMPT",
 ]
