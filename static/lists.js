@@ -899,10 +899,10 @@
     // {label, cls, title} for an item's date chip
     function expiryChip(item) {
         const left = daysLeft(item.expires_on);
-        if (left === null) return { label: "＋ date", cls: "is-none", title: "Add a use-by date" };
+        if (left === null) return { label: "—", cls: "is-none", title: "Add a use-by date" };
         const [y, m, d] = item.expires_on.split("-").map(Number);
         const dateText = new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-        const label = left < 0 ? "Expired" : left === 0 ? "Today" : left === 1 ? "Tomorrow" : left <= 6 ? `${left} days` : dateText;
+        const label = left < 0 ? "Expired" : left === 0 ? "Today" : left === 1 ? "1 day" : left <= 6 ? `${left} days` : dateText;
         const cls = left <= 0 ? "is-urgent" : left <= USE_SOON_DAYS ? "is-soon" : "is-later";
         const est = item.expiry_estimated;
         return { label: (est ? "~" : "") + label, cls: cls + (est ? " is-estimate" : ""),
@@ -959,17 +959,18 @@
                         ${stepQuantity(i.quantity, 1) !== null ? `<button type="button" class="pantry-qty-step" data-qty-step="1" aria-label="One more">+</button>` : ""}
                    </span>`
                 : `<button type="button" class="pantry-qty${i.quantity ? "" : " is-none"}" title="${i.quantity ? "Change quantity" : "Add a quantity"}"
-                           aria-label="Quantity of ${esc(i.name)}: ${esc(i.quantity || "none")}">${i.quantity ? esc(i.quantity) : "＋ qty"}</button>`;
+                           aria-label="Quantity of ${esc(i.name)}: ${esc(i.quantity || "none")}">${i.quantity ? esc(i.quantity) : "—"}</button>`;
             return `<li class="sl-item pantry-item${i.pending ? " is-pending" : ""}${pantry.editingQtyId === i.id ? " is-editing-qty" : ""}" data-pantry-id="${i.id}">
-                    ${qtyCell}
-                    <span class="sl-text">${esc(i.name)}</span>
-                    <button type="button" class="pantry-expiry ${chip.cls}${editing ? " is-active" : ""}" title="${esc(chip.title)}"
-                            aria-expanded="${editing}" aria-label="Use-by date for ${esc(i.name)}: ${esc(chip.label)}">${esc(chip.label)}</button>
-                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
+                    <span class="pantry-cell"><span class="sl-text">${esc(i.name)}</span></span>
+                    <span class="pantry-cell">${qtyCell}</span>
+                    <span class="pantry-cell pantry-cell-date"><button type="button" class="pantry-expiry ${chip.cls}${editing ? " is-active" : ""}" title="${esc(chip.title)}"
+                            aria-expanded="${editing}" aria-label="Use-by date for ${esc(i.name)}: ${esc(chip.label)}">${esc(chip.label)}</button></span>
+                    <button type="button" class="sl-icon-btn sl-item-delete pantry-delete pantry-row-delete" aria-label="Remove ${esc(i.name)}">${ICONS.x}</button>
                 </li>${editing ? `<li class="pantry-expiry-editor" data-pantry-id="${i.id}">
                     ${EXPIRY_PICKS.map(([label, n]) => `<button type="button" class="sl-aisle-chip${i.expires_on === inDays(n) ? " is-current" : ""}" data-expiry-days="${n}">${label}</button>`).join("")}
                     <input type="date" class="pantry-expiry-input" value="${i.expires_on || ""}" aria-label="Pick a date">
                     ${i.expires_on ? `<button type="button" class="pantry-expiry-clear" data-expiry-clear>No date</button>` : ""}
+                    <button type="button" class="pantry-delete pantry-editor-delete">Remove ${esc(i.name)}</button>
                 </li>` : ""}`;
         };
         const typedAdd = document.getElementById("pantry-add-input")?.value || "";
@@ -984,7 +985,8 @@
                 🧺 Cook with my pantry${count ? ` <span>${count}</span>` : ""}
             </a>
             ${soon.length ? `<a href="/chat/?pantry=expiring" class="pantry-soon-btn">⏰ Use up what's expiring <span>${soon.length}</span></a>` : ""}
-            ${count ? `<ul class="sl-items is-grouped pantry-items">${groups.map((g) =>
+            ${count ? `<ul class="sl-items is-grouped pantry-items">
+                <li class="pantry-head" aria-hidden="true"><span>Item</span><span>Qty</span><span>Use by</span></li>${groups.map((g) =>
                 `<li class="sl-group-title${g.cls || ""}"><span>${g.emoji}</span>${esc(g.label)}</li>` +
                 g.items.map(itemRow).join("")
             ).join("")}</ul>
@@ -1115,7 +1117,7 @@
         if (e.target.closest("[data-expiry-clear]")) { setExpiry(Number(e.target.closest(".pantry-expiry-editor").dataset.pantryId), null); return; }
         const del = e.target.closest(".pantry-delete");
         if (del) {
-            const id = Number(del.closest(".pantry-item").dataset.pantryId);
+            const id = Number(del.closest("[data-pantry-id]").dataset.pantryId);
             if (id < 0) { toast("Added offline — you can remove it once it syncs"); return; }
             pantry.items = pantry.items.filter((i) => i.id !== id);   // optimistic
             renderPantry();

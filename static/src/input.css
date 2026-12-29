@@ -2007,6 +2007,9 @@ select.settings-input::-ms-expand { display: none; }
     @apply border-brand-500 ring-brand-900/50;
 }
 
+/* Phones: the sidebar opens as a drawer, so give it more room (Pantry table, list names) */
+@media (max-width: 767px) { #sidebar { width: min(20rem, 86vw); } }
+
 /* ── Sidebar collapse ── */
 #sidebar {
     overflow-x: clip; /* clip horizontal overflow during width transition; doesn't affect vertical so the dropdown can open above */
@@ -2057,7 +2060,6 @@ select.settings-input::-ms-expand { display: none; }
 [data-theme="light"] #sidebar .pantry-soon-btn,
 [data-theme="light"] #sidebar .pantry-expiry.is-soon,
 [data-theme="light"] #sidebar .sl-group-title.pantry-soon-title { color: #b45309; }
-[data-theme="light"] #sidebar .pantry-qty:not(.is-none) { color: #15803d; }
 [data-theme="light"] #sidebar .pantry-expiry.is-urgent,
 [data-theme="light"] #sidebar .pantry-clear,
 [data-theme="light"] #sidebar .sl-menu .sl-danger { color: #dc2626; }
@@ -2321,18 +2323,56 @@ select.settings-input::-ms-expand { display: none; }
 }
 .pantry-cook-btn span { @apply px-1.5 py-px rounded-full bg-white/20 text-[10px] tabular-nums; }
 .pantry-cook-btn.is-disabled { @apply bg-zinc-800 text-zinc-500 cursor-default hover:bg-zinc-800; }
-.pantry-items .sl-item { @apply py-1.5; }
-.pantry-item .sl-text { cursor: default; }
+/* Pantry as a table: Item | Qty | Use by | remove. Rows are subgrids so the columns line up across groups */
+/* Fixed Qty and Use by widths, so a long amount wraps in its cell instead of squeezing the item name */
+.sl-items.pantry-items {
+    display: grid; grid-template-columns: minmax(0, 1fr) 4.75rem 4.5rem;
+    @apply rounded-lg border border-zinc-700/80 overflow-hidden;
+}
+.pantry-items > li { grid-column: 1 / -1; }
+.pantry-items > .pantry-item, .pantry-items > .pantry-head { display: grid; grid-template-columns: subgrid; }
+@supports not (grid-template-columns: subgrid) {
+    .pantry-items > .pantry-item, .pantry-items > .pantry-head { grid-template-columns: minmax(0, 1fr) 4.75rem 4.5rem; }
+}
+/* Cells: a line under every row and between columns */
+.pantry-items > li:not(:last-child) { @apply border-b border-zinc-700/80; }
+.pantry-cell, .pantry-head > span { @apply flex items-center min-w-0 px-1.5 py-1.5; }
+.pantry-cell:first-child, .pantry-head > span:first-child { @apply pl-2; }
+.pantry-cell + .pantry-cell, .pantry-head > span + span { @apply border-l border-zinc-700/80; }
+.pantry-head { @apply text-[10px] font-semibold text-zinc-400 bg-zinc-800/60; }
+.pantry-head > span { @apply py-1; }
+.pantry-items .sl-item { @apply relative p-0 gap-0 rounded-none items-stretch; }
+/* Names and amounts wrap between words; a single very long word breaks rather than spilling out */
+.pantry-item .sl-text { cursor: default; overflow-wrap: anywhere; word-break: normal; hyphens: manual; line-height: 1.35; }
+.pantry-item .pantry-qty {
+    max-width: 100%; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip;
+    overflow-wrap: break-word; text-align: left; line-height: 1.3;
+}
+@media (max-width: 767px) { .sl-items.pantry-items { grid-template-columns: minmax(0, 1fr) 5.75rem 5rem; } }
+.pantry-item .pantry-expiry { max-width: 100%; }
+.pantry-items .sl-group-title { @apply px-2 pt-2 pb-1 bg-zinc-900/40; }
+.pantry-items .pantry-expiry-editor { @apply px-2 pt-1.5; }
+/* Remove: appears over the end of the row on hover; on touch it's in the date panel instead */
+.pantry-row-delete {
+    position: absolute; right: 0.2rem; top: 50%; transform: translateY(-50%);
+    @apply bg-zinc-900 shadow-sm;
+}
+.pantry-editor-delete { @apply ml-auto text-[10px] text-red-400 hover:text-red-300 px-1; }
+@media (hover: none) { .pantry-row-delete { display: none !important; } }
+/* Editing a quantity: the box spreads over the Qty and Use by cells without resizing the columns */
+.pantry-item.is-editing-qty > .pantry-cell:nth-child(2) { grid-column: 2 / 4; grid-row: 1; contain: inline-size; }
+.pantry-item.is-editing-qty > .pantry-cell-date { grid-column: 3; grid-row: 1; visibility: hidden; }
+.pantry-item.is-editing-qty > .pantry-cell:first-child { grid-column: 1; grid-row: 1; }
+.pantry-item.is-editing-qty .pantry-qty-input { min-width: 0; flex: 1 1 auto; }
+.pantry-item.is-editing-qty .pantry-qty-edit { width: 100%; }
 .pantry-footer { @apply mt-3 px-1 pt-3 border-t border-zinc-800 flex flex-col items-start gap-2; }
 
 /* Quantities */
 .pantry-qty {
-    @apply shrink-0 max-w-[5.5rem] truncate px-1.5 py-px rounded-md text-[11px] font-semibold tabular-nums
-           text-green-300 bg-green-500/10 border border-green-500/20 hover:border-green-400/60 transition-colors;
+    @apply shrink-0 max-w-[5.5rem] truncate px-1.5 py-px rounded-md text-[11px] font-medium tabular-nums
+           text-zinc-200 border border-transparent hover:border-zinc-600 transition-colors;
 }
-.pantry-qty.is-none { @apply text-zinc-500 bg-transparent border-transparent opacity-0 hover:text-zinc-300 focus:opacity-100; }
-.pantry-item:hover .pantry-qty.is-none { @apply opacity-100; }
-@media (hover: none) { .pantry-qty.is-none { @apply opacity-60; } }
+.pantry-qty.is-none, .pantry-expiry.is-none { @apply text-zinc-600 hover:text-zinc-300; }
 .pantry-qty-edit { @apply shrink-0 flex items-center gap-0.5; }
 .pantry-qty-input {
     @apply w-16 h-6 px-1.5 rounded-md text-[11px] text-zinc-100 bg-zinc-800 border border-brand-500 outline-none;
@@ -2340,7 +2380,6 @@ select.settings-input::-ms-expand { display: none; }
 .pantry-qty-step {
     @apply w-5 h-6 rounded-md text-xs font-semibold text-zinc-300 bg-zinc-800 border border-zinc-700 hover:text-white hover:border-zinc-500;
 }
-.pantry-item.is-editing-qty .pantry-expiry { @apply hidden; }
 
 /* Use-by dates */
 .pantry-soon-btn {
@@ -2357,10 +2396,7 @@ select.settings-input::-ms-expand { display: none; }
 .pantry-expiry.is-soon   { @apply text-amber-200 bg-amber-500/15 border-amber-500/30; }
 .pantry-expiry.is-later  { @apply text-zinc-400 bg-zinc-800; }
 .pantry-expiry.is-estimate { @apply border-dashed; }
-.pantry-expiry.is-none   { @apply text-zinc-500 opacity-0 hover:text-zinc-300 focus:opacity-100; }
-.pantry-item:hover .pantry-expiry.is-none, .pantry-expiry.is-none.is-active { @apply opacity-100; }
 .pantry-expiry:hover, .pantry-expiry.is-active { @apply border-zinc-500; }
-@media (hover: none) { .pantry-expiry.is-none { @apply opacity-60; } }
 .pantry-expiry-editor { @apply flex flex-wrap items-center gap-1 px-1 pb-2 pt-0.5; }
 .pantry-expiry-input {
     @apply h-6 px-1.5 rounded-md text-[10px] text-zinc-200 bg-zinc-800 border border-zinc-700 outline-none focus:border-brand-500;
@@ -5129,8 +5165,8 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     #share-btn, #header-new-chat-btn, .notif-bell { min-width: 2.5rem; min-height: 2.5rem; justify-content: center; }
     .bot-copy-btn, .bot-download-btn, .user-copy-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
     .msg-count-badge { min-height: 1.75rem; }
-    .pantry-qty, .pantry-expiry { min-height: 2rem; min-width: 2rem; display: inline-flex; align-items: center; justify-content: center; }
-    .pantry-qty.is-none { opacity: 1; }   /* hover-only on desktop: no hover on touch */
+    .pantry-qty, .pantry-expiry { min-height: 2rem; min-width: 2rem; }
+    .pantry-expiry { display: inline-flex; align-items: center; justify-content: center; }
     .sl-input { min-height: 2.5rem; }
     .pantry-clear { padding: 0.5rem 0; }
     .sl-name { min-height: 2rem; }
