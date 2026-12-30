@@ -6,7 +6,6 @@ const messageList = document.getElementById("message-list");
 const welcomeScreen = document.getElementById("welcome-screen");
 const sendBtn     = document.getElementById("send-btn");
 const newChatBtn  = document.getElementById("new-chat-btn");
-const headerNewChatBtn = document.getElementById("header-new-chat-btn");
 const scrollBottomBtn  = document.getElementById("scroll-bottom-btn");
 
 // ── Voice input ──────────────────────────────────────────────────────────────
@@ -377,11 +376,6 @@ document.querySelectorAll(".suggestion-chip").forEach((chip) => {
     });
 });
 
-// Header "New Chat" button delegates to the sidebar new-chat button
-document.getElementById("header-new-chat-btn")?.addEventListener("click", () => {
-    newChatBtn?.click();
-});
-
 // New chat — reset to welcome screen
 newChatBtn?.addEventListener("click", () => {
     messageList?.querySelectorAll(".chat-msg").forEach((el) => el.remove());
@@ -410,7 +404,6 @@ newChatBtn?.addEventListener("click", () => {
     });
     if (input) { input.value = ""; input.style.height = "auto"; input.focus(); }
     document.getElementById("share-btn")?.classList.add("hidden");
-    headerNewChatBtn?.classList.add("hidden");
 });
 
 function getCsrfToken() {
@@ -2546,7 +2539,7 @@ function showPantryUsePanel(title, data) {
 }
 
 function showMessages() {
-    if (!hasMessages) { hasMessages = true; setEmptyLayout(false); if (welcomeScreen) welcomeScreen.style.display = "none"; if (!temporaryChat) document.getElementById("share-btn")?.classList.remove("hidden"); headerNewChatBtn?.classList.remove("hidden"); }
+    if (!hasMessages) { hasMessages = true; setEmptyLayout(false); if (welcomeScreen) welcomeScreen.style.display = "none"; if (!temporaryChat) document.getElementById("share-btn")?.classList.remove("hidden"); }
     refreshTempToggle();
     const bgFloaters = document.getElementById("chat-bg-floaters");
     if (bgFloaters) bgFloaters.hidden = false;
@@ -3555,6 +3548,10 @@ modelPickerBtn?.addEventListener("click", (e) => {
 modelPickerMenu?.addEventListener("click", async (e) => {
     const option = e.target.closest(".model-picker-option");
     if (!option) return;
+    if (option.dataset.comingSoon) {
+        window.showSidebarToast?.(_t("{model} is coming soon", { model: option.dataset.label }));
+        return;
+    }
     if (option.getAttribute("aria-disabled") === "true") {
         window.showSidebarToast?.(_t("{model} isn't set up yet — add its API key to .env", { model: option.dataset.label }));
         return;

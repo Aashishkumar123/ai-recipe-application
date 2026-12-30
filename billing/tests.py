@@ -14,6 +14,7 @@ STRIPE = {
     "STRIPE_SECRET_KEY": "sk_test_123", "STRIPE_WEBHOOK_SECRET": "whsec_123",
     "STRIPE_PRICE_PLUS_MONTHLY": "price_plus_m", "STRIPE_PRICE_PLUS_YEARLY": "price_plus_y",
     "STRIPE_PRICE_PRO_MONTHLY": "price_pro_m", "STRIPE_PRICE_PRO_YEARLY": "price_pro_y",
+    "OTHER_MODELS_ENABLED": True,   # the model-gating tests need the other providers switched on
     "ANTHROPIC_API_KEY": "sk-ant", "OPENAI_API_KEY": "", "GOOGLE_API_KEY": "", "MISTRAL_API_KEY": "",
     "OPENAI_MODELS": "", "ANTHROPIC_MODELS": "", "GOOGLE_MODELS": "", "MISTRAL_MODELS": "",
 }

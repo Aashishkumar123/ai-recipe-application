@@ -132,6 +132,13 @@ button, a, [role="button"], label[for] {
 .model-picker-option.is-unavailable .model-picker-option-label { color: #a1a1aa; }
 .model-picker-option.is-unavailable:hover { background: transparent; }
 [data-theme="dark"] .model-picker-option.is-unavailable .model-picker-option-label { color: #71717a; }
+.model-picker-option .soon-chip {
+    flex-shrink: 0; font-size: 0.62rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 999px;
+    color: var(--color-brand-600); background: var(--color-brand-50); border: 1px solid var(--color-brand-100);
+}
+[data-theme="dark"] .model-picker-option .soon-chip {
+    color: var(--color-brand-300); background: color-mix(in srgb, var(--color-brand-500) 14%, transparent); border-color: transparent;
+}
 .model-picker-option.is-active .model-picker-check { visibility: visible; }
 .model-picker-option.is-active .model-picker-option-label { color: var(--color-brand-600); font-weight: 600; }
 [data-theme="dark"] .model-picker-option.is-active .model-picker-option-label { color: var(--color-brand-300); }
@@ -731,6 +738,8 @@ body {
     font-size: 0.75rem; font-weight: 500; color: #52525b; border: 1px dashed transparent;
     transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
+/* Only on an empty chat (or while a temporary one is open): its display above would beat Tailwind's .hidden */
+.temp-chat-btn.hidden { display: none; }
 .temp-chat-btn:hover { background: #f4f4f5; color: #18181b; }
 .temp-chat-btn[aria-pressed="true"] { color: #18181b; background: #f4f4f5; border-color: #a1a1aa; }
 .temp-chat-label { display: none; }
@@ -2185,6 +2194,7 @@ select.settings-input::-ms-expand { display: none; }
            hover:text-zinc-400 transition-colors;
 }
 .pinned-chevron { margin-left: auto; transition: transform 0.15s; }
+#sidebar-section-pinned { margin-top: 0.75rem; }   /* breathing room under New chat / My Recipes */
 #sidebar-section-pinned.is-collapsed .pinned-chevron { transform: rotate(-90deg); }
 #sidebar-section-pinned.is-collapsed #sidebar-list-pinned { display: none; }
 #sidebar-history.is-searching #sidebar-section-pinned.is-collapsed #sidebar-list-pinned { display: block; }
@@ -5185,7 +5195,6 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 /* ── Any-device pass ──────────────────────────────────────────────────────
    Chat header: a 3-column grid so the centred title truncates instead of sliding under the buttons */
 .chat-header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 0.5rem; }
-#header-new-chat-btn { white-space: nowrap; }
 .chat-header > :first-child { justify-self: start; }
 .chat-header > :last-child  { justify-self: end; }
 #chat-title-wrap { min-width: 0; max-width: 20rem; }
@@ -5205,9 +5214,9 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 /* Touch screens: fingers need ~40px targets; desktop keeps its compact sizes */
 @media (pointer: coarse) {
     .sidebar-tab { min-height: 2.25rem; }
-    #new-chat-btn, #sidebar-collapse-btn, a[aria-label="My Recipes"] { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
+    #sidebar-collapse-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
     .chat-menu-btn { min-width: 2rem; min-height: 2rem; }
-    #share-btn, #header-new-chat-btn, .notif-bell { min-width: 2.5rem; min-height: 2.5rem; justify-content: center; }
+    #share-btn, .notif-bell { min-width: 2.5rem; min-height: 2.5rem; justify-content: center; }
     .bot-copy-btn, .bot-download-btn, .user-copy-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
     .msg-count-badge { min-height: 1.75rem; }
     /* bigger tap area without making the chips (and so the rows) taller */

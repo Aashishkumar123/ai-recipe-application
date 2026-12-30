@@ -172,7 +172,7 @@ class ContextProcessorTests(TestCase):
         self.user = User.objects.create_user(email="ctx@example.com")
 
     def test_anonymous_user_gets_defaults(self):
-        response = self.client.get(reverse("home"))
+        response = self.client.get(reverse("chat"))
         self.assertEqual(response.context["theme"], "light")
         self.assertEqual(response.context["name"], "Guest")
         self.assertEqual(response.context["chats_pinned"], [])
@@ -231,7 +231,7 @@ class ContextProcessorTests(TestCase):
         session = self.client.session
         session["theme"] = "dark"
         session.save()
-        response = self.client.get(reverse("home"))
+        response = self.client.get(reverse("chat"))
         self.assertEqual(response.context["theme"], "dark")
 
 
@@ -241,6 +241,10 @@ class ChatViewTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = User.objects.create_user(email="chatview@example.com")
+
+    def test_front_page_opens_the_chat(self):
+        response = self.client.get("/?temporary=1")
+        self.assertRedirects(response, "/chat/?temporary=1", fetch_redirect_response=False)
 
     def test_anonymous_user_sees_chat_page(self):
         response = self.client.get(reverse("chat"))
@@ -932,8 +936,36 @@ from langchain_core.messages import AIMessage, HumanMessage  # noqa: E402
 
 from . import llm_models  # noqa: E402
 
+# Other providers switched on (they're "Coming soon" by default; see ComingSoonModelTests)
 NO_KEYS = {"OPENAI_API_KEY": "", "ANTHROPIC_API_KEY": "", "GOOGLE_API_KEY": "", "MISTRAL_API_KEY": "",
-           "OPENAI_MODELS": "", "ANTHROPIC_MODELS": "", "GOOGLE_MODELS": "", "MISTRAL_MODELS": ""}
+           "OPENAI_MODELS": "", "ANTHROPIC_MODELS": "", "GOOGLE_MODELS": "", "MISTRAL_MODELS": "",
+           "OTHER_MODELS_ENABLED": True}
+
+
+@override_settings(**{**NO_KEYS, "ANTHROPIC_API_KEY": "sk-test", "OPENAI_API_KEY": "sk-test", "OTHER_MODELS_ENABLED": False})
+class ComingSoonModelTests(TestCase):
+    """With OTHER_MODELS_ENABLED off, only the Azure default works, even when other keys are set."""
+
+    def test_only_default_is_available(self):
+        self.assertEqual([o.key for o in llm_models.available_models()], ["default"])
+        self.assertEqual(llm_models.resolve("anthropic:claude-opus-5-5").key, "default")
+
+    def test_picker_marks_other_models_coming_soon(self):
+        content = Client().get(reverse("chat")).content.decode()
+        self.assertIn('data-model="anthropic:claude-sonnet-5-5"', content)
+        self.assertEqual(content.count('data-coming-soon="1"'), 11)   # OpenAI 3, Claude 3, Google 3, Mistral 2
+        self.assertNotIn("Needs API key", content)
+
+    def test_coming_soon_model_cannot_be_picked_or_used(self):
+        client = Client()
+        response = client.post(reverse("set_model"), data=json.dumps({"model": "anthropic:claude-haiku-5-5"}),
+                               content_type="application/json")
+        self.assertEqual(response.status_code, 400)
+        with patch("ai_recipe_app.views.stream_recipe", return_value=iter(["{}"])) as mock_stream:
+            response = client.post(reverse("message"), data=json.dumps({"message": "ramen", "model": "openai:gpt-6-luna"}),
+                                   content_type="application/json")
+            b"".join(response.streaming_content)
+        self.assertEqual(mock_stream.call_args.kwargs["model_key"], "default")
 
 
 @override_settings(**NO_KEYS)

@@ -1,7 +1,8 @@
 """Chat models users can pick in the chat input.
 
 The Azure OpenAI deployment (ai_recipe_app.chat.llm) is always available as the default.
-Other providers' models appear once their API key is configured; model IDs can be overridden
+Other providers' models show as "Coming soon" until OTHER_MODELS_ENABLED is true; then they
+appear once their API key is configured. Model IDs can be overridden
 per provider from .env (see settings: OPENAI_MODELS etc.) when providers release new ones.
 """
 from dataclasses import dataclass
@@ -71,6 +72,8 @@ def default_option() -> ModelOption:
 
 def available_models() -> list[ModelOption]:
     options = [default_option()]
+    if not settings.OTHER_MODELS_ENABLED:
+        return options
     for provider, (_name, key_setting, override_setting, defaults) in PROVIDERS.items():
         if not getattr(settings, key_setting, ""):
             continue
@@ -92,19 +95,22 @@ def resolve(key: str | None, plan: str | None = None) -> ModelOption:
 
 
 def grouped_models(plan: str | None = None) -> list[dict]:
-    """Every model grouped by provider, for the picker. available=False: the provider has no API key
-    (greyed out). locked=True: needs a higher plan than `plan` (shown with an upgrade badge)."""
+    """Every model grouped by provider, for the picker. coming_soon=True: other providers are switched
+    off (OTHER_MODELS_ENABLED). available=False: not usable (coming soon, or the provider has no API key;
+    greyed out). locked=True: needs a higher plan than `plan` (shown with an upgrade badge)."""
+    enabled = settings.OTHER_MODELS_ENABLED
     default = default_option()
     groups = [{"provider": "Recipe Chef", "key_setting": "",
-               "models": [{**default.to_dict(), "available": True, "locked": False}]}]
+               "models": [{**default.to_dict(), "available": True, "locked": False, "coming_soon": False}]}]
     for provider, (name, key_setting, override_setting, defaults) in PROVIDERS.items():
-        configured = bool(getattr(settings, key_setting, ""))
+        configured = enabled and bool(getattr(settings, key_setting, ""))
         models = _parse_override(getattr(settings, override_setting, "")) or defaults
         options = [ModelOption(f"{provider}:{mid}", provider, mid, label, note, tier) for mid, label, note, tier in models]
         groups.append({
             "provider": name,
             "key_setting": key_setting,
-            "models": [{**o.to_dict(), "available": configured, "locked": not _allowed(o, plan)} for o in options],
+            "models": [{**o.to_dict(), "available": configured, "locked": not _allowed(o, plan),
+                        "coming_soon": not enabled} for o in options],
         })
     return groups
 

@@ -54,12 +54,6 @@
         </div>
 
         <div class="flex items-center gap-1">
-            <button id="header-new-chat-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors bg-brand-50 text-brand-600 [data-theme=dark]:hover:bg-zinc-800{% if not chat_obj %} hidden{% endif %}" title="{% t "New chat" %}">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
-                <span class="hidden sm:inline">{% t "New Chat" %}</span>
-            </button>
             {% if user.is_authenticated %}
             <!-- Temporary chat switch (chat.js): only on an empty chat, or while a temporary one is open -->
             <button id="temp-chat-btn" type="button" class="temp-chat-btn{% if chat_obj %} hidden{% endif %}" aria-pressed="false"
@@ -269,15 +263,18 @@
                             <p class="model-picker-group">{{ group.provider }}</p>
                             {% for m in group.models %}
                             <button type="button" role="option" data-model="{{ m.key }}" data-label="{{ m.label }}"
-                                class="model-picker-option{% if m.key == llm_model.key %} is-active{% endif %}{% if not m.available %} is-unavailable{% elif m.locked %} is-locked{% endif %}"
+                                class="model-picker-option{% if m.key == llm_model.key %} is-active{% endif %}{% if m.coming_soon %} is-unavailable is-coming-soon{% elif not m.available %} is-unavailable{% elif m.locked %} is-locked{% endif %}"
                                 aria-selected="{% if m.key == llm_model.key %}true{% else %}false{% endif %}"
-                                {% if not m.available %}aria-disabled="true" title="{% t 'Add {key} to .env to use this model' key=group.key_setting %}"
+                                {% if m.coming_soon %}aria-disabled="true" data-coming-soon="1" title="{% t "Coming soon" %}"
+                                {% elif not m.available %}aria-disabled="true" title="{% t 'Add {key} to .env to use this model' key=group.key_setting %}"
                                 {% elif m.locked %}data-locked="{{ m.tier }}" title="{% t 'Part of {plan} — see plans' plan=m.tier|title|t %}"{% endif %}>
                                 <span class="model-picker-option-text">
                                     <span class="model-picker-option-label">{{ m.label|t }}</span>
-                                    {% if not m.available %}<span class="model-picker-option-note">{% t "Needs API key" %}</span>
+                                    {% if m.coming_soon %}{% if m.note %}<span class="model-picker-option-note">{{ m.note|t }}</span>{% endif %}
+                                    {% elif not m.available %}<span class="model-picker-option-note">{% t "Needs API key" %}</span>
                                     {% elif m.note %}<span class="model-picker-option-note">{{ m.note|t }}</span>{% endif %}
                                 </span>
+                                {% if m.coming_soon %}<span class="soon-chip">{% t "Coming soon" %}</span>{% endif %}
                                 {% if m.available and m.locked %}<span class="plan-chip plan-chip-{{ m.tier }}">🔒 {{ m.tier|title|t }}</span>{% endif %}
                                 <svg class="model-picker-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                             </button>

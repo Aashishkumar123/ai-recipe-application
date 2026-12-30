@@ -264,6 +264,10 @@ TASKS = {"default": {"BACKEND": "config.tasks.ThreadPoolBackend", "OPTIONS": {"M
 if sys.argv[1:2] == ["test"]:
     TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
 
+# Models from OpenAI / Anthropic / Google / Mistral show as "Coming soon" in the model picker until this is
+# true (their API keys are needed as well); only the Azure OpenAI default can be used meanwhile
+OTHER_MODELS_ENABLED = os.environ.get("OTHER_MODELS_ENABLED", "false").lower() == "true"
+
 # Image to Recipe (photo → recipe in the chat's + menu) shows as "Coming soon" until this is true
 IMAGE_TO_RECIPE_ENABLED = os.environ.get("IMAGE_TO_RECIPE_ENABLED", "false").lower() == "true"
 

@@ -35,7 +35,7 @@ class PwaHeadTests(TestCase):
         user = User.objects.create_user(email="pwa@example.com")
         client = Client()
         for url in ["/", "/chat/"]:
-            response = client.get(url)
+            response = client.get(url, follow=True)   # "/" redirects to the chat page
             self.assertContains(response, 'rel="manifest" href="/manifest.webmanifest"')
             self.assertContains(response, "pwa.js")
             self.assertContains(response, 'data-signed-in="0"')
