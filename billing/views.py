@@ -20,6 +20,9 @@ def plan_cards() -> list[dict]:
     plans = []
     for key, info in PLANS.items():
         coming_soon = key != "free" and not paid_plans_enabled()
+        if key == "free" and not paid_plans_enabled():   # no trial while Plus / Pro are coming soon
+            info = {**info, "name": "Free",
+                    "features": [_t("{n} recipes a day", n=info["daily_recipes"]), *info["features"][1:]]}
         plans.append({
             "key": key, **info,
             "prices": {interval: services.price_display(key, interval) if key != "free" and billing_enabled() else ""

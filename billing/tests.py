@@ -364,3 +364,22 @@ class ComingSoonPlansTests(BillingTestCase):
         response = self.post("billing_checkout", {"plan": "plus", "interval": "monthly"})
         self.assertEqual(response.status_code, 403)
         checkout_url.assert_not_called()
+
+    @patch("ai_recipe_app.views.stream_recipe", side_effect=lambda *a, **k: iter(["{}"]))
+    def test_no_trial_end_while_plans_are_coming_soon(self, _stream):
+        from datetime import timedelta
+
+        from .plans import trial_status
+        User.objects.filter(pk=self.user.pk).update(trial_started_at=timezone.now() - timedelta(days=30))
+        self.user.refresh_from_db()
+        self.assertIsNone(trial_status(self.user))                       # no countdown anywhere
+        self.assertEqual(self.post("message", {"message": "soup"}).status_code, 200)   # not locked out
+        page = self.client.get(reverse("billing")).content.decode()
+        self.assertNotIn("Free trial", page)
+
+    def test_daily_limit_message_offers_no_upgrade(self):
+        DailyUsage.objects.create(user=self.user, date=timezone.localdate(), recipes=10)
+        response = self.post("message", {"message": "soup"})
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Come back tomorrow", response.json()["error"])
+        self.assertEqual(response.json()["upgrade_url"], "")

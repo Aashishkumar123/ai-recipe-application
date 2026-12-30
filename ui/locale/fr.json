@@ -1335,5 +1335,7 @@
  "{model} is coming soon": "{model} arrive bientôt",
  "Plus and Pro are coming soon.": "Plus et Pro arrivent bientôt.",
  "Resize sidebar": "Redimensionner la barre latérale",
- "Drag to resize · double-click to collapse": "Faites glisser pour redimensionner · double-clic pour réduire"
+ "Drag to resize · double-click to collapse": "Faites glisser pour redimensionner · double-clic pour réduire",
+ "You've used all {n} recipes for today. Come back tomorrow for more.": "Vous avez utilisé vos {n} recettes du jour. Revenez demain pour en avoir d'autres.",
+ "{n} recipes a day": "{n} recettes par jour"
 }

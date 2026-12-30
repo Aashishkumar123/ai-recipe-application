@@ -1335,5 +1335,7 @@
  "{model} is coming soon": "{model} は近日公開",
  "Plus and Pro are coming soon.": "Plus と Pro は近日公開です。",
  "Resize sidebar": "サイドバーの幅を変更",
- "Drag to resize · double-click to collapse": "ドラッグで幅を変更・ダブルクリックで折りたたむ"
+ "Drag to resize · double-click to collapse": "ドラッグで幅を変更・ダブルクリックで折りたたむ",
+ "You've used all {n} recipes for today. Come back tomorrow for more.": "今日の {n} 件のレシピをすべて使いました。また明日お越しください。",
+ "{n} recipes a day": "1日 {n} 件のレシピ"
 }

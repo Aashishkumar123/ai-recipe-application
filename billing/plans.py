@@ -97,6 +97,13 @@ def requires_feature(feature: str):
 # ── Free trial ────────────────────────────────────────────────
 # The Free plan is a trial of FREE_TRIAL_DAYS from User.trial_started_at (sign-up, or when the trial
 # launched for older accounts). Afterwards new recipes need Plus or Pro; everything saved stays.
+# While Plus and Pro are "Coming soon" (PAID_PLANS_ENABLED off) there's no trial: the Free plan is
+# just Free, with its daily allowance and no end date, since there'd be nothing to upgrade to.
+
+
+def free_plan_name() -> str:
+    """"Free trial" while paid plans are on sale, plain "Free" while they're coming soon."""
+    return PLANS["free"]["name"] if paid_plans_enabled() else "Free"
 
 def trial_ends_at(user):
     from datetime import timedelta
@@ -105,7 +112,7 @@ def trial_ends_at(user):
 
 def on_trial(user) -> bool:
     """Signed in, billing on, and on the Free plan (paid, comped and admin accounts aren't)."""
-    return (billing_enabled() and getattr(user, "is_authenticated", False)
+    return (billing_enabled() and paid_plans_enabled() and getattr(user, "is_authenticated", False)
             and not is_admin(user) and effective_plan(user) == "free")
 
 
@@ -179,6 +186,9 @@ def limit_reached(request) -> dict | None:
         return None
     if plan == "pro":
         message = _t("You've reached today's fair-use limit of {n} recipes. It resets tomorrow.", n=limit)
+    elif not paid_plans_enabled():   # nothing to upgrade to yet
+        return {"error": _t("You've used all {n} recipes for today. Come back tomorrow for more.", n=limit),
+                "upgrade_url": ""}
     else:
         nxt = "plus" if plan == "free" else "pro"
         if plan == "free":

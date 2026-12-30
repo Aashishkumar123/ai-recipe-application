@@ -38,11 +38,12 @@ def context_processors(request):
     from ui.i18n import catalog_version, code_for
     ctx["ui_code"] = code_for(ctx["language"])
     ctx["i18n_version"] = catalog_version(ctx["ui_code"])
-    from billing.plans import PLANS, billing_enabled, effective_plan, is_admin, trial_status
+    from billing.plans import PLANS, billing_enabled, effective_plan, free_plan_name, is_admin, trial_status
     ctx["billing_enabled"] = billing_enabled()
     ctx["user_plan"] = effective_plan(request.user)
     ctx["user_is_admin"] = is_admin(request.user)
-    ctx["user_plan_name"] = "Admin" if ctx["user_is_admin"] else PLANS[ctx["user_plan"]]["name"]
+    ctx["user_plan_name"] = ("Admin" if ctx["user_is_admin"]
+                             else free_plan_name() if ctx["user_plan"] == "free" else PLANS[ctx["user_plan"]]["name"])
     ctx["trial"] = trial_status(request.user)   # None unless on the Free trial with billing on
     from django.conf import settings
     ctx["image_to_recipe_enabled"] = settings.IMAGE_TO_RECIPE_ENABLED   # off → "Coming soon" in the + menu
