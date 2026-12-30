@@ -53,7 +53,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-0">
             {% if user.is_authenticated %}
             <!-- Temporary chat switch (chat.js): only on an empty chat, or while a temporary one is open -->
             <button id="temp-chat-btn" type="button" class="temp-chat-btn{% if chat_obj %} hidden{% endif %}" aria-pressed="false"
@@ -245,6 +245,7 @@
                         id="message-input"
                         name="message"
                         placeholder="{% t "What would you like to cook today?" %}"
+                        data-placeholder-short="{% t "What are we cooking?" %}"
                         autocomplete="off"
                         maxlength="{{ max_message_chars|add:'-20' }}"
                         rows="1"

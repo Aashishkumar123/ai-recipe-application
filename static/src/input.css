@@ -473,7 +473,7 @@ body {
     color: #9ca3af;
     line-height: 1;
     white-space: nowrap;
-    margin-top: 2px;
+    margin-top: 0;
     background: none;
     border: none;
     padding: 0;
@@ -4614,10 +4614,12 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     .sl-item .sl-item-delete { opacity: 1 !important; }
 }
 
-/* The chat message box reads better a bit larger on phones. (iOS focus-zoom on small fields is
-   handled by the viewport tweak in partials/pwa_head.html, so other inputs keep their own sizes.) */
+/* Phones: the chat message box uses the same 14px as desktop (text-sm). iOS focus-zoom on fields under
+   16px is handled by the viewport tweak in partials/pwa_head.html. */
 @media (max-width: 767px) {
-    #message-input { font-size: 16px; }
+    #message-input { font-size: 14px; }
+    /* never a second, cut-off placeholder line in the 1-row box (chat.js also shortens the text on phones) */
+    #message-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 @media (max-width: 639px) {
@@ -5195,9 +5197,22 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 /* ── Any-device pass ──────────────────────────────────────────────────────
    Chat header: a 3-column grid so the centred title truncates instead of sliding under the buttons */
 .chat-header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 0.5rem; }
+/* Same height as the sidebar header (57px with its border) whatever the header holds: the Temporary
+   switch on an empty chat made it 1px taller, so its bottom border jumped and missed the sidebar's */
+.chat-header { height: 57px; padding-top: 0; padding-bottom: 0; }
 .chat-header > :first-child { justify-self: start; }
 .chat-header > :last-child  { justify-self: end; }
-#chat-title-wrap { min-width: 0; max-width: 20rem; }
+#chat-title-wrap { min-width: 0; max-width: 20rem; width: 100%; justify-self: center; align-items: center; text-align: center; line-height: 1.15; }
+#chat-title-wrap #chat-title-display { line-height: 1.25; }
+/* The two side groups get the same width so the title sits in the true centre, not just in the gap
+   between a one-button left side and a two-button right side (phones: ☰ vs 🔔 + share) */
+@media (max-width: 767px) {
+    .chat-header { grid-template-columns: minmax(4.5rem, 1fr) minmax(0, auto) minmax(4.5rem, 1fr); }
+}
+/* Bell and Share sit close together in the chat header */
+.chat-header .notif-bell, .chat-header #share-btn { padding: 0.4rem; }
+/* No Share on a new, empty chat (or a temporary one): .hidden must beat the touch-size rule below */
+.chat-header #share-btn.hidden { display: none; }
 
 /* Settings tabs fit a 320px phone */
 @media (max-width: 380px) {
@@ -5217,8 +5232,10 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     #sidebar-collapse-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
     .chat-menu-btn { min-width: 2rem; min-height: 2rem; }
     #share-btn, .notif-bell { min-width: 2.5rem; min-height: 2.5rem; justify-content: center; }
+    .chat-header .notif-bell, .chat-header #share-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; }
     .bot-copy-btn, .bot-download-btn, .user-copy-btn { min-width: 2.25rem; min-height: 2.25rem; display: inline-flex; align-items: center; justify-content: center; }
-    .msg-count-badge { min-height: 1.75rem; }
+    .msg-count-badge { position: relative; }
+    .msg-count-badge::after { content: ""; position: absolute; inset: -0.5rem -0.75rem; }
     /* bigger tap area without making the chips (and so the rows) taller */
     .pantry-qty, .pantry-expiry { position: relative; }
     .pantry-qty::after, .pantry-expiry::after { content: ""; position: absolute; inset: -0.55rem -0.4rem; }

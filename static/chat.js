@@ -8,6 +8,17 @@ const sendBtn     = document.getElementById("send-btn");
 const newChatBtn  = document.getElementById("new-chat-btn");
 const scrollBottomBtn  = document.getElementById("scroll-bottom-btn");
 
+// Phones get a shorter placeholder: the long one doesn't fit the one-line box and gets cut mid-word
+const chatInputPlaceholderLong = input?.placeholder || "";
+const chatInputNarrow = window.matchMedia("(max-width: 767px)");
+function chatInputPlaceholder() {
+    return (chatInputNarrow.matches && input?.dataset.placeholderShort) || chatInputPlaceholderLong;
+}
+if (input) {
+    input.placeholder = chatInputPlaceholder();
+    chatInputNarrow.addEventListener("change", () => { input.placeholder = chatInputPlaceholder(); });
+}
+
 // ── Voice input ──────────────────────────────────────────────────────────────
 (function initVoiceInput() {
     const micBtn = document.getElementById("mic-btn");
@@ -22,7 +33,7 @@ const scrollBottomBtn  = document.getElementById("scroll-bottom-btn");
 
     function setIdle() {
         micBtn.classList.remove("is-recording");
-        input.placeholder = _t("Ask for a recipe...");
+        input.placeholder = chatInputPlaceholder();
     }
 
     function createAndStart() {
