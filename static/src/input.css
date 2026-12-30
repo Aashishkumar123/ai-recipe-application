@@ -4723,6 +4723,13 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 .billing-pill.is-brand { background: var(--color-brand-50); color: var(--color-brand-700); }
 [data-theme="dark"] .billing-pill { @apply bg-zinc-800 text-zinc-300; }
 [data-theme="dark"] .billing-pill.is-brand { background: color-mix(in srgb, var(--color-brand-500) 15%, transparent); color: var(--color-brand-300); }
+/* Plus / Pro while PAID_PLANS_ENABLED is off: dimmed, not clickable, with a "Coming soon" pill */
+.billing-card.is-coming-soon { box-shadow: none; }
+.billing-card.is-coming-soon .billing-price,
+.billing-card.is-coming-soon .billing-features,
+.billing-card.is-coming-soon h3 { opacity: 0.5; }
+.billing-pill.is-soon { background: var(--color-brand-50); color: var(--color-brand-700); border: 1px dashed var(--color-brand-300); }
+[data-theme="dark"] .billing-pill.is-soon { background: transparent; color: var(--color-brand-300); border-color: var(--color-brand-700); }
 .billing-btn {
     @apply w-full py-2.5 rounded-xl text-sm font-semibold border border-gray-300 text-gray-800 hover:bg-gray-50 transition-colors
            disabled:opacity-60 disabled:cursor-default disabled:hover:bg-transparent;

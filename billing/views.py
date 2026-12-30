@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from loguru import logger
 
 from . import services
-from .plans import PLANS, billing_enabled, daily_limit, effective_plan, recipes_used_today
+from .plans import PLANS, billing_enabled, daily_limit, effective_plan, paid_plans_enabled, recipes_used_today
 from ui.i18n import gettext as _t
 
 
@@ -19,11 +19,14 @@ def plan_cards() -> list[dict]:
     """Each plan with its prices from Stripe and whether it can be bought (pricing page, welcome setup)."""
     plans = []
     for key, info in PLANS.items():
+        coming_soon = key != "free" and not paid_plans_enabled()
         plans.append({
             "key": key, **info,
             "prices": {interval: services.price_display(key, interval) if key != "free" and billing_enabled() else ""
                        for interval in ("monthly", "yearly")},
-            "purchasable": key != "free" and all(services.price_id(key, i).startswith("price_") for i in ("monthly", "yearly")),
+            "purchasable": key != "free" and not coming_soon
+                           and all(services.price_id(key, i).startswith("price_") for i in ("monthly", "yearly")),
+            "coming_soon": coming_soon,
         })
     return plans
 
@@ -41,6 +44,7 @@ def pricing(request):
         "current_plan": plan,
         "subscription": sub,
         "billing_enabled": billing_enabled(),
+        "paid_plans_enabled": paid_plans_enabled(),
         "used_today": recipes_used_today(request),
         "daily_limit": daily_limit(request.user),
         "upgraded": request.GET.get("upgraded") == "1",
@@ -75,6 +79,8 @@ def checkout(request):
         return JsonResponse({"error": _t("Invalid JSON")}, status=400)
     if not billing_enabled():
         return JsonResponse({"error": _t("Billing isn't set up yet.")}, status=400)
+    if not paid_plans_enabled():
+        return JsonResponse({"error": _t("Plus and Pro are coming soon.")}, status=403)
     plan, interval = data.get("plan"), data.get("interval")
     if plan not in ("plus", "pro") or not services.price_id(plan, interval or ""):
         return JsonResponse({"error": _t("That plan isn't available.")}, status=400)

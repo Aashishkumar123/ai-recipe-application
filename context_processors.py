@@ -91,7 +91,7 @@ def onboarding_context() -> dict:
     from authentication.diet import ALLERGY_OPTIONS, DIETARY_OPTIONS
     from authentication.models import User
     from authentication.views import CUISINE_OPTIONS
-    from billing.plans import billing_enabled
+    from billing.plans import billing_enabled, paid_plans_enabled
     from billing.views import plan_cards
     from django.conf import settings
 
@@ -100,6 +100,6 @@ def onboarding_context() -> dict:
         "diets": DIETARY_OPTIONS,
         "allergies": ALLERGY_OPTIONS,
         "cuisines": CUISINE_OPTIONS,
-        "plans": plan_cards() if billing_enabled() else [],
+        "plans": plan_cards() if billing_enabled() and paid_plans_enabled() else [],   # no plan step while they're coming soon
         "trial_days": settings.FREE_TRIAL_DAYS,
     }

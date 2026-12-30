@@ -35,6 +35,11 @@ def billing_enabled() -> bool:
     return bool(settings.STRIPE_SECRET_KEY)
 
 
+def paid_plans_enabled() -> bool:
+    """Plus and Pro can be bought (otherwise they show as "Coming soon"; see PAID_PLANS_ENABLED)."""
+    return settings.PAID_PLANS_ENABLED
+
+
 def is_admin(user) -> bool:
     """Staff and superusers: every model and feature, and no daily limit."""
     return bool(getattr(user, "is_authenticated", False) and (user.is_staff or user.is_superuser))

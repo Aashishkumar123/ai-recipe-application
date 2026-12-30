@@ -1367,12 +1367,17 @@ class OnboardingTests(TestCase):
         self.assertNotIn('id="onboarding"', self.client.get(reverse("chat")).content.decode())
 
     def test_plan_step_only_when_billing_is_on(self):
-        with self.settings(STRIPE_SECRET_KEY=""):
+        with self.settings(STRIPE_SECRET_KEY="", PAID_PLANS_ENABLED=True):
             self.assertNotIn('data-step="plan"', self.client.get(reverse("chat")).content.decode())
-        with self.settings(STRIPE_SECRET_KEY="sk_test_x"), patch("billing.services.price_display", return_value="$5 / month"):
+        with self.settings(STRIPE_SECRET_KEY="sk_test_x", PAID_PLANS_ENABLED=True), \
+                patch("billing.services.price_display", return_value="$5 / month"):
             page = self.client.get(reverse("chat")).content.decode()
             self.assertIn('data-step="plan"', page)
             self.assertIn('data-plan="pro"', page)
+
+    def test_no_plan_step_while_paid_plans_are_coming_soon(self):
+        with self.settings(STRIPE_SECRET_KEY="sk_test_x", PAID_PLANS_ENABLED=False):
+            self.assertNotIn('data-step="plan"', self.client.get(reverse("chat")).content.decode())
 
     def test_new_sign_ups_get_it_existing_users_dont(self):
         # verify_otp creates the account: it starts not onboarded

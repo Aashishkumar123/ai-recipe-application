@@ -31,7 +31,7 @@
 
             <div class="text-center mb-8">
                 <h2 class="text-2xl font-bold tracking-tight">{% t "Cook more with Recipe Chef" %}</h2>
-                <p class="page-text-muted text-sm mt-1.5">{% t "Pick the plan that fits your kitchen. Change or cancel any time." %}</p>
+                <p class="page-text-muted text-sm mt-1.5">{% if paid_plans_enabled %}{% t "Pick the plan that fits your kitchen. Change or cancel any time." %}{% else %}{% t "Plus and Pro are coming soon." %}{% endif %}</p>
                 <div class="billing-toggle mt-5" role="group" aria-label="{% t "Billing period" %}">
                     <button type="button" class="billing-toggle-btn is-active" data-interval="monthly">{% t "Monthly" %}</button>
                     <button type="button" class="billing-toggle-btn" data-interval="yearly">{% t "Yearly" %}</button>
@@ -40,11 +40,12 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
                 {% for plan in plans %}
-                <div class="billing-card settings-card rounded-2xl border{% if plan.key == 'pro' %} is-featured{% endif %}{% if plan.key == current_plan %} is-current{% endif %}">
+                <div class="billing-card settings-card rounded-2xl border{% if plan.key == 'pro' and not plan.coming_soon %} is-featured{% endif %}{% if plan.key == current_plan %} is-current{% endif %}{% if plan.coming_soon and plan.key != current_plan %} is-coming-soon{% endif %}"{% if plan.coming_soon and plan.key != current_plan %} aria-disabled="true"{% endif %}>
                     <div class="flex items-center justify-between">
                         <h3 class="text-lg font-semibold">{{ plan.name|t }}</h3>
                         {% if plan.key == current_plan and reward_only %}<span class="billing-pill">{% t "Free until {date}" date=reward_until|date:"MONTH_DAY_FORMAT" %}</span>
                         {% elif plan.key == current_plan and billing_enabled %}<span class="billing-pill">{% t "Your plan" %}</span>
+                        {% elif plan.coming_soon %}<span class="billing-pill is-soon">{% t "Coming soon" %}</span>
                         {% elif plan.key == "pro" %}<span class="billing-pill is-brand">{% t "Best value" %}</span>{% endif %}
                     </div>
                     <div class="billing-price mt-3">
@@ -64,6 +65,8 @@
                             <button type="button" class="billing-btn billing-checkout-btn" data-plan="{{ plan.key }}">{% t "Keep {plan} after {date}" plan=plan.name|t date=reward_until|date:"MONTH_DAY_FORMAT" %}</button>
                         {% elif plan.key == current_plan and billing_enabled %}
                             <button type="button" class="billing-btn is-muted billing-portal-btn">{% t "Manage subscription" %}</button>
+                        {% elif plan.coming_soon %}
+                            <button type="button" class="billing-btn is-muted" disabled>{% t "Coming soon" %}</button>
                         {% elif not billing_enabled or not plan.purchasable %}
                             <button type="button" class="billing-btn is-muted" disabled>{% t "Not available yet" %}</button>
                         {% elif not user.is_authenticated %}

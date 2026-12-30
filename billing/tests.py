@@ -15,6 +15,7 @@ STRIPE = {
     "STRIPE_PRICE_PLUS_MONTHLY": "price_plus_m", "STRIPE_PRICE_PLUS_YEARLY": "price_plus_y",
     "STRIPE_PRICE_PRO_MONTHLY": "price_pro_m", "STRIPE_PRICE_PRO_YEARLY": "price_pro_y",
     "OTHER_MODELS_ENABLED": True,   # the model-gating tests need the other providers switched on
+    "PAID_PLANS_ENABLED": True,     # and the checkout tests need Plus / Pro on sale
     "ANTHROPIC_API_KEY": "sk-ant", "OPENAI_API_KEY": "", "GOOGLE_API_KEY": "", "MISTRAL_API_KEY": "",
     "OPENAI_MODELS": "", "ANTHROPIC_MODELS": "", "GOOGLE_MODELS": "", "MISTRAL_MODELS": "",
 }
@@ -345,3 +346,21 @@ class FreeTrialTests(BillingTestCase):
         self.age(30)
         self.assertEqual(self.client.get(reverse("cookbook")).status_code, 200)
         self.assertEqual(self.client.get("/lists/api/pantry/").status_code, 200)
+
+
+@override_settings(**{**STRIPE, "PAID_PLANS_ENABLED": False})
+class ComingSoonPlansTests(BillingTestCase):
+    """PAID_PLANS_ENABLED off: Plus and Pro show as "Coming soon" and can't be bought."""
+
+    @patch("billing.services.price_display", return_value="$5 / month")
+    def test_pricing_page_marks_plus_and_pro_coming_soon(self, _price):
+        page = self.client.get(reverse("billing")).content.decode()
+        self.assertEqual(page.count("is-coming-soon"), 2)
+        self.assertNotIn('billing-checkout-btn" data-plan', page)   # no Get Plus / Get Pro buttons
+        self.assertIn("Plus and Pro are coming soon.", page)
+
+    @patch("billing.services.checkout_url")
+    def test_checkout_is_refused(self, checkout_url):
+        response = self.post("billing_checkout", {"plan": "plus", "interval": "monthly"})
+        self.assertEqual(response.status_code, 403)
+        checkout_url.assert_not_called()
