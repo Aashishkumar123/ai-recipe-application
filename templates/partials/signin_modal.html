@@ -21,8 +21,10 @@
             <!-- Brand -->
             <div class="flex flex-col items-center mb-7">
                 <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-12 h-12 rounded-2xl mb-4 shadow-sm" alt="" width="64" height="64">
-                <h2 class="text-xl font-bold text-gray-900">{% t "Welcome back" %}</h2>
-                <p class="text-sm text-gray-500 mt-1 text-center">{% t "Sign in to save your recipes and history" %}</p>
+                <h2 id="signin-title" class="text-xl font-bold text-gray-900"
+                    data-login="{% t "Welcome back" %}" data-signup="{% t "Create your free account" %}">{% t "Welcome back" %}</h2>
+                <p id="signin-subtitle" class="text-sm text-gray-500 mt-1 text-center"
+                   data-login="{% t "Sign in to save your recipes and history" %}" data-signup="{% t "Save your recipes, shopping lists and pantry — free." %}">{% t "Sign in to save your recipes and history" %}</p>
             </div>
 
             <!-- Social buttons -->

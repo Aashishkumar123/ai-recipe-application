@@ -1337,5 +1337,9 @@
  "Resize sidebar": "Redimensionner la barre latérale",
  "Drag to resize · double-click to collapse": "Faites glisser pour redimensionner · double-clic pour réduire",
  "You've used all {n} recipes for today. Come back tomorrow for more.": "Vous avez utilisé vos {n} recettes du jour. Revenez demain pour en avoir d'autres.",
- "{n} recipes a day": "{n} recettes par jour"
+ "{n} recipes a day": "{n} recettes par jour",
+ "Log in": "Se connecter",
+ "Sign up for free": "Inscription gratuite",
+ "Create your free account": "Créez votre compte gratuit",
+ "Save your recipes, shopping lists and pantry — free.": "Enregistrez vos recettes, listes de courses et placard, gratuitement."
 }

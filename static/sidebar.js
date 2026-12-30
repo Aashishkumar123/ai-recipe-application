@@ -862,7 +862,13 @@ const otpInputs     = document.querySelectorAll(".otp-input");
 
 let resendInterval = null;
 
-function openSigninModal() {
+// mode "signup" shows the create-account wording; anything else the sign-in wording (same form either way)
+function openSigninModal(mode) {
+    const signup = mode === "signup";
+    for (const id of ["signin-title", "signin-subtitle"]) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = signup ? el.dataset.signup : el.dataset.login;
+    }
     signinModal?.classList.remove("hidden");
     document.body.classList.add("overflow-hidden");
     showMainStep();
@@ -1202,3 +1208,8 @@ notifMarkAll?.addEventListener("click", async () => {
     updateBadge(0);
 });
 
+
+// Header "Log in" / "Sign up for free" (signed-out visitors, chat page)
+document.querySelectorAll("[data-signin]").forEach((btn) => {
+    btn.addEventListener("click", () => openSigninModal(btn.dataset.signin));
+});

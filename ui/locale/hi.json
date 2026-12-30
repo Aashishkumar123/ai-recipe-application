@@ -1337,5 +1337,9 @@
  "Resize sidebar": "साइडबार का आकार बदलें",
  "Drag to resize · double-click to collapse": "आकार बदलने के लिए खींचें · छोटा करने के लिए डबल-क्लिक करें",
  "You've used all {n} recipes for today. Come back tomorrow for more.": "आपने आज की सभी {n} रेसिपी इस्तेमाल कर लीं। और के लिए कल फिर आइए।",
- "{n} recipes a day": "रोज़ {n} रेसिपी"
+ "{n} recipes a day": "रोज़ {n} रेसिपी",
+ "Log in": "लॉग इन",
+ "Sign up for free": "मुफ़्त साइन अप करें",
+ "Create your free account": "अपना मुफ़्त अकाउंट बनाएँ",
+ "Save your recipes, shopping lists and pantry — free.": "अपनी रेसिपी, शॉपिंग लिस्ट और पैंट्री सहेजें — मुफ़्त।"
 }

@@ -1337,5 +1337,9 @@
  "Resize sidebar": "サイドバーの幅を変更",
  "Drag to resize · double-click to collapse": "ドラッグで幅を変更・ダブルクリックで折りたたむ",
  "You've used all {n} recipes for today. Come back tomorrow for more.": "今日の {n} 件のレシピをすべて使いました。また明日お越しください。",
- "{n} recipes a day": "1日 {n} 件のレシピ"
+ "{n} recipes a day": "1日 {n} 件のレシピ",
+ "Log in": "ログイン",
+ "Sign up for free": "無料で登録",
+ "Create your free account": "無料アカウントを作成",
+ "Save your recipes, shopping lists and pantry — free.": "レシピ、買い物リスト、パントリーを無料で保存。"
 }

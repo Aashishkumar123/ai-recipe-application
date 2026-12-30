@@ -779,6 +779,26 @@ body {
     .page-chat.is-empty .chat-input-area { order: 3; }
 }
 
+/* Phones: room under the message box so it isn't pressed against the bottom edge (plus the home-bar
+   area on iPhones when installed); the centred signed-out welcome below keeps its own spacing */
+@media (max-width: 767px) {
+    .chat-input-area, .page-chat.is-empty .chat-input-area { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Signed out: the whole welcome (greeting, message box, ideas) is centred top to bottom as one block
+   in the space under the header, on phones too; after the first message it's a normal chat */
+.page-chat.is-empty.is-guest .page-messages { flex: 0 0 auto; margin-top: auto; }
+.page-chat.is-empty.is-guest #message-list { flex: 0 0 auto; overflow: visible; }
+.page-chat.is-empty.is-guest .welcome { min-height: 0; padding: 0 0 1.25rem; }
+.page-chat.is-empty.is-guest .welcome-below { flex: 0 1 auto; margin-bottom: auto; padding-bottom: 0; }
+@media (max-width: 639px) {
+    .page-chat.is-empty.is-guest .page-messages,
+    .page-chat.is-empty.is-guest .welcome-below,
+    .page-chat.is-empty.is-guest .chat-input-area { order: 0; }
+    .page-chat.is-empty.is-guest .welcome { padding: 0 0 0.75rem; }
+    .page-chat.is-empty.is-guest .welcome-below { padding-top: 0.25rem; }
+}
+
 .kitchen-row { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); margin-bottom: 1.25rem; }
 .kitchen-card {
     display: flex; align-items: center; gap: 0.7rem; min-width: 0; text-align: left;
@@ -5237,6 +5257,21 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 }
 /* Bell and Share sit close together in the chat header */
 .chat-header .notif-bell, .chat-header #share-btn { padding: 0.4rem; }
+/* Signed out: Log in (text) + Sign up for free (brand) in the chat header */
+.header-auth { display: flex; align-items: center; gap: 0.25rem; }
+.header-login-btn, .header-signup-btn {
+    font-size: 0.8rem; font-weight: 600; line-height: 1; white-space: nowrap; border-radius: 0.6rem;
+    padding: 0.55rem 0.8rem; transition: background-color 0.15s, color 0.15s;
+}
+.header-login-btn { color: #3f3f46; }
+.header-login-btn:hover { background: #f4f4f5; color: #18181b; }
+.header-signup-btn { background: var(--color-brand-500); color: #fff; }
+.header-signup-btn:hover { background: var(--color-brand-600); }
+[data-theme="dark"] .header-login-btn { color: #d4d4d8; }
+[data-theme="dark"] .header-login-btn:hover { background: #27272a; color: #fafafa; }
+@media (max-width: 400px) {
+    .header-login-btn, .header-signup-btn { font-size: 0.75rem; padding: 0.5rem 0.6rem; }
+}
 /* No Share on a new, empty chat (or a temporary one): .hidden must beat the touch-size rule below */
 .chat-header #share-btn.hidden { display: none; }
 

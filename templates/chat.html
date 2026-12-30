@@ -18,7 +18,7 @@
     }
 </style>
 
-<div class="flex flex-col flex-1 overflow-hidden page-chat relative{% if not chat_history %} is-empty{% endif %}">
+<div class="flex flex-col flex-1 overflow-hidden page-chat relative{% if not chat_history %} is-empty{% endif %}{% if not user.is_authenticated %} is-guest{% endif %}">
 
     <!-- Top bar -->
     <header class="page-top-bar chat-header px-3 md:px-6 py-3 border-b shrink-0">
@@ -63,6 +63,13 @@
             </button>
             {% endif %}
             {% include "partials/notif_bell.html" %}
+            {% if not user.is_authenticated %}
+            <!-- Signed out: both open the sign-in box (one email-code flow signs in or creates the account) -->
+            <div class="header-auth">
+                <button type="button" class="header-login-btn" data-signin="login">{% t "Log in" %}</button>
+                <button type="button" class="header-signup-btn" data-signin="signup">{% t "Sign up for free" %}</button>
+            </div>
+            {% endif %}
             <button id="share-btn" class="p-2 rounded-lg transition-colors{% if not chat_obj %} hidden{% endif %}" title="{% t "Share" %}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
