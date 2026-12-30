@@ -182,7 +182,7 @@ All of these are classic scripts sharing one global scope: a top-level `const`/`
 
 ### Brand colour
 
-The accent colour is a single `--color-brand-*` palette in the `@theme static` block at the top of `static/src/input.css` (currently Tailwind rose). Use `brand-*` utilities / `var(--color-brand-*)`, never hard-coded accent hex. Bump the `output.css?v=` query in the templates when the CSS changes.
+The accent colour is a single `--color-brand-*` palette in the `@theme static` block at the top of `static/src/input.css` (currently Tailwind rose). Use `brand-*` utilities / `var(--color-brand-*)`, never hard-coded accent hex. Bump the `output.css?v=` query in the templates when the CSS changes, and the `?v=` on a script's `<script>` tag (`chat.js` in `chat.html` + `cookbook_recipe.html`, `sidebar.js` / `lists.js` in `base.html`, …) when that script changes — nginx caches `/static/` for 30 days.
 
 ### Loguru logging
 

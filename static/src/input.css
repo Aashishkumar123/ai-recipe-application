@@ -2046,6 +2046,25 @@ select.settings-input::-ms-expand { display: none; }
 #sidebar.is-collapsed {
     width: 3.5rem; /* 56px */
 }
+/* Desktop: the width set by dragging the edge (sidebar.js; saved as localStorage "sidebarWidth") */
+@media (min-width: 768px) {
+    #sidebar:not(.is-collapsed) { width: var(--sidebar-w, 16rem); }
+}
+#sidebar.is-resizing { transition: none !important; }
+body.is-resizing-sidebar, body.is-resizing-sidebar * { cursor: col-resize !important; user-select: none !important; }
+.sidebar-resizer { display: none; }
+@media (min-width: 768px) {
+    .sidebar-resizer {
+        display: block; position: absolute; top: 0; right: 0; bottom: 0; width: 6px; z-index: 30;
+        cursor: col-resize; touch-action: none; outline: none;
+    }
+    /* a thin brand line on hover / while dragging / keyboard focus */
+    .sidebar-resizer::after {
+        content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2px;
+        background: var(--color-brand-500); opacity: 0; transition: opacity 0.15s;
+    }
+    .sidebar-resizer:hover::after, .sidebar-resizer:focus-visible::after, #sidebar.is-resizing .sidebar-resizer::after { opacity: 0.7; }
+}
 #sidebar.is-collapsed .sc-hide {
     display: none !important;
 }

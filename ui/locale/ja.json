@@ -1333,5 +1333,7 @@
  "🥗 Light (≤500 kcal)": "🥗 軽め（500kcal以下）",
  "🧺 Pantry": "🧺 パントリー",
  "{model} is coming soon": "{model} は近日公開",
- "Plus and Pro are coming soon.": "Plus と Pro は近日公開です。"
+ "Plus and Pro are coming soon.": "Plus と Pro は近日公開です。",
+ "Resize sidebar": "サイドバーの幅を変更",
+ "Drag to resize · double-click to collapse": "ドラッグで幅を変更・ダブルクリックで折りたたむ"
 }

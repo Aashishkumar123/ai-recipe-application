@@ -1333,5 +1333,7 @@
  "🥗 Light (≤500 kcal)": "🥗 Ligeras (≤500 kcal)",
  "🧺 Pantry": "🧺 Despensa",
  "{model} is coming soon": "{model} llegará pronto",
- "Plus and Pro are coming soon.": "Plus y Pro llegarán pronto."
+ "Plus and Pro are coming soon.": "Plus y Pro llegarán pronto.",
+ "Resize sidebar": "Cambiar el ancho de la barra lateral",
+ "Drag to resize · double-click to collapse": "Arrastra para cambiar el ancho · doble clic para contraer"
 }

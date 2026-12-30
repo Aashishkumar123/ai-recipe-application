@@ -195,10 +195,9 @@ function setSidebarCollapsed(collapsed) {
     if (!sidebar) return;
     sidebar.classList.toggle("is-collapsed", collapsed);
     if (collapseChevron) {
-        // Point right (expand) when collapsed, left (collapse) when expanded
-        collapseChevron.innerHTML = collapsed
-            ? '<path d="m9 18 6-6-6-6"/>'
-            : '<path d="m15 18-6-6 6-6"/>';
+        // Sidebar-panel icon: arrow points out (expand) when collapsed, in (collapse) when expanded
+        const arrow = collapsed ? '<path d="m14 9 3 3-3 3"/>' : '<path d="m16 15-3-3 3-3"/>';
+        collapseChevron.innerHTML = '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>' + arrow;
     }
     if (sidebarCollapseBtn) {
         const label = collapsed ? _t("Expand sidebar") : _t("Collapse sidebar");
@@ -218,6 +217,87 @@ if (window.innerWidth >= 768) {
 sidebarCollapseBtn?.addEventListener("click", () => {
     setSidebarCollapsed(!sidebar.classList.contains("is-collapsed"));
 });
+
+// Drag the sidebar's right edge (desktop): resize between MIN and MAX; narrower than COLLAPSE_AT
+// snaps to the collapsed rail. However it's reopened (dragging the rail out, the button, double-click,
+// Enter) it comes back at the width it had before collapsing; keep dragging to resize from there.
+// Arrow keys resize. The width is kept in localStorage "sidebarWidth".
+(function () {
+    const handle = document.getElementById("sidebar-resizer");
+    if (!sidebar || !handle) return;
+    const MIN = 200, MAX = 420, COLLAPSE_AT = 150, STEP = 16;
+    const clamp = (w) => Math.min(MAX, Math.max(MIN, Math.round(w)));
+    const collapsed = () => sidebar.classList.contains("is-collapsed");
+    const currentWidth = () => clamp(parseInt(sidebar.style.getPropertyValue("--sidebar-w"), 10) || 256);
+    function setWidth(w, save) {
+        sidebar.style.setProperty("--sidebar-w", clamp(w) + "px");
+        if (save) { try { localStorage.setItem("sidebarWidth", String(clamp(w))); } catch { /* storage unavailable */ } }
+    }
+    // The width to come back to: the last one saved, else the original 256px
+    function lastWidth() {
+        let saved = NaN;
+        try { saved = parseInt(localStorage.getItem("sidebarWidth"), 10); } catch { /* storage unavailable */ }
+        return saved >= MIN && saved <= MAX ? saved : 256;
+    }
+    let startX = 0, startW = 0, moved = false, reopened = false;
+
+    handle.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || window.innerWidth < 768) return;
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startW = collapsed() ? sidebar.getBoundingClientRect().width : currentWidth();
+        moved = false;
+        reopened = false;
+        sidebar.classList.add("is-resizing");
+        document.body.classList.add("is-resizing-sidebar");
+    });
+    handle.addEventListener("pointermove", (e) => {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 3) moved = true;
+        if (!moved) return;
+        const w = startW + dx;
+        if (reopened) {
+            // Just reopened at the previous width: it stays there until the pointer passes its edge
+            const x = e.clientX - sidebar.getBoundingClientRect().left;
+            if (x < COLLAPSE_AT) { reopened = false; setSidebarCollapsed(true); }
+            else if (x > lastWidth()) { reopened = false; startX = e.clientX; startW = x; setWidth(x, false); }
+            return;
+        }
+        if (w < COLLAPSE_AT) {
+            if (!collapsed()) {
+                setWidth(lastWidth(), false);   // undo the narrowing on the way down, so it reopens as it was
+                setSidebarCollapsed(true);
+            }
+        } else if (collapsed()) {
+            setWidth(lastWidth(), false);       // reopen at the previous width
+            setSidebarCollapsed(false);
+            reopened = true;
+        } else {
+            setWidth(w, false);
+        }
+    });
+    function end(e) {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        handle.releasePointerCapture(e.pointerId);
+        sidebar.classList.remove("is-resizing");
+        document.body.classList.remove("is-resizing-sidebar");
+        if (moved && !collapsed() && !reopened) setWidth(currentWidth(), true);
+        else if (collapsed()) setWidth(lastWidth(), false);
+    }
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+    handle.addEventListener("dblclick", () => setSidebarCollapsed(!collapsed()));
+    handle.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSidebarCollapsed(!collapsed()); return; }
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        if (collapsed()) { if (e.key === "ArrowRight") { setWidth(lastWidth(), false); setSidebarCollapsed(false); } return; }
+        const w = currentWidth() + (e.key === "ArrowRight" ? STEP : -STEP);
+        if (w < MIN) setSidebarCollapsed(true); else setWidth(w, true);
+    });
+})();
 
 // Tooltips for the collapsed rail: shown instantly to the right of the icon.
 // Appended to <body> because #sidebar clips horizontal overflow.
