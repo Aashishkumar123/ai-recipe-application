@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% t "Recipe Chef — AI-Powered Recipe Generator" %}</title>
-    <link rel="stylesheet" href="{% static 'output.css' %}?v=103">
+    <link rel="stylesheet" href="{% static 'output.css' %}?v=104">
     <style>
         /* ── Gradient text ── */
         .gradient-text {
@@ -106,7 +106,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between h-14">
         <!-- Logo -->
         <a href="/" class="flex items-center gap-2 shrink-0">
-            <div class="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-sm leading-none shadow-sm">🍳</div>
+            <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-7 h-7 rounded-lg shadow-sm" alt="" width="64" height="64">
             <span class="font-bold text-sm tracking-tight text-gray-900">{% t "Recipe Chef" %}</span>
         </a>
 
@@ -363,7 +363,7 @@
                 <!-- Sidebar strip -->
                 <div class="hidden sm:flex w-48 bg-zinc-950 border-r border-zinc-800/60 flex-col p-3 gap-2 shrink-0">
                     <div class="flex items-center gap-2 px-1 py-1 mb-1">
-                        <div class="w-6 h-6 bg-brand-500 rounded-md flex items-center justify-center text-xs">🍳</div>
+                        <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-6 h-6 rounded-md" alt="" width="64" height="64">
                         <span class="text-white text-xs font-semibold">{% t "Recipe Chef" %}</span>
                     </div>
                     <div class="text-zinc-600 text-[9px] font-semibold uppercase tracking-widest px-2 pt-1">{% t "Today" %}</div>
@@ -399,7 +399,7 @@
 
                         <!-- Bot response -->
                         <div class="flex gap-2.5">
-                            <div class="w-7 h-7 bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center text-sm shrink-0 mt-0.5">🍳</div>
+                            <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-7 h-7 rounded-full shrink-0 mt-0.5" alt="" width="64" height="64">
                             <div class="mock-bot text-[11px] leading-relaxed px-3.5 py-3 max-w-[85%] text-zinc-800 space-y-1.5">
                                 <p class="font-bold text-xs text-zinc-900">{% t "🍗 Chicken Tikka Masala" %}</p>
                                 <p class="text-zinc-600 text-[10px]">{% t "Serves 4 · Prep 30 min · Cook 40 min" %}</p>
@@ -472,7 +472,7 @@
 ══════════════════════════════════════════ -->
 <section class="cta-bg py-20 px-4 sm:px-6">
     <div class="max-w-3xl mx-auto text-center">
-        <div class="text-5xl mb-5">🍳</div>
+        <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-16 h-16 rounded-2xl mx-auto mb-5 shadow-lg" alt="" width="64" height="64">
         <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
             {% t "Ready to start cooking?" %}
         </h2>
@@ -494,7 +494,7 @@
 <footer class="bg-gray-950 text-zinc-500 py-10 px-4 sm:px-6">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2">
-            <div class="w-6 h-6 bg-brand-500 rounded-md flex items-center justify-center text-xs">🍳</div>
+            <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-6 h-6 rounded-md" alt="" width="64" height="64">
             <span class="text-zinc-300 font-semibold text-sm">{% t "Recipe Chef" %}</span>
         </div>
         <p class="text-xs text-center">

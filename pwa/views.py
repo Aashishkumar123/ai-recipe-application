@@ -11,9 +11,18 @@ from django.views.decorators.http import require_GET
 SW_TEMPLATE = Path(settings.BASE_DIR) / "templates" / "pwa" / "sw.js"
 
 
+# Bump when the files in static/icons/ change: nginx caches /static/ for 30 days, so a new
+# query string is what makes browsers, installed apps and the service worker fetch the new icons.
+ICON_VERSION = "2"
+
+
+def icon(name: str) -> str:
+    return f"{static('icons/' + name)}?v={ICON_VERSION}"
+
+
 def _sw_version() -> str:
-    """Changes whenever the service worker source changes, so old caches get cleared on activate."""
-    return hashlib.sha256(SW_TEMPLATE.read_bytes()).hexdigest()[:12]
+    """Changes whenever the service worker source or the icons change, so old caches get cleared on activate."""
+    return hashlib.sha256(SW_TEMPLATE.read_bytes() + ICON_VERSION.encode()).hexdigest()[:12]
 
 
 @require_GET
@@ -31,13 +40,13 @@ def manifest(request):
         "theme_color": "#ff2056",
         "categories": ["food", "lifestyle"],
         "icons": [
-            {"src": static("icons/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": static("icons/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": static("icons/maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": icon("icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": icon("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": icon("maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
         "shortcuts": [
-            {"name": "My Recipes", "url": "/cookbook/", "icons": [{"src": static("icons/icon-192.png"), "sizes": "192x192"}]},
-            {"name": "Cook from my pantry", "url": "/chat/?pantry=1", "icons": [{"src": static("icons/icon-192.png"), "sizes": "192x192"}]},
+            {"name": "My Recipes", "url": "/cookbook/", "icons": [{"src": icon("icon-192.png"), "sizes": "192x192"}]},
+            {"name": "Cook from my pantry", "url": "/chat/?pantry=1", "icons": [{"src": icon("icon-192.png"), "sizes": "192x192"}]},
         ],
     }
     response = JsonResponse(data)
@@ -52,8 +61,8 @@ def service_worker(request):
         "version": _sw_version(),
         "precache": json.dumps([
             "/offline/",
-            static("icons/icon-192.png"),
-            static("icons/apple-touch-icon.png"),
+            icon("icon-192.png"),
+            icon("apple-touch-icon.png"),
         ]),
     }, content_type="application/javascript")
     response["Cache-Control"] = "no-cache"

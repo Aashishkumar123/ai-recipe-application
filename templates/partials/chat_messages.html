@@ -16,7 +16,7 @@
     </div>
     {% else %}
     <div data-msg-id="{{ msg.id }}" class="chat-msg group flex gap-3 md:gap-4 px-4 md:px-6 py-4 max-w-4xl mx-auto w-full">
-        <div class="bot-avatar shrink-0 mt-0.5">🍳</div>
+        <div class="bot-avatar shrink-0 mt-0.5"></div>
         <div class="flex-1 min-w-0">
             <div class="bot-bubble">{{ msg.content|safe }}</div>
             <div class="mt-1.5 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">

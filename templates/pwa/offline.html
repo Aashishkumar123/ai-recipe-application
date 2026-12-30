@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ffffff">
     <title>{% t "Offline — Recipe Chef" %}</title>
-    <link rel="icon" href="{% static 'icons/favicon-32.png' %}" type="image/png">
+    <link rel="icon" href="{% static 'icons/favicon-32.png' %}?v=2" type="image/png">
     <style>
         :root { color-scheme: light dark; }
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -24,7 +24,7 @@
 </head>
 <body>
     <div class="card">
-        <img src="{% static 'icons/icon-192.png' %}" alt="">
+        <img src="{% static 'icons/icon-192.png' %}?v=2" alt="">
         <h1>{% t "You're offline" %}</h1>
         <p>{% t "New recipes need a connection, but your shopping lists and pantry still work — changes sync when you're back online." %}</p>
         <a href="/chat/">{% t "Open my lists" %}</a>

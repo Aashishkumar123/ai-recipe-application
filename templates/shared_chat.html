@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ chat_obj.title }} — Recipe Chef</title>
     {% load static %}
-    <link rel="stylesheet" href="{% static 'output.css' %}?v=103">
+    <link rel="stylesheet" href="{% static 'output.css' %}?v=104">
     {% include "partials/pwa_head.html" %}
     {% include "partials/i18n_scripts.html" %}
 </head>
@@ -15,7 +15,7 @@
     <header class="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
         <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
             <a href="/chat/" class="flex items-center gap-2" style="text-decoration:none">
-                <div class="w-7 h-7 bg-brand-500 rounded-lg flex items-center justify-center text-sm leading-none">🍳</div>
+                <img src="{% static 'icons/logo-mark.png' %}?v=2" class="w-7 h-7 rounded-lg" alt="" width="64" height="64">
                 <span class="font-semibold text-sm text-gray-800">{% t "Recipe Chef" %}</span>
             </a>
             <a href="/chat/" class="text-xs font-semibold bg-brand-500 hover:bg-brand-600 text-white px-3 py-1.5 rounded-lg transition-colors" style="text-decoration:none">
@@ -46,7 +46,7 @@
             </div>
             {% else %}
             <div class="flex gap-3 md:gap-4 py-4">
-                <div class="bot-avatar shrink-0 mt-0.5">🍳</div>
+                <div class="bot-avatar shrink-0 mt-0.5"></div>
                 <div class="flex-1 min-w-0">
                     <div class="bot-bubble">{{ msg.content|safe_recipe }}</div>
                 </div>

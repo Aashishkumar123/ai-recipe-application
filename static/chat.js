@@ -2715,7 +2715,6 @@ function appendBotMessage() {
     wrapper.className = "chat-msg group flex gap-3 md:gap-4 px-4 md:px-6 py-4 max-w-4xl mx-auto w-full";
     const avatar = document.createElement("div");
     avatar.className = "bot-avatar shrink-0 mt-0.5";
-    avatar.textContent = "🍳";
     const contentWrap = document.createElement("div");
     contentWrap.className = "flex-1 min-w-0";
     const bubble = document.createElement("div");

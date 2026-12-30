@@ -22,7 +22,7 @@ class PwaEndpointTests(TestCase):
         self.assertEqual(response["Cache-Control"], "no-cache")
         body = response.content.decode()
         self.assertRegex(body, r'const VERSION = "[0-9a-f]{12}";')
-        self.assertIn('const PRECACHE = ["/offline/", "/static/icons/icon-192.png"', body)
+        self.assertIn('const PRECACHE = ["/offline/", "/static/icons/icon-192.png?v=', body)
         self.assertNotIn("{{", body)
 
     def test_offline_page(self):

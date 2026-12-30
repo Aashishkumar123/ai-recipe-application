@@ -932,11 +932,11 @@ body {
 }
 
 /* ── Bot avatar (JS-created) ── */
+/* The AI's avatar is the Recipe Chef logo (static/icons/logo-mark.png; bump ?v= with ICON_VERSION) */
 .bot-avatar {
-    @apply w-8 h-8 bg-brand-50 border border-brand-100 rounded-full flex items-center justify-center text-base leading-none shrink-0;
-}
-[data-theme="dark"] .bot-avatar {
-    @apply bg-zinc-800 border-zinc-700;
+    @apply w-8 h-8 rounded-full shrink-0;
+    background: url("/static/icons/logo-mark.png?v=2") center / cover no-repeat;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 /* ── Bot bubble card wrapper ── */
