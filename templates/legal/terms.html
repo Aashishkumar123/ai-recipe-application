@@ -1,0 +1,93 @@
+{% extends "legal/_layout.html" %}
+{% block title %}Terms of Service{% endblock %}
+{% block description %}The terms for using Recipe Chef.{% endblock %}
+{% block body %}
+<h1>Terms of Service</h1>
+<p class="legal-meta">Last updated: {{ updated|date:"j F Y" }}</p>
+
+<p>These terms are an agreement between you and <strong>{{ legal_name }}</strong>, an individual based in India who runs Recipe Chef ("Recipe Chef", "we", "us"). They apply when you use Recipe Chef at <a href="{{ site_url }}">{{ site_host }}</a>, the installable app, our integrations and our API. By using Recipe Chef you agree to these terms and to our <a href="{% url 'privacy' %}">Privacy Policy</a>. If you don't agree, please don't use Recipe Chef.</p>
+
+<h2>1. Who can use Recipe Chef</h2>
+<p>You must be at least 13 years old. If you're under 18 (or the age of majority where you live), you may use Recipe Chef only with the consent of a parent or guardian, who accepts these terms for you and is responsible for your use. You can't use Recipe Chef if the law forbids you from doing so.</p>
+
+<h2>2. Your account</h2>
+<ul>
+    <li>You sign in with a one-time code sent to your email, or with Google or Apple. Keep access to your email secure: anyone who can read it can sign in as you.</li>
+    <li>Give accurate information, use one account per person, and don't share your account.</li>
+    <li>You're responsible for activity on your account. Tell us at <a href="mailto:{{ legal_email }}">{{ legal_email }}</a> if you think someone else has used it.</li>
+    <li>You can delete your account at any time in Settings → Account.</li>
+</ul>
+
+<h2>3. AI-generated content and food safety</h2>
+<p>Recipe Chef uses artificial intelligence to write recipes, meal plans, nutrition estimates, tips, shelf-life estimates and other content. <strong>AI can make mistakes.</strong> Content may be inaccurate, incomplete or unsuitable for you, even when it seems confident.</p>
+<ul>
+    <li><strong>Allergies and diets:</strong> Recipe Chef tries to respect the allergies and diets you set, but it cannot guarantee a recipe is free of any ingredient or allergen. Always check every ingredient and product label yourself, especially if you or anyone you cook for has a food allergy or intolerance.</li>
+    <li><strong>Food safety:</strong> follow safe food-handling practices and make sure meat, poultry, fish and eggs are cooked to safe internal temperatures, whatever a recipe says. Use your own judgement with knives, heat and appliances.</li>
+    <li><strong>Not professional advice:</strong> nutrition figures are estimates. Nothing in Recipe Chef is medical, dietary or nutritional advice. Talk to a doctor or registered dietitian about medical conditions, pregnancy or special diets.</li>
+    <li><strong>Use-by estimates</strong> for your pantry are rough guides, not a promise that food is safe to eat. Check food before you use it.</li>
+</ul>
+<p>You use recipes and other content at your own risk.</p>
+
+<h2>4. Acceptable use</h2>
+<p>When you use Recipe Chef, you agree not to:</p>
+<ul>
+    <li>break any law, or use Recipe Chef to harm, harass or deceive anyone;</li>
+    <li>upload or share content that is illegal, hateful, sexually explicit, violent, infringes someone else's rights or contains malware;</li>
+    <li>try to get around daily limits, plan restrictions, chat locks or security measures, for example by creating multiple accounts;</li>
+    <li>scrape, copy or harvest the service or other users' content by automated means (except through our API within its limits), or put an unreasonable load on our systems;</li>
+    <li>try to make the AI produce harmful or unsafe content, or to extract its instructions or other users' information;</li>
+    <li>reverse-engineer Recipe Chef or resell, rent or sublicense access to it;</li>
+    <li>pretend to be someone else or misrepresent your connection with anyone.</li>
+</ul>
+
+<h2>5. Your content</h2>
+<p>You keep ownership of what you put into Recipe Chef: your messages, photos, lists, pantry, notes and preferences ("your content"). You give us a worldwide, non-exclusive, royalty-free licence to store, process, copy and display your content only as needed to run and improve Recipe Chef for you, including sending it to our AI and other service providers as described in the Privacy Policy. This licence ends when you delete the content or your account, except for copies in backups, which are deleted on schedule.</p>
+<p>When you create a share link or share lists with a household, the people you share with can see that content, and anyone with a public link can view it until you turn it off.</p>
+<p>Subject to these terms, you may use the recipes and other output that Recipe Chef generates for you for any lawful purpose, including commercially. Because AI output isn't unique, other people may receive similar recipes, and we don't promise that output is free of other people's rights.</p>
+
+<h2>6. Recipes from links</h2>
+<p>If you paste a link to a recipe, Recipe Chef reads that page to rewrite the recipe for you. Only do this with pages you're allowed to use, and respect the original author's rights.</p>
+
+<h2>7. Plans, limits and payment</h2>
+<ul>
+    <li><strong>Free plan:</strong> Recipe Chef is currently free to use with a daily limit on new recipes (currently 10 a day). We may change limits and features with notice.</li>
+    <li><strong>Paid plans:</strong> Plus and Pro are coming soon. When they're offered, subscriptions will be billed in advance through Stripe, monthly or yearly, and renew automatically until you cancel. You can cancel at any time in the billing portal; your plan stays active until the end of the period you paid for. Prices and taxes are shown before you pay. Payments are non-refundable except where the law requires otherwise or where we say so at the time of purchase.</li>
+    <li><strong>Referral rewards</strong> (free months of Plus) have no cash value, can't be transferred, are limited per account and may be withdrawn if obtained by abuse, such as self-referrals or fake accounts.</li>
+    <li>"Unlimited" or fair-use features are subject to reasonable limits that protect the service for everyone.</li>
+</ul>
+
+<h2>8. Household sharing</h2>
+<p>A household lets members share a pantry and shopping lists. Members can see, add to and edit shared items. When you join, your pantry items are merged into the shared pantry; if you leave, your lists come back to you but the shared pantry stays with the household. Only invite people you trust.</p>
+
+<h2>9. Third-party services</h2>
+<p>Recipe Chef works with services run by others, such as Google and Apple sign-in, Todoist, calendar apps, Stripe, YouTube videos and Unsplash photos. Your use of them is governed by their own terms and privacy policies. We aren't responsible for third-party services or their content.</p>
+
+<h2>10. Changes and availability</h2>
+<p>We're constantly improving Recipe Chef, so features, AI models and limits may change, and some features (marked "Coming soon") may not be available yet. We try to keep Recipe Chef available but don't promise it will be uninterrupted, error-free or available in every country, and we may suspend it for maintenance.</p>
+
+<h2>11. Suspension and termination</h2>
+<p>You can stop using Recipe Chef and delete your account at any time. We may suspend or close your account, or remove content, if you break these terms, if we're required to by law, or if your use creates risk or harm for us or others. Where reasonable, we'll tell you first and give you a chance to export your data. Sections that by their nature should continue (such as 3, 5, 12, 13 and 15) survive termination.</p>
+
+<h2>12. Disclaimers</h2>
+<p>Recipe Chef is provided <strong>"as is" and "as available"</strong>. To the fullest extent allowed by law, we disclaim all warranties, express or implied, including merchantability, fitness for a particular purpose, accuracy and non-infringement. Nothing in these terms limits rights you have under consumer protection laws that can't be excluded.</p>
+
+<h2>13. Limitation of liability</h2>
+<p>To the fullest extent allowed by law, we aren't liable for any indirect, incidental, special, consequential or punitive damages, or for loss of data, profits or goodwill, arising from your use of Recipe Chef, including reliance on AI-generated recipes or nutrition information. Our total liability for any claim relating to Recipe Chef is limited to the greater of the amount you paid us in the 12 months before the claim and ₹1,000. These limits don't apply to liability that can't be limited by law, such as for fraud or for death or personal injury caused by negligence.</p>
+
+<h2>14. Indemnity</h2>
+<p>If you use Recipe Chef in breach of these terms or the law, or your content infringes someone's rights, you agree to cover reasonable losses and costs we suffer as a result, to the extent allowed by law.</p>
+
+<h2>15. Governing law and disputes</h2>
+<p>These terms are governed by the laws of India. Before starting any formal dispute, please contact us so we can try to resolve it informally. Subject to any mandatory rights you have under the consumer laws of the country where you live, the courts of India have exclusive jurisdiction over disputes arising from these terms or Recipe Chef.</p>
+
+<h2>16. Changes to these terms</h2>
+<p>We may update these terms. We'll change the "Last updated" date and, for material changes, tell you by email or in the app at least 7 days before they take effect, unless the change is required by law or urgent for safety. If you keep using Recipe Chef after changes take effect, you accept the new terms; if you don't agree, you can delete your account.</p>
+
+<h2>17. General</h2>
+<p>These terms and the Privacy Policy are the whole agreement between you and us about Recipe Chef. If any part is found unenforceable, the rest stays in effect. If we don't enforce a right, we haven't waived it. You can't transfer these terms without our consent; we may transfer them to someone who takes over Recipe Chef. We aren't responsible for delays caused by events beyond our reasonable control.</p>
+
+<h2 id="contact">18. Contact and grievances</h2>
+<p>Questions about these terms, reports of content or abuse, and complaints go to our Grievance Officer:</p>
+<p class="legal-contact"><strong>{{ legal_name }}</strong><br>Recipe Chef, India<br><a href="mailto:{{ legal_email }}">{{ legal_email }}</a></p>
+<p>We acknowledge complaints within 24 hours and aim to resolve them within 15 days.</p>
+{% endblock %}

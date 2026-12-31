@@ -1,0 +1,29 @@
+{% load static %}<!DOCTYPE html>
+{# Privacy policy and terms (config/legal.py). English only, like most legal text; the operator's name #}
+{# and contact email come from LEGAL_NAME / LEGAL_EMAIL in .env. #}
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %} — Recipe Chef</title>
+    <meta name="description" content="{% block description %}{% endblock %}">
+    <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+    <link rel="stylesheet" href="{% static 'output.css' %}?v=127">
+    {% include "partials/pwa_head.html" %}
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+    {% include "public/_chrome.html" %}
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        <article class="legal-doc">
+            {% block body %}{% endblock %}
+        </article>
+        <nav class="legal-foot">
+            <a href="{% url 'privacy' %}">Privacy Policy</a>
+            <span aria-hidden="true">·</span>
+            <a href="{% url 'terms' %}">Terms of Service</a>
+            <span aria-hidden="true">·</span>
+            <a href="/chat/">Back to Recipe Chef</a>
+        </nav>
+    </main>
+</body>
+</html>

@@ -88,9 +88,9 @@
             <!-- Terms -->
             <p class="text-center text-[11px] text-gray-400 mt-5 leading-relaxed">
                 {% t "By continuing, you agree to our" %}
-                <a href="#" class="underline hover:text-gray-600">{% t "Terms of Service" %}</a>
+                <a href="{% url 'terms' %}" target="_blank" rel="noopener" class="underline hover:text-gray-600">{% t "Terms of Service" %}</a>
                 {% t "and" %}
-                <a href="#" class="underline hover:text-gray-600">{% t "Privacy Policy" %}</a>
+                <a href="{% url 'privacy' %}" target="_blank" rel="noopener" class="underline hover:text-gray-600">{% t "Privacy Policy" %}</a>
             </p>
         </div>
 

@@ -21,12 +21,15 @@ from django.conf.urls.static import static
 from django.views.generic import RedirectView
 
 from billing.views import invite_landing
+from config import legal
 from ui.views import catalog_js
 
 urlpatterns = [
     # The chat page is the front page (there's no separate landing page); query strings are kept
     path('', RedirectView.as_view(url="/chat/", query_string=True), name="home"),
     path('admin/', admin.site.urls),
+    path('privacy/', legal.privacy, name="privacy"),
+    path('terms/',   legal.terms,   name="terms"),
     path('auth/', include("authentication.urls")),
     path('chat/', include("ai_recipe_app.urls")),
     path('integrations/', include("integrations.urls")),

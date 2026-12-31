@@ -264,6 +264,11 @@ TASKS = {"default": {"BACKEND": "config.tasks.ThreadPoolBackend", "OPTIONS": {"M
 if sys.argv[1:2] == ["test"]:
     TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
 
+# Privacy Policy / Terms of Service (config/legal.py): who runs Recipe Chef and where to reach them.
+# Shown publicly on /privacy/ and /terms/; the placeholders are there until these are set.
+LEGAL_NAME  = os.environ.get("LEGAL_NAME", "[Operator name]")
+LEGAL_EMAIL = os.environ.get("LEGAL_EMAIL", "[contact email]")
+
 # Plus and Pro show as "Coming soon" on /billing/ (no checkout, no plan step in the welcome setup)
 # until this is true, even with the Stripe keys set
 PAID_PLANS_ENABLED = os.environ.get("PAID_PLANS_ENABLED", "false").lower() == "true"

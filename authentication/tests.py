@@ -1399,3 +1399,21 @@ class SettingsLinkVisibilityTests(TestCase):
         self.client.force_login(User.objects.create_user(email="cook@example.com", onboarded=True))
         page = self.client.get(reverse("chat")).content.decode()
         self.assertIn(f'href="{reverse("settings")}"', page)
+
+
+class LegalPagesTests(TestCase):
+    """/privacy/ and /terms/ (config/legal.py): public, and show LEGAL_NAME / LEGAL_EMAIL."""
+
+    @override_settings(LEGAL_NAME="Test Operator", LEGAL_EMAIL="legal@example.com")
+    def test_pages_are_public_and_show_the_operator(self):
+        for name, heading in (("privacy", "Privacy Policy"), ("terms", "Terms of Service")):
+            response = Client().get(reverse(name))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, f"<h1>{heading}</h1>", html=True)
+            self.assertContains(response, "Test Operator")
+            self.assertContains(response, 'href="mailto:legal@example.com"')
+
+    def test_sign_in_box_links_to_them(self):
+        page = Client().get(reverse("chat")).content.decode()
+        self.assertIn(f'href="{reverse("terms")}"', page)
+        self.assertIn(f'href="{reverse("privacy")}"', page)
