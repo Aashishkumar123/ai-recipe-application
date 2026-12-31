@@ -40,11 +40,11 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
                 {% for plan in plans %}
-                <div class="billing-card settings-card rounded-2xl border{% if plan.key == 'pro' and not plan.coming_soon %} is-featured{% endif %}{% if plan.key == current_plan %} is-current{% endif %}{% if plan.coming_soon and plan.key != current_plan %} is-coming-soon{% endif %}"{% if plan.coming_soon and plan.key != current_plan %} aria-disabled="true"{% endif %}>
+                <div class="billing-card settings-card rounded-2xl border{% if plan.key == 'pro' and not plan.coming_soon %} is-featured{% endif %}{% if plan.key == current_plan and user.is_authenticated %} is-current{% endif %}{% if plan.coming_soon and plan.key != current_plan %} is-coming-soon{% endif %}"{% if plan.coming_soon and plan.key != current_plan %} aria-disabled="true"{% endif %}>
                     <div class="flex items-center justify-between">
                         <h3 class="text-lg font-semibold">{{ plan.name|t }}</h3>
                         {% if plan.key == current_plan and reward_only %}<span class="billing-pill">{% t "Free until {date}" date=reward_until|date:"MONTH_DAY_FORMAT" %}</span>
-                        {% elif plan.key == current_plan and billing_enabled %}<span class="billing-pill">{% t "Your plan" %}</span>
+                        {% elif plan.key == current_plan and billing_enabled and user.is_authenticated %}<span class="billing-pill">{% t "Your plan" %}</span>
                         {% elif plan.coming_soon %}<span class="billing-pill is-soon">{% t "Coming soon" %}</span>
                         {% elif plan.key == "pro" %}<span class="billing-pill is-brand">{% t "Best value" %}</span>{% endif %}
                     </div>
@@ -60,7 +60,8 @@
                     </ul>
                     <div class="mt-auto pt-5">
                         {% if plan.key == "free" %}
-                            {% if current_plan == "free" %}<button type="button" class="billing-btn is-muted" disabled>{% t "Current plan" %}</button>{% endif %}
+                            {% if not user.is_authenticated %}<button type="button" class="billing-btn is-primary" data-signin="signup">{% t "Sign up for free" %}</button>
+                            {% elif current_plan == "free" %}<button type="button" class="billing-btn is-muted" disabled>{% t "Current plan" %}</button>{% endif %}
                         {% elif plan.key == current_plan and reward_only and plan.purchasable %}
                             <button type="button" class="billing-btn billing-checkout-btn" data-plan="{{ plan.key }}">{% t "Keep {plan} after {date}" plan=plan.name|t date=reward_until|date:"MONTH_DAY_FORMAT" %}</button>
                         {% elif plan.key == current_plan and billing_enabled %}

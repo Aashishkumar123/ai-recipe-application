@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from authentication.models import User
 from billing.models import DailyUsage, Subscription
-from billing.plans import PAID_STATUSES, billing_enabled
+from billing.plans import PAID_STATUSES, billing_enabled, paid_plans_enabled
 from cookbook.models import CookEvent, SavedRecipe, dish_key
 
 PERIODS = (7, 30, 90)
@@ -125,6 +125,8 @@ def conversion(today) -> dict:
         "trial_ended": unpaid.filter(trial_started_at__lte=trial_cutoff).count(),
         "cohorts": list(reversed(cohorts)),   # newest first
         "trial_days": settings.FREE_TRIAL_DAYS,
+        "unpaid": unpaid.count(),
+        "has_trial": paid_plans_enabled(),   # no trial while Plus / Pro are "Coming soon"
     }
 
 

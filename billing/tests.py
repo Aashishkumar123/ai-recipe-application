@@ -383,3 +383,13 @@ class ComingSoonPlansTests(BillingTestCase):
         self.assertEqual(response.status_code, 429)
         self.assertIn("Come back tomorrow", response.json()["error"])
         self.assertEqual(response.json()["upgrade_url"], "")
+
+
+class SignedOutPricingTests(TestCase):
+    @override_settings(**STRIPE)
+    @patch("billing.services.price_display", return_value="$5 / month")
+    def test_free_card_offers_sign_up_not_your_plan(self, _price):
+        page = Client().get(reverse("billing")).content.decode()
+        self.assertIn('data-signin="signup"', page)
+        self.assertNotIn("Current plan", page)
+        self.assertNotIn("Your plan", page)

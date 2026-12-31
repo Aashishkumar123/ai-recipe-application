@@ -44,3 +44,10 @@ class PwaHeadTests(TestCase):
         self.assertContains(response, 'data-signed-in="1"')
         self.assertContains(response, 'id="pwa-install-btn"')
         self.assertContains(response, "apple-touch-icon.png")
+
+
+class FaviconTests(TestCase):
+    def test_root_favicon_redirects_to_the_static_icon(self):
+        response = Client().get("/favicon.ico")
+        self.assertEqual(response.status_code, 301)
+        self.assertTrue(response["Location"].endswith("/static/icons/favicon.ico"))

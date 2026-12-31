@@ -58,8 +58,12 @@
                     <div>
                         <dl class="dash-funnel">
                             <div><dt>Customers</dt><dd>{{ stats.conversion.customers }}</dd></div>
+                            {% if stats.conversion.has_trial %}
                             <div><dt>On the {{ stats.conversion.trial_days }}-day trial</dt><dd>{{ stats.conversion.on_trial }}</dd></div>
                             <div><dt>Trial over, not paying</dt><dd>{{ stats.conversion.trial_ended }}</dd></div>
+                            {% else %}
+                            <div><dt>On the Free plan</dt><dd>{{ stats.conversion.unpaid }}</dd></div>
+                            {% endif %}
                             <div><dt>On a free referral month</dt><dd>{{ stats.conversion.on_reward }}</dd></div>
                             <div class="is-strong"><dt>Paying</dt><dd>{{ stats.conversion.paid }}</dd></div>
                             {% for row in stats.conversion.breakdown %}
