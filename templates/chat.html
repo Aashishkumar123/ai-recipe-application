@@ -506,7 +506,7 @@ window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free m
 {{ diet_config|json_script:"diet-config" }}
 {{ chat_prompts|json_script:"chat-prompts" }}
 <script>window.CHAT_TOTAL = {{ chat_total|default:0 }};   // all messages in this chat, loaded or not</script>
-<script src="{% static 'chat.js' %}?v=63"></script>
+<script src="{% static 'chat.js' %}?v=64"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

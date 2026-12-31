@@ -64,7 +64,7 @@ def chat(request, chat_id=None):
             chat_obj = Chat.objects.get(id=chat_id, user=request.user)
         except Exception:
             logger.warning("Chat not found or forbidden | chat_id={} user={}", chat_id, request.user)
-            return render(request, "404.html")
+            return render(request, "404.html", status=404)
         if chat_lock.blocked(chat_obj, request):
             return render(request, "chat_locked.html", {"chat_obj": chat_obj})
         all_messages = ChatMessage.objects.filter(chat=chat_obj)

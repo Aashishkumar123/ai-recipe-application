@@ -305,7 +305,8 @@ def upload_avatar(request):
         return JsonResponse({"error": _t("Image must be smaller than 5 MB.")}, status=400)
 
     user = request.user
-    if user.profile_picture:
+    # Remove the old photo, but never the shared default every account starts with
+    if user.profile_picture and "default.png" not in str(user.profile_picture):
         user.profile_picture.delete(save=False)
 
     user.profile_picture.save(file.name, file, save=True)

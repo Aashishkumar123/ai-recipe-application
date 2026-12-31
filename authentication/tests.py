@@ -1417,3 +1417,31 @@ class LegalPagesTests(TestCase):
         page = Client().get(reverse("chat")).content.decode()
         self.assertIn(f'href="{reverse("terms")}"', page)
         self.assertIn(f'href="{reverse("privacy")}"', page)
+
+
+class AvatarUploadKeepsDefaultTests(TestCase):
+    """Uploading a photo replaces the old one, but never deletes the shared avatars/default.png."""
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+
+    def test_default_picture_survives_the_first_upload(self):
+        import io
+        import os
+
+        from PIL import Image
+        with override_settings(MEDIA_ROOT=self.media):
+            os.makedirs(os.path.join(self.media, "avatars"))
+            default = os.path.join(self.media, "avatars", "default.png")
+            Image.new("RGB", (8, 8)).save(default)
+            user = User.objects.create_user(email="avatar@example.com")
+            self.assertIn("default.png", str(user.profile_picture))
+            self.client.force_login(user)
+            buf = io.BytesIO()
+            Image.new("RGB", (32, 32), (200, 50, 80)).save(buf, "JPEG")
+            photo = SimpleUploadedFile("me.jpg", buf.getvalue(), content_type="image/jpeg")
+            self.assertEqual(self.client.post(reverse("upload_avatar"), {"avatar": photo}).status_code, 200)
+            self.assertTrue(os.path.exists(default), "the shared default avatar was deleted")
+            user.refresh_from_db()
+            self.assertNotIn("default.png", str(user.profile_picture))

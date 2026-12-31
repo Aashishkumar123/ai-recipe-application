@@ -5261,9 +5261,10 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 /* ── Any-device pass ──────────────────────────────────────────────────────
    Chat header: a 3-column grid so the centred title truncates instead of sliding under the buttons */
 .chat-header { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 0.5rem; }
-/* Same height as the sidebar header (57px with its border) whatever the header holds: the Temporary
-   switch on an empty chat made it 1px taller, so its bottom border jumped and missed the sidebar's */
-.chat-header { height: 57px; padding-top: 0; padding-bottom: 0; }
+/* The chat header and the sidebar header are both 57px with their border, whatever they hold, so their
+   bottom borders line up (the Temporary switch, a bigger collapse icon or touch-size buttons used to
+   make one of them taller) */
+.chat-header, #sidebar .sidebar-head { height: 57px; padding-top: 0; padding-bottom: 0; }
 .chat-header > :first-child { justify-self: start; }
 .chat-header > :last-child  { justify-self: end; }
 #chat-title-wrap { min-width: 0; max-width: 20rem; width: 100%; justify-self: center; align-items: center; text-align: center; line-height: 1.15; }

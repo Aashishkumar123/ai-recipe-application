@@ -269,6 +269,7 @@ class ChatViewTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("chat-history", args=[uuid.uuid4()]))
         self.assertTemplateUsed(response, "404.html")
+        self.assertEqual(response.status_code, 404)
 
     def test_other_users_chat_renders_404_template(self):
         other = User.objects.create_user(email="other@example.com")
@@ -276,6 +277,8 @@ class ChatViewTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("chat-history", args=[chat.id]))
         self.assertTemplateUsed(response, "404.html")
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, "Other", status_code=404)
 
 
 # ── public_chat view ──────────────────────────────────────────────────────────

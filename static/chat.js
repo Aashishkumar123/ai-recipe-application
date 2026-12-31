@@ -3316,8 +3316,12 @@ async function mealPlanRequest(extra) {
     if (goals.has("budget")) parts.push(_t("Budget-friendly"));
     if (goals.has("veg")) parts.push(_t("Vegetarian"));
     if (goals.has("pantry")) {
-        const soon = window.ShoppingLists?.getExpiring ? await window.ShoppingLists.getExpiring().catch(() => []) : [];
-        const names = [...new Set([...(soon || []).map((i) => i.name || i), ...await savedPantryNames()])].filter(Boolean).slice(0, 25);
+        // The whole pantry ("300 g chicken"), with the items going off soon (bare names: "chicken") moved first
+        const soon = (window.ShoppingLists?.getExpiring ? await window.ShoppingLists.getExpiring().catch(() => []) : [])
+            .map((n) => String(n?.name || n || "").toLowerCase()).filter(Boolean);
+        const isSoon = (entry) => soon.some((n) => entry.toLowerCase().includes(n));
+        const all = [...new Set(await savedPantryNames())].filter(Boolean);
+        const names = [...all.filter(isSoon), ...all.filter((e) => !isSoon(e))].slice(0, 25);
         if (names.length) parts.push(_t("Use what I have: {items}", { items: names.join(", ") }));
     }
     parts.push(_t("Start on {day}", { day: localWeekday(WEEKDAYS_EN[new Date().getDay()]) }));
