@@ -113,7 +113,7 @@ def locked_response():
 # ── Forgotten passcode: email a code ──────────────────────────
 
 def _hash(code: str) -> str:
-    return salted_hmac("chat-passcode-reset", code).hexdigest()
+    return salted_hmac("chat-passcode-reset", code, algorithm="sha256").hexdigest()
 
 
 def reset_wait(request) -> int:

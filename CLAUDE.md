@@ -146,6 +146,10 @@ Auth API endpoints live under `/auth/`:
 - `POST request-otp/`, `POST verify-otp/`, `POST logout/`
 - `POST upload-avatar/`, `POST api/set-theme/`, `POST api/set-language/`
 
+### JSON request bodies
+
+`config.middleware.JsonBodyMiddleware` runs before every view: a POST/PUT/PATCH/DELETE with an empty body gets `{}`, and an `application/json` body that isn't valid JSON or isn't an object gets a 400 `{"error": "Invalid JSON"}` (the Stripe webhook is exempt). Views can rely on `json.loads(request.body)` being a dict, but still coerce values (`str(data.get("title") or "")`) and validate IDs (`_uuid_or_none`) — a client can send any type.
+
 ### Authentication
 
 New accounts see a welcome setup (`templates/partials/onboarding.html`, included from `base.html` while `User.onboarded` is false): name → recipe preferences → theme (applied live) → plan (only when billing is on). It saves once via `POST /auth/api/onboarding/` (`{skip: true}` just closes it); `apply_preferences()` in `authentication/views.py` is shared with Settings. Existing users were marked onboarded by migration 0012.
@@ -190,4 +194,4 @@ The accent colour is a single `--color-brand-*` palette in the `@theme static` b
 
 ### Loguru logging
 
-Configured once in `ai_recipe_app/apps.py` `AppConfig.ready()`. Adds a colorized stderr sink and a rotating daily file sink at `logs/recipe_chef_YYYY-MM-DD.log` (30-day retention). Use `from loguru import logger` anywhere — no per-module configuration needed.
+Configured once in `ai_recipe_app/apps.py` `AppConfig.ready()`. Adds a colorized stderr sink and a rotating daily file sink at `logs/recipe_chef_YYYY-MM-DD.log` (30-day retention; DEBUG locally, INFO in production because DEBUG lines hold whole prompts and replies; no file sink during tests). Never log what a temporary chat asks or gets back (`stream_recipe(..., private=True)`). Use `from loguru import logger` anywhere — no per-module configuration needed.

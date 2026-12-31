@@ -70,3 +70,35 @@ class TemporaryChatTests(TestCase):
         self.assertTrue(page.context["start_temporary"])
         self.assertContains(page, 'id="temp-chat-btn"')
         self.assertFalse(self.client.get(reverse("chat")).context["start_temporary"])
+
+
+class TemporaryChatLoggingTests(TestCase):
+    """What a temporary chat asks or gets back never reaches the logs."""
+
+    def setUp(self):
+        self.client.force_login(User.objects.create_user(email="templog@example.com"))
+
+    @patch("ai_recipe_app.views.stream_recipe", return_value=iter(["Hi"]))
+    def test_view_streams_privately(self, stream):
+        res = self.client.post(reverse("message"), data=json.dumps({"message": "Secret dal", "temporary": True}),
+                               content_type="application/json")
+        b"".join(res.streaming_content)
+        self.assertTrue(stream.call_args.kwargs["private"])
+
+    def test_stream_recipe_private_logs_no_text(self):
+        from loguru import logger
+
+        from . import chat
+        lines = []
+        sink = logger.add(lines.append, level="DEBUG")
+        fake = patch.object(chat, "llm")
+        try:
+            with fake as llm:
+                llm.__or__.return_value.stream.return_value = iter(["reply text"])
+                list(chat.stream_recipe("Secret dal", "English", [HumanMessage(content="earlier secret")], private=True))
+        finally:
+            logger.remove(sink)
+        logged = "".join(str(line) for line in lines)
+        for secret in ("Secret dal", "earlier secret", "reply text"):
+            self.assertNotIn(secret, logged)
+        self.assertIn("(temporary)", logged)

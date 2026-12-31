@@ -1,5 +1,6 @@
 import hashlib
 import json
+import uuid
 import secrets
 import time
 from urllib.parse import urlencode
@@ -476,9 +477,9 @@ def mark_notification_read(request):
         data = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"error": _t("Invalid JSON")}, status=400)
-    notif_id = data.get("id")
-    if notif_id:
-        Notification.objects.filter(id=notif_id, user=request.user).update(is_read=True)
+    notif_id = str(data.get("id") or "")
+    if notif_id.isdigit():
+        Notification.objects.filter(id=int(notif_id), user=request.user).update(is_read=True)
     return JsonResponse({"ok": True})
 
 
@@ -517,7 +518,7 @@ def update_display_name(request):
     except json.JSONDecodeError:
         return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
-    name = data.get("name", "").strip()
+    name = str(data.get("name") or "").strip()
     if len(name) > 150:
         return JsonResponse({"error": _t("Name must be 150 characters or fewer.")}, status=400)
 
@@ -645,7 +646,7 @@ def delete_account(request):
         return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
     user = request.user
-    if data.get("confirm", "").strip().lower() != user.email.lower():
+    if str(data.get("confirm") or "").strip().lower() != user.email.lower():
         return JsonResponse({"error": _t("Confirmation text does not match.")}, status=400)
 
     delete_chats(Chat.objects.filter(user=user))
@@ -706,7 +707,10 @@ def revoke_shared_links(request):
     chats = Chat.objects.filter(user=request.user, is_public=True)
     chat_id = data.get("chat_id")
     if chat_id:
-        chats = chats.filter(id=chat_id)
+        try:
+            chats = chats.filter(id=uuid.UUID(str(chat_id)))
+        except ValueError:
+            return JsonResponse({"error": _t("Chat not found")}, status=404)
     revoked = chats.update(is_public=False)
     return JsonResponse({"ok": True, "revoked": revoked})
 

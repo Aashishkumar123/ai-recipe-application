@@ -41,7 +41,7 @@ def strip_markdown_links(text: str) -> str:
 # ── Calendar feed ─────────────────────────────────────────────
 
 def _ics_escape(text: str) -> str:
-    return (text or "").replace("\\", "\\\\").replace(";", "\;").replace(",", "\\,").replace("\n", "\\n")
+    return (text or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _ics_fold(line: str) -> str:

@@ -78,18 +78,21 @@ def stream_recipe(
     history: list[BaseMessage] | None = None,
     user=None,
     model_key: str | None = None,
+    private: bool = False,
 ) -> Iterator[str]:
     """Yield recipe tokens, including prior conversation turns for context.
 
     model_key picks the chat model (see llm_models); unknown or unconfigured keys use the default.
+    private (temporary chats): nothing the user wrote or got back goes to the logs.
     """
     from .llm_models import langchain_model, resolve
 
     history = history or []
     option = resolve(model_key)
+    shown = "(temporary)" if private else dish_name
     logger.info(
         "stream_recipe START | dish={!r} language={} history_turns={} user={} model={}",
-        dish_name, language, len(history), user, option.key,
+        shown, language, len(history), user, option.key,
     )
 
     system_prompt = _build_system_prompt(language, user)
@@ -104,13 +107,14 @@ def stream_recipe(
         f"[{msg.__class__.__name__.replace('Message', '').upper()}]\n{msg.content}\n{sep}\n"
         for msg in history
     )
-    logger.debug(
-        "stream_recipe PROMPT\n{sep}\n[SYSTEM]\n{system}\n{sep}\n{history}[USER]\n{user}\n{sep}",
-        sep=sep,
-        system=system_prompt,
-        history=history_block,
-        user=dish_name,
-    )
+    if not private:
+        logger.debug(
+            "stream_recipe PROMPT\n{sep}\n[SYSTEM]\n{system}\n{sep}\n{history}[USER]\n{user}\n{sep}",
+            sep=sep,
+            system=system_prompt,
+            history=history_block,
+            user=dish_name,
+        )
 
     token_count = 0
     chunks = ""
@@ -129,9 +133,10 @@ def stream_recipe(
             yield chunk
         logger.success(
             "stream_recipe DONE  | dish={!r} tokens_streamed={}",
-            dish_name, token_count,
+            shown, token_count,
         )
-        logger.debug("stream_recipe FINAL OUTPUT\n{sep}\n{output}\n{sep}", sep=sep, output=chunks)
+        if not private:
+            logger.debug("stream_recipe FINAL OUTPUT\n{sep}\n{output}\n{sep}", sep=sep, output=chunks)
     except Exception:
-        logger.exception("stream_recipe ERROR | dish={!r}", dish_name)
+        logger.exception("stream_recipe ERROR | dish={!r}", shown)
         raise

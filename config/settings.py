@@ -83,6 +83,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'ui.middleware.InterfaceLanguageMiddleware',   # the app's language setting → the whole interface
+    'config.middleware.JsonBodyMiddleware',        # JSON bodies are objects, or a clean 400 (not a 500)
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

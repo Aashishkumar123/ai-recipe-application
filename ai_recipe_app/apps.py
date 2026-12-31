@@ -38,10 +38,12 @@ class AiRecipeAppConfig(AppConfig):
         else:
             log_dir = None
 
-        if log_dir:
+        # Tests don't write to the log files (their deliberate failures would bury real errors), and
+        # production keeps INFO and up: DEBUG lines hold whole prompts and replies (chat text, preferences)
+        if log_dir and sys.argv[1:2] != ["test"]:
             logger.add(
                 log_dir / "recipe_chef_{time:YYYY-MM-DD}.log",
-                level="DEBUG",
+                level="DEBUG" if settings.DEBUG else "INFO",
                 rotation="00:00",
                 retention="30 days",
                 encoding="utf-8",

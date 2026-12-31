@@ -312,7 +312,7 @@ def chat_message(request):
                 yield f"data: {json.dumps({'chat_id': str(chat_obj.id), 'chat_title': chat_obj.title})}\n\n"
 
             for token in stream_recipe(prompt_text, language, lc_history, user=request.user,
-                                       model_key=model_option.key):
+                                       model_key=model_option.key, private=temporary):
                 yield f"data: {json.dumps({'token': token})}\n\n"
 
             done_payload = {"done": True, "model": model_option.label}
@@ -496,8 +496,8 @@ def _uuid_or_none(value):
 def rename_chat(request):
     try:
         data = json.loads(request.body)
-        chat_id = data.get("chat_id", "").strip()
-        title   = data.get("title", "").strip()
+        chat_id = str(data.get("chat_id") or "").strip()
+        title   = str(data.get("title") or "").strip()
     except json.JSONDecodeError:
         return JsonResponse({"error": _t("Invalid JSON")}, status=400)
 
@@ -506,7 +506,7 @@ def rename_chat(request):
     if not chat_id or not title:
         return JsonResponse({"error": _t("chat_id and title are required")}, status=400)
 
-    chat_obj = Chat.objects.filter(id=chat_id, user=request.user).first()
+    chat_obj = Chat.objects.filter(id=_uuid_or_none(chat_id), user=request.user).first() if _uuid_or_none(chat_id) else None
     if not chat_obj:
         return JsonResponse({"error": _t("Chat not found")}, status=404)
     if chat_lock.blocked(chat_obj, request):
