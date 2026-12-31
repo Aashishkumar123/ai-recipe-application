@@ -212,6 +212,31 @@
                     </div>
                 </div>
 
+                <!-- Meal plan builder (chat.js): shown in meal plan mode; the typed box adds extra notes -->
+                <div id="meal-plan-options" class="mp-options hidden" role="group" aria-label="{% t "Plan options" %}">
+                    <div class="mp-opt-group" data-group="days">
+                        <span class="mp-opt-label">{% t "Days" %}</span>
+                        <button type="button" class="mp-chip" data-days="3" aria-pressed="false">3</button>
+                        <button type="button" class="mp-chip" data-days="5" aria-pressed="false">5</button>
+                        <button type="button" class="mp-chip" data-days="7" aria-pressed="true">7</button>
+                    </div>
+                    <div class="mp-opt-group" data-group="meals">
+                        <span class="mp-opt-label">{% t "Meals" %}</span>
+                        <button type="button" class="mp-chip" data-meal="breakfast" aria-pressed="true">{% t "Breakfast" %}</button>
+                        <button type="button" class="mp-chip" data-meal="lunch" aria-pressed="true">{% t "Lunch" %}</button>
+                        <button type="button" class="mp-chip" data-meal="dinner" aria-pressed="true">{% t "Dinner" %}</button>
+                        <button type="button" class="mp-chip" data-meal="snack" aria-pressed="false">{% t "Snacks" %}</button>
+                    </div>
+                    <div class="mp-opt-group" data-group="goals">
+                        <span class="mp-opt-label">{% t "Style" %}</span>
+                        <button type="button" class="mp-chip" data-goal="quick" aria-pressed="false">⚡ {% t "Quick" %}</button>
+                        <button type="button" class="mp-chip" data-goal="protein" aria-pressed="false">💪 {% t "High-protein" %}</button>
+                        <button type="button" class="mp-chip" data-goal="budget" aria-pressed="false">💰 {% t "Budget" %}</button>
+                        <button type="button" class="mp-chip" data-goal="veg" aria-pressed="false">🥦 {% t "Vegetarian" %}</button>
+                        {% if user.is_authenticated %}<button type="button" class="mp-chip" data-goal="pantry" aria-pressed="false">🧺 {% t "Use my pantry" %}</button>{% endif %}
+                    </div>
+                </div>
+
                 <div class="composer-row">
                     <!-- Plus menu -->
                     <div class="relative shrink-0" id="plus-menu-wrap">
@@ -481,7 +506,7 @@ window.ANON_LEFT           = {{ anon_left|default_if_none:"null" }};   // free m
 {{ diet_config|json_script:"diet-config" }}
 {{ chat_prompts|json_script:"chat-prompts" }}
 <script>window.CHAT_TOTAL = {{ chat_total|default:0 }};   // all messages in this chat, loaded or not</script>
-<script src="{% static 'chat.js' %}?v=62"></script>
+<script src="{% static 'chat.js' %}?v=63"></script>
 {% if chat_history %}
 <script>
     // Scroll to bottom so latest message is visible

@@ -16,7 +16,7 @@ from ui.i18n import gettext as _t
 TODOIST_API = "https://api.todoist.com/api/v1"
 WEBHOOK_TIMEOUT = 5
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-MEALS = ("breakfast", "lunch", "dinner")
+MEALS = ("breakfast", "lunch", "dinner", "snack")
 
 
 # ── Saved bot replies ─────────────────────────────────────────

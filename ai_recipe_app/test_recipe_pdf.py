@@ -59,6 +59,19 @@ class ParseTests(TestCase):
         self.assertEqual(table["head"], ["Day", "Lunch"])
         self.assertEqual(table["rows"], [["Monday", "Dal tadka 20 min"]])
 
+    def test_meal_plan_with_times_calories_and_prep(self):
+        plan = ('<h1>🗓️ 3-Day Meal Plan</h1><p class="mp-summary">About ~1,220 kcal a day</p>'
+                '<table class="meal-plan-table"><thead><tr><th data-meal="day">Day</th><th data-meal="lunch">Lunch</th></tr></thead><tbody>'
+                '<tr><td class="mp-day"><strong data-weekday="Thursday">Thursday</strong><span class="mp-day-kcal">~1,200 kcal</span></td>'
+                '<td data-meal="lunch"><button class="meal-plan-recipe-btn">Rajma chawal</button><br><small>Filling and cheap</small>'
+                '<span class="mp-meta">⏱ 30 min · 🔥 ~550 kcal</span></td></tr></tbody></table>'
+                '<h2>🥡 Prep ahead</h2><ul class="mp-prep"><li>Soak the rajma overnight.</li></ul>')
+        [p] = parse_recipe_html(plan)
+        text = str(p)
+        for part in ("Thursday", "~1,200 kcal", "Rajma chawal", "30 min", "~550 kcal", "Prep ahead", "Soak the rajma overnight."):
+            self.assertIn(part, text)
+        self.assertTrue(build_pdf([p], "3-Day Meal Plan").startswith(b"%PDF"))
+
 
 class BuildTests(TestCase):
     def test_every_app_language_embeds_a_font_that_has_it(self):

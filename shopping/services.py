@@ -7,7 +7,7 @@ from integrations.services import parse_bot_json
 
 from .aisles import AISLES
 
-MEALS = ("breakfast", "lunch", "dinner")
+MEALS = ("breakfast", "lunch", "dinner", "snack")
 MAX_DAYS = 14
 MAX_ITEMS = 150
 
@@ -17,7 +17,7 @@ class ShoppingListError(Exception):
 
 
 def clean_meal_plan(days) -> list[dict]:
-    """Keep only {day, breakfast, lunch, dinner} string fields from the client-sent plan."""
+    """Keep only {day, breakfast, lunch, dinner, snack} string fields from the client-sent plan."""
     if not isinstance(days, list):
         return []
     cleaned = []

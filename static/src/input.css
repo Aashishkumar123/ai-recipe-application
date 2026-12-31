@@ -4090,6 +4090,37 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 [data-theme="dark"] .meal-plan-table td a:hover { color: #c4b5fd; }
 [data-theme="dark"] .meal-plan-table td em { color: #7c3aed; }
 
+/* Meal plan extras: time + calories per meal, daily total, weekly average, prep-ahead tips */
+.meal-plan-table .mp-meta { display: block; margin-top: 0.2rem; font-size: 0.68rem; color: #8b5cf6; white-space: nowrap; }
+.meal-plan-table .mp-day strong { display: block; }
+.meal-plan-table .mp-day-kcal { display: block; margin-top: 0.2rem; font-size: 0.62rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #8b5cf6; }
+.bot-bubble.meal-plan-bubble .mp-summary { margin: -0.15rem 0 0.6rem; font-size: 0.78rem; font-weight: 600; color: #6d28d9; font-style: normal; opacity: 1; }
+.bot-bubble.meal-plan-bubble ul.mp-prep { margin-top: 0.35rem; }
+.bot-bubble.meal-plan-bubble ul.mp-prep li::marker { color: #8b5cf6; }
+[data-theme="dark"] .meal-plan-table .mp-meta,
+[data-theme="dark"] .meal-plan-table .mp-day-kcal { color: #a78bfa; }
+[data-theme="dark"] .bot-bubble.meal-plan-bubble .mp-summary { color: #c4b5fd; }
+
+/* Meal plan builder under the message box (chat.js; shown in meal plan mode) */
+.mp-options { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.15rem 0 0.35rem; border-bottom: 1px solid #f0edff; }
+.mp-options.hidden { display: none; }
+.mp-opt-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.mp-opt-label { min-width: 3.25rem; font-size: 0.7rem; font-weight: 600; color: #71717a; }
+.mp-chip {
+    padding: 0.28rem 0.65rem; border-radius: 999px; border: 1px solid #e4e4e7; background: #fff;
+    font-size: 0.75rem; font-weight: 500; color: #3f3f46; line-height: 1.2; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.mp-chip:hover { border-color: #c4b5fd; }
+.mp-chip[aria-pressed="true"] { background: #f5f3ff; border-color: #a78bfa; color: #6d28d9; font-weight: 600; }
+[data-theme="dark"] .mp-options { border-bottom-color: #2e2a3d; }
+[data-theme="dark"] .mp-opt-label { color: #a1a1aa; }
+[data-theme="dark"] .mp-chip { background: #18181b; border-color: #3f3f46; color: #d4d4d8; }
+[data-theme="dark"] .mp-chip:hover { border-color: #6d28d9; }
+[data-theme="dark"] .mp-chip[aria-pressed="true"] { background: rgba(124, 58, 237, 0.18); border-color: #7c3aed; color: #c4b5fd; }
+@media (max-width: 639px) {
+    .mp-opt-label { min-width: 100%; }
+}
+
 /* Unit toggle pill (metric / imperial) */
 .unit-toggle-wrap {
     display: inline-flex;

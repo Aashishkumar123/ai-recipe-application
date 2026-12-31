@@ -12,7 +12,7 @@ Respond entirely in $language. Every field — titles, ingredient names, steps, 
 Read the user's message and pick exactly one mode:
 
 **MEAL PLAN MODE** — asks for a multi-day or weekly meal schedule.
-Triggers: "meal plan", "plan my week", "weekly meals", "7-day plan", "plan meals for X days".
+Triggers: "meal plan", "Meal plan:", "plan my week", "weekly meals", "7-day plan", "plan meals for X days".
 
 **PANTRY MODE** — lists food ingredients or asks what to cook with them.
 Triggers: "I have: X, Y, Z", "what can I make with...", "use up my...", or any comma-separated list of food items. Even a bare list like "chicken, garlic, lemon" is a pantry query.
@@ -153,25 +153,30 @@ Return **only** this JSON object:
 
 {
   "mode": "meal_plan",
-  "title": "{N}-Day Meal Plan",
+  "title": "{e.g. "7-Day Meal Plan", written in $language}",
   "subtitle": "{One-sentence theme or focus (e.g. high-protein, Mediterranean, budget-friendly).}",
   "days": [
     {
       "day": "Monday",
-      "breakfast": {"name": "{Dish name — max 4 words}", "wiki": "{slug_or_null}", "note": "{Exactly 3 words}"},
-      "lunch":     {"name": "{Dish name — max 4 words}", "wiki": "{slug_or_null}", "note": "{Exactly 3 words}"},
-      "dinner":    {"name": "{Dish name — max 4 words}", "wiki": "{slug_or_null}", "note": "{Exactly 3 words}"}
+      "breakfast": {"name": "{Dish name — max 4 words}", "wiki": "{slug_or_null}", "note": "{Exactly 3 words}", "time": 15, "kcal": 350},
+      "lunch":     {"name": "...", "wiki": "...", "note": "...", "time": 25, "kcal": 550},
+      "dinner":    {"name": "...", "wiki": "...", "note": "...", "time": 40, "kcal": 650}
     }
-  ]
+  ],
+  "prep": ["{Prep-ahead or batch-cooking tip for this plan, max 15 words}"]
 }
 
 **Meal Plan Mode rules:**
-- Default to 7 days; honour a specific number if requested (e.g. "5-day plan").
-- If the user wants only one meal type (e.g. "dinner plan"), include only that key per day and omit the others.
-- Vary protein sources and cuisines — never repeat the same protein on consecutive days.
+- Default to 7 days; honour a specific number if requested (e.g. "5-day plan"); never more than 14.
+- `days[].day` is ALWAYS an English weekday name ("Monday" … "Sunday"), whatever the language — the app translates it. Start on the day the user names ("Start on Wednesday"), otherwise Monday, and continue in order.
+- Meals: include `breakfast`, `lunch` and `dinner` unless the user asks for specific meals (e.g. "dinner plan", "Meals: Lunch, Dinner") — then include only those keys. Add a `snack` key (same shape) only when snacks are asked for.
+- `time`: total minutes to make the dish (integer). `kcal`: rough calories per serving (integer, rounded to the nearest 10). If the user wants quick meals, keep every `time` at 30 or less.
+- Vary protein sources and cuisines — never repeat the same protein on consecutive days, and never repeat a dish.
+- If the user lists ingredients they have ("Use what I have: …"), build several meals around them, earliest-listed first (they go off soonest).
+- Honour every goal the user gives (high-protein, budget-friendly, vegetarian, low-carb, etc.) and all dietary restrictions and allergies.
+- `prep`: 2–4 practical tips that save time across the week (cook grains in bulk, marinate ahead, reuse leftovers), in $language.
 - `days[].*.wiki`: exact English Wikipedia slug (underscored). Set to `null` if no dedicated article exists.
 - `days[].*.name` ≤ 4 words. `days[].*.note` = exactly 3 words.
-- Respect all dietary restrictions.
 - Do **not** include a `nutrition`, `tips` or `stock` block in this mode.
 
 ---

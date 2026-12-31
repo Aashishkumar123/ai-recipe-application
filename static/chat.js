@@ -1089,37 +1089,60 @@ function buildPantryHtml(bubble, data) {
     applyRecipeStyles(bubble);
 }
 
-function buildMealPlanHtml(bubble, data) {
-    const days = data.days || [];
-    const hasMeal = type => days.some(d => d[type]);
-    const showB = hasMeal("breakfast"), showL = hasMeal("lunch"), showD = hasMeal("dinner");
+// Meal columns of a plan, in order (keys match the JSON from the meal-plan prompt)
+const MEAL_PLAN_MEALS = ["breakfast", "lunch", "dinner", "snack"];
+const MEAL_PLAN_LABELS = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
+const WEEKDAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-    const mealCell = (meal) => {
-        if (!meal) return "<td>—</td>";
+// "Monday" → the weekday in the interface language (plans keep English names so the calendar feed can read them)
+function localWeekday(english) {
+    const i = WEEKDAYS_EN.findIndex((d) => d.toLowerCase() === String(english || "").trim().toLowerCase());
+    if (i < 0) return english;
+    try {
+        const lang = document.documentElement.lang || "en";
+        return new Intl.DateTimeFormat(lang, { weekday: "long" }).format(new Date(2024, 0, 7 + i));   // 7 Jan 2024 was a Sunday
+    } catch { return english; }
+}
+
+const kcalText = (n) => `~${(Math.round(n / 10) * 10).toLocaleString(document.documentElement.lang || "en")} kcal`;   // estimates: nearest 10
+
+function buildMealPlanHtml(bubble, data) {
+    const days = (data.days || []).filter((d) => d && typeof d === "object");
+    const meals = MEAL_PLAN_MEALS.filter((m) => days.some((d) => d[m]));
+    const num = (v) => (Number.isFinite(+v) && +v > 0 ? +v : 0);
+
+    const mealCell = (meal, key) => {
+        if (!meal) return `<td data-meal="${key}">—</td>`;
         const name = escHtml(meal.name || "");
-        const note = meal.note ? `<small>${escHtml(meal.note)}</small>` : "";
-        return `<td>
-            <button class="meal-plan-recipe-btn" data-recipe="${name}" title="${escHtml(_t("Generate recipe for {name}", { name: meal.name || "" }))}">
-                ${name}
-            </button>
-            ${note ? `<br>${note}` : ""}
+        const meta = [
+            num(meal.time) ? `⏱ ${escHtml(_t("{n} min", { n: num(meal.time) }))}` : "",
+            num(meal.kcal) ? `🔥 ${kcalText(num(meal.kcal))}` : "",
+        ].filter(Boolean).join(" · ");
+        return `<td data-meal="${key}">
+            <button class="meal-plan-recipe-btn" data-recipe="${name}" title="${escHtml(_t("Generate recipe for {name}", { name: meal.name || "" }))}">${name}</button>
+            ${meal.note ? `<br><small>${escHtml(meal.note)}</small>` : ""}
+            ${meta ? `<span class="mp-meta">${meta}</span>` : ""}
         </td>`;
     };
 
-    const headers = ["Day", ...(showB ? ["Breakfast"] : []), ...(showL ? ["Lunch"] : []), ...(showD ? ["Dinner"] : [])];
-    const headRow = headers.map(h => `<th>${h}</th>`).join("");
-    const bodyRows = days.map(day =>
-        `<tr><td><strong>${escHtml(day.day)}</strong></td>` +
-        (showB ? mealCell(day.breakfast) : "") +
-        (showL ? mealCell(day.lunch) : "") +
-        (showD ? mealCell(day.dinner) : "") +
-        `</tr>`
+    const dayTotals = days.map((d) => meals.reduce((sum, m) => sum + num(d[m]?.kcal), 0));
+    const headRow = `<th data-meal="day">Day</th>` + meals.map((m) => `<th data-meal="${m}">${MEAL_PLAN_LABELS[m]}</th>`).join("");
+    const bodyRows = days.map((day, i) =>
+        `<tr><td class="mp-day"><strong data-weekday="${escHtml(day.day || "")}">${escHtml(day.day || "")}</strong>` +
+        (dayTotals[i] ? `<span class="mp-day-kcal">${kcalText(dayTotals[i])}</span>` : "") + `</td>` +
+        meals.map((m) => mealCell(day[m], m)).join("") + `</tr>`
     ).join("\n");
+
+    const counted = dayTotals.filter(Boolean);
+    const avg = counted.length ? counted.reduce((a, b) => a + b, 0) / counted.length : 0;
+    const prep = (Array.isArray(data.prep) ? data.prep : []).map((t) => String(t || "").trim()).filter(Boolean).slice(0, 5);
 
     bubble.innerHTML = [
         `<h1>🗓️ ${escHtml(data.title || "Meal Plan")}</h1>`,
         data.subtitle ? `<p>${escHtml(data.subtitle)}</p>` : "",
+        avg ? `<p class="mp-summary">${escHtml(_t("About {kcal} a day", { kcal: kcalText(avg) }))}</p>` : "",
         `<table><thead><tr>${headRow}</tr></thead><tbody>${bodyRows}</tbody></table>`,
+        prep.length ? `<h2>🥡 Prep ahead</h2><ul class="mp-prep">${prep.map((t) => `<li>${escHtml(t)}</li>`).join("")}</ul>` : "",
     ].filter(Boolean).join("\n");
 
     applyRecipeStyles(bubble);
@@ -1193,14 +1216,14 @@ const I18N_LABELS = ".h2-label, .ing-th, .recipe-meta-item-key, .nutrition-label
     ".nutrition-split-title, .cook-now-btn, .cook-now-extra, .allergen-contains-label, .recipe-videos-title, " +
     ".recipe-videos-subtitle, .recipe-video-watch-pill, .followup-badge, .unit-toggle-btn, .nutrition-view-toggle [data-view='serving'], " +
     ".recipe-meta-item[class*='recipe-meta-item--'] .recipe-meta-item-val, .nutrition-note, .nutrition-dv, " +
-    ".nutrition-split-legend > span:not(.nutrition-split-title), .servings-label, h2:not(:has(.h2-label))";
+    ".nutrition-split-legend > span:not(.nutrition-split-title), .servings-label, h2:not(:has(.h2-label)), .meal-plan-table thead th";
 // The labels above, listed so `manage.py ui_strings` / ui/tests.py collect them for translation
 const RECIPE_LABELS = [_t("Ingredients"), _t("Instructions"), _t("Tips"), _t("Nutrition"), _t("Shopping needed"),
     _t("Qty"), _t("Ingredient"), _t("Prep"), _t("Cook"), _t("Serves"), _t("Difficulty"), _t("Pantry match"), _t("Missing"),
     _t("Easy"), _t("Medium"), _t("Hard"), _t("Calories"), _t("Protein"), _t("Carbs"), _t("Fat"), _t("Fiber"), _t("Sugar"),
     _t("Sodium"), _t("Cook Now"), _t("Step by Step"), _t("Follow-up"), _t("Contains"), _t("Calories from"), _t("Per serving"),
     _t("Watch"), _t("Watch & Learn"), _t("Hand-picked video tutorials"), _t("Metric"), _t("Imperial"), _t("serving"), _t("servings"),
-    _t("Meal Plan"), _t("Meal plan")];
+    _t("Meal Plan"), _t("Meal plan"), _t("Day"), _t("Breakfast"), _t("Lunch"), _t("Dinner"), _t("Snack"), _t("Prep ahead")];
 function localizeLabels(root) {
     root.querySelectorAll(I18N_LABELS).forEach((el) => {
         const node = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /\p{L}/u.test(n.textContent));
@@ -1398,9 +1421,16 @@ function styleMealPlanTable(bubble) {
     const table = bubble.querySelector(".meal-plan-table") || bubble.querySelector("table");
     if (!table) return;
     // Label each cell with its column so phones can stack the table into one card per day
-    const headers = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    // (translated here: this runs before localizeLabels turns the headers themselves into the interface language)
+    const headers = [...table.querySelectorAll("thead th")].map((th) => _t(labelKey(th)));
     table.querySelectorAll("tbody tr").forEach((tr) => {
         [...tr.children].forEach((td, i) => { if (headers[i]) td.dataset.label = headers[i]; });
+        // Day names: English in the saved plan, shown in the interface language
+        const dayEl = tr.children[0]?.querySelector("[data-weekday]") || tr.children[0]?.querySelector("strong");
+        if (dayEl) {
+            dayEl.dataset.weekday ||= dayEl.textContent.trim();
+            dayEl.textContent = localWeekday(dayEl.dataset.weekday);
+        }
     });
     if (bubble.querySelector(".meal-plan-scroll")) return;
     table.classList.add("meal-plan-table");
@@ -2258,13 +2288,13 @@ function injectMealPlanListButton(bubble) {
 }
 
 function mealPlanDays(table) {
-    const MEAL_KEYS = ["breakfast", "lunch", "dinner"];
-    const headers = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim().toLowerCase());
+    const headers = [...table.querySelectorAll("thead th")].map((th) => (th.dataset.meal || labelKey(th)).toLowerCase());
     return [...table.querySelectorAll("tbody tr")].map((tr) => {
         const cells = [...tr.children];
-        const day = { day: cells[0]?.textContent.trim() || "" };
+        const dayEl = cells[0]?.querySelector("[data-weekday]");
+        const day = { day: dayEl?.dataset.weekday || cells[0]?.textContent.trim() || "" };
         cells.slice(1).forEach((td, i) => {
-            const key = MEAL_KEYS.find((k) => headers[i + 1]?.includes(k));
+            const key = MEAL_PLAN_MEALS.find((k) => headers[i + 1]?.includes(k));
             const name = td.querySelector(".meal-plan-recipe-btn")?.dataset.recipe || td.querySelector("a, button")?.textContent.trim();
             if (key && name) day[key] = name;
         });
@@ -3025,9 +3055,11 @@ form?.addEventListener("submit", async (e) => {
         if (!raw) return;
         userMessage = linkForImport(raw);
         if (!userMessage) { showImportHint(); return; }
+    } else if (mealPlanActive) {
+        userMessage = await mealPlanRequest(raw);   // the chips are enough; typed text is extra notes
     } else {
         if (!raw) return;
-        userMessage = mealPlanActive ? `Meal plan: ${raw}` : raw;
+        userMessage = raw;
     }
     if (window.innerWidth < 768) closeSidebar();
     appendUserMessage(userMessage);
@@ -3120,7 +3152,7 @@ function exitImportLinkMode() {
     importLinkBtn?.classList.remove("is-active");
     importLinkPrefix?.classList.add("hidden");
     importLinkPrefix?.classList.remove("flex", "is-invalid");
-    input.placeholder = _t("Ask for a recipe...");
+    input.placeholder = chatInputPlaceholder();
 }
 
 // The message to send for what was typed: has a link → as is; a bare domain gets https://; else null
@@ -3221,7 +3253,7 @@ function exitPantryMode() {
     pantryBtn?.classList.remove("is-active");
     pantryPrefix?.classList.add("hidden");
     pantryPrefix?.classList.remove("flex");
-    input.placeholder = _t("Ask for a recipe...");
+    input.placeholder = chatInputPlaceholder();
 }
 
 pantryBtn?.addEventListener("click", () => {
@@ -3251,6 +3283,48 @@ const mealPlanPrefix     = document.getElementById("meal-plan-prefix");
 
 let mealPlanActive = false;
 
+const mealPlanOptions = document.getElementById("meal-plan-options");
+
+// Chips in the builder: one number of days, any meals (at least one), any goals
+mealPlanOptions?.addEventListener("click", (e) => {
+    const chip = e.target.closest(".mp-chip");
+    if (!chip) return;
+    const group = chip.closest(".mp-opt-group")?.dataset.group;
+    const on = chip.getAttribute("aria-pressed") === "true";
+    if (group === "days") {
+        mealPlanOptions.querySelectorAll("[data-days]").forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+    } else if (group === "meals" && on && mealPlanOptions.querySelectorAll('[data-meal][aria-pressed="true"]').length === 1) {
+        return;   // keep at least one meal
+    } else {
+        chip.setAttribute("aria-pressed", String(!on));
+    }
+    input.focus();
+});
+
+// The request the builder sends, e.g. "Meal plan: 5 days. Meals: Lunch, Dinner. High in protein. Start on Wednesday. no mushrooms"
+async function mealPlanRequest(extra) {
+    const picked = (sel) => [...(mealPlanOptions?.querySelectorAll(sel) || [])].filter((c) => c.getAttribute("aria-pressed") === "true");
+    const days = picked("[data-days]")[0]?.dataset.days || "7";
+    const meals = picked("[data-meal]").map((c) => c.dataset.meal);
+    const goals = new Set(picked("[data-goal]").map((c) => c.dataset.goal));
+    const parts = [`Meal plan: ${_t("{n} days", { n: days })}`];
+    if (meals.length && meals.join() !== "breakfast,lunch,dinner") {
+        parts.push(_t("Meals: {list}", { list: meals.map((m) => _t(MEAL_PLAN_LABELS[m])).join(", ") }));
+    }
+    if (goals.has("quick")) parts.push(_t("Quick meals, under 30 minutes"));
+    if (goals.has("protein")) parts.push(_t("High in protein"));
+    if (goals.has("budget")) parts.push(_t("Budget-friendly"));
+    if (goals.has("veg")) parts.push(_t("Vegetarian"));
+    if (goals.has("pantry")) {
+        const soon = window.ShoppingLists?.getExpiring ? await window.ShoppingLists.getExpiring().catch(() => []) : [];
+        const names = [...new Set([...(soon || []).map((i) => i.name || i), ...await savedPantryNames()])].filter(Boolean).slice(0, 25);
+        if (names.length) parts.push(_t("Use what I have: {items}", { items: names.join(", ") }));
+    }
+    parts.push(_t("Start on {day}", { day: localWeekday(WEEKDAYS_EN[new Date().getDay()]) }));
+    if (extra) parts.push(extra);
+    return parts.join(". ");
+}
+
 function enterMealPlanMode() {
     mealPlanActive = true;
     exitPantryMode();
@@ -3258,7 +3332,8 @@ function enterMealPlanMode() {
     mealPlanBtn?.classList.add("is-active");
     mealPlanPrefix?.classList.remove("hidden");
     mealPlanPrefix?.classList.add("flex");
-    input.placeholder = _t("7 days, vegetarian, low-carb…");
+    mealPlanOptions?.classList.remove("hidden");
+    input.placeholder = _t("Anything else? e.g. no mushrooms, cooking for 4");
     input.value = "";
     input.dispatchEvent(new Event("input"));
     input.focus();
@@ -3269,7 +3344,8 @@ function exitMealPlanMode() {
     mealPlanBtn?.classList.remove("is-active");
     mealPlanPrefix?.classList.add("hidden");
     mealPlanPrefix?.classList.remove("flex");
-    input.placeholder = _t("Ask for a recipe...");
+    mealPlanOptions?.classList.add("hidden");
+    input.placeholder = chatInputPlaceholder();
 }
 
 mealPlanBtn?.addEventListener("click", () => {
