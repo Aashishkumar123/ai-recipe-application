@@ -331,7 +331,8 @@ function setEmptyLayout(empty) {
     document.querySelector(".page-chat")?.classList.toggle("is-empty", empty);
 }
 
-// ── Temporary chat ──
+// ── Incognito (a "temporary" chat on the server: nothing saved) ──
+// Turning it on hides the sidebar so the chat fills the window (body.incognito), like a private window.
 const tempChatBtn = document.getElementById("temp-chat-btn");
 
 function rememberTempTurn(userText, botText) {
@@ -339,24 +340,28 @@ function rememberTempTurn(userText, botText) {
     tempHistory = tempHistory.slice(-10);   // the server only uses the last 10 anyway
 }
 
-// The switch shows on an empty chat, and stays while a temporary chat is open (to leave it)
+// The switch shows on an empty chat, and stays while an incognito chat is open (to leave it)
 function refreshTempToggle() {
     if (!tempChatBtn) return;
     tempChatBtn.classList.toggle("hidden", hasMessages && !temporaryChat);
     tempChatBtn.setAttribute("aria-pressed", String(temporaryChat));
+    const label = temporaryChat ? _t("Exit incognito") : _t("Incognito");
+    tempChatBtn.setAttribute("aria-label", label);
+    const text = document.getElementById("temp-chat-label");
+    if (text) text.textContent = label;
     tempChatBtn.title = temporaryChat
-        ? (hasMessages ? _t("Leave temporary chat (it will be cleared)") : _t("Turn off temporary chat"))
-        : _t("Temporary chat: not saved to your history");
+        ? (hasMessages ? _t("Exit incognito (this chat will be cleared)") : _t("Exit incognito"))
+        : _t("Incognito: not saved to your history");
 }
 
 function setTemporary(on) {
     temporaryChat = on;
     if (!on) tempHistory = [];
     document.querySelector(".page-chat")?.classList.toggle("is-temporary", on);
-    const note = document.getElementById("welcome-temp-note");
-    if (note) note.hidden = !on;
+    document.body.classList.toggle("incognito", on);
+    if (on) window.closeSidebar?.();   // phones: an open drawer would stay over the page
     if (!currentChatId && tempChatBtn) {
-        history.replaceState(null, "", on ? "/chat/?temporary=1" : "/chat/");
+        history.replaceState(null, "", on ? "/chat/?incognito=1" : "/chat/");
     }
     refreshTempToggle();
 }
@@ -364,8 +369,8 @@ function setTemporary(on) {
 tempChatBtn?.addEventListener("click", () => {
     if (abortController) return;   // wait for the reply to finish
     if (temporaryChat && hasMessages) {
-        // Leaving a temporary chat throws it away: start a fresh, normal chat
-        if (!confirm(_t("Leave this temporary chat? It will be cleared."))) return;
+        // Leaving an incognito chat throws it away: start a fresh, normal chat
+        if (!confirm(_t("Exit incognito? This chat will be cleared."))) return;
         newChatBtn?.click();
         return;
     }

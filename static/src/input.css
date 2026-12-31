@@ -748,12 +748,30 @@ body {
 [data-theme="dark"] .temp-chat-btn:hover { background: #27272a; color: #f4f4f5; }
 [data-theme="dark"] .temp-chat-btn[aria-pressed="true"] { color: #f4f4f5; background: #27272a; border-color: #71717a; }
 
-.welcome-temp-note {
-    display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.85rem; padding: 0.45rem 0.75rem;
-    border-radius: 0.75rem; border: 1px dashed #d4d4d8; font-size: 0.78rem; color: #52525b; background: #fafafa;
+/* ── Incognito (chat.js setTemporary → body.incognito): the sidebar goes away and the chat fills
+   the window; the greeting is replaced by "You're incognito" ── */
+body.incognito #sidebar,
+body.incognito #sidebar-overlay,
+body.incognito #sidebar-resizer,
+body.incognito #sidebar-toggle { display: none !important; }
+.temp-chat-icon { flex-shrink: 0; }
+
+.welcome-incognito { display: none; }
+body.incognito .welcome-hello,
+body.incognito #welcome-title { display: none; }
+body.incognito .welcome-incognito {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.5rem;
+    animation: incognito-in 0.25s ease-out;
 }
-.welcome-temp-note[hidden] { display: none; }
-[data-theme="dark"] .welcome-temp-note { border-color: #3f3f46; color: #a1a1aa; background: #18181b; }
+.welcome-incognito-icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem;
+    border-radius: 999px; background: #f4f4f5; color: #3f3f46; margin-bottom: 0.25rem;
+}
+.welcome-incognito-text { max-width: 26rem; font-size: 0.875rem; line-height: 1.5; color: #71717a; }
+[data-theme="dark"] .welcome-incognito-icon { background: #27272a; color: #e4e4e7; }
+[data-theme="dark"] .welcome-incognito-text { color: #a1a1aa; }
+@keyframes incognito-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.incognito .welcome-incognito { animation: none; } }
 
 /* The message box goes dashed and neutral, so it's clear nothing here is kept */
 .page-chat.is-temporary .chat-input-box { border-style: dashed; border-color: #a1a1aa; }

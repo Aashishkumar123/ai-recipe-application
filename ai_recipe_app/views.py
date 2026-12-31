@@ -97,7 +97,7 @@ def chat(request, chat_id=None):
         "welcome_name": (request.user.name or "").split(" ")[0] if request.user.is_authenticated else "",
         "welcome_ideas": WELCOME_IDEAS,
         "max_message_chars": MAX_MESSAGE_CHARS,
-        "start_temporary": bool(request.user.is_authenticated and not chat_obj and request.GET.get("temporary") == "1"),
+        "start_temporary": bool(request.user.is_authenticated and not chat_obj and "1" in (request.GET.get("incognito"), request.GET.get("temporary"))),
     })
 
 

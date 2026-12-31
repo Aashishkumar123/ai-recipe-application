@@ -66,7 +66,7 @@ class TemporaryChatTests(TestCase):
         self.assertEqual(temporary_history("nope"), [])
 
     def test_temporary_link_starts_in_temporary_mode(self):
-        page = self.client.get(reverse("chat") + "?temporary=1")
+        page = self.client.get(reverse("chat") + "?incognito=1")
         self.assertTrue(page.context["start_temporary"])
         self.assertContains(page, 'id="temp-chat-btn"')
         self.assertFalse(self.client.get(reverse("chat")).context["start_temporary"])
