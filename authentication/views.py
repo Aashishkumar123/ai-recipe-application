@@ -12,6 +12,7 @@ from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.conf import settings as django_settings
+from django.core import signing
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone, translation
 from django.views.decorators.csrf import csrf_protect, csrf_exempt
@@ -41,23 +42,40 @@ _GOOGLE_TOKEN_URL    = "https://oauth2.googleapis.com/token"
 _GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 
 # ── Apple OAuth ───────────────────────────────────────────────
+# Apple returns with a cross-site POST (response_mode=form_post), which doesn't carry the Lax session
+# cookie. So: the state and nonce travel in their own signed SameSite=None cookie, the callback checks
+# them and Apple's signed id_token, then hands over to a same-site GET (/auth/apple/finish/) that signs
+# the person in inside their own session (keeping a referral code or a message typed signed out).
 _APPLE_AUTH_URL  = "https://appleid.apple.com/auth/authorize"
 _APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token"
+_APPLE_ISSUER    = "https://appleid.apple.com"
+_APPLE_COOKIE    = "apple_oauth"
+_APPLE_SALT      = "authentication.apple"
+_apple_jwks      = jwt.PyJWKClient(f"{_APPLE_ISSUER}/auth/keys", cache_keys=True, lifespan=3600, timeout=10)
 
 
 def _apple_client_secret() -> str:
-    """Generate a short-lived ES256 JWT to use as Apple client_secret."""
-    private_key = django_settings.APPLE_PRIVATE_KEY
-    headers = {"kid": django_settings.APPLE_KEY_ID}
+    """A short-lived ES256 JWT, signed with the .p8 key, used as Apple's client_secret."""
     now = int(time.time())
     payload = {
         "iss": django_settings.APPLE_TEAM_ID,
         "iat": now,
-        "exp": now + 15552000,  # 180 days max
-        "aud": "https://appleid.apple.com",
+        "exp": now + 300,
+        "aud": _APPLE_ISSUER,
         "sub": django_settings.APPLE_CLIENT_ID,
     }
-    return jwt.encode(payload, private_key, algorithm="ES256", headers=headers)
+    return jwt.encode(payload, django_settings.APPLE_PRIVATE_KEY, algorithm="ES256",
+                      headers={"kid": django_settings.APPLE_KEY_ID})
+
+
+def _apple_claims(id_token: str, nonce: str) -> dict:
+    """Verify Apple's id_token (signature, issuer, audience, expiry, nonce) and return its claims."""
+    key = _apple_jwks.get_signing_key_from_jwt(id_token).key
+    claims = jwt.decode(id_token, key, algorithms=["RS256"], audience=django_settings.APPLE_CLIENT_ID,
+                        issuer=_APPLE_ISSUER)
+    if not nonce or claims.get("nonce") != nonce:
+        raise jwt.InvalidTokenError("nonce mismatch")
+    return claims
 
 def google_login(request):
     state = secrets.token_urlsafe(16)
@@ -130,75 +148,105 @@ def google_callback(request):
 
 
 def apple_login(request):
-    state = secrets.token_urlsafe(16)
-    request.session["apple_oauth_state"] = state
+    if not django_settings.APPLE_SIGNIN_ENABLED:
+        return redirect("/chat/")
+    state, nonce = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     params = {
         "client_id":     django_settings.APPLE_CLIENT_ID,
         "redirect_uri":  django_settings.APPLE_REDIRECT_URI,
-        "response_type": "code id_token",
+        "response_type": "code",
         "scope":         "name email",
         "response_mode": "form_post",
         "state":         state,
+        "nonce":         nonce,
     }
-    return redirect(f"{_APPLE_AUTH_URL}?{urlencode(params)}")
+    response = redirect(f"{_APPLE_AUTH_URL}?{urlencode(params)}")
+    secure = request.is_secure()
+    response.set_signed_cookie(_APPLE_COOKIE, json.dumps({"state": state, "nonce": nonce}), salt=_APPLE_SALT,
+                               max_age=600, httponly=True, secure=secure, samesite="None" if secure else "Lax")
+    return response
+
+
+def _apple_cookie(request) -> dict:
+    try:
+        return json.loads(request.get_signed_cookie(_APPLE_COOKIE, salt=_APPLE_SALT, max_age=600))
+    except Exception:
+        return {}
 
 
 @csrf_exempt
 @require_http_methods(["POST"])
 def apple_callback(request):
-    error = request.POST.get("error")
-    if error:
+    """Apple's form_post: check state, swap the code for a verified id_token, then finish same-site."""
+    if not django_settings.APPLE_SIGNIN_ENABLED or request.POST.get("error"):
+        return redirect("/chat/")
+    started = _apple_cookie(request)
+    code, state = request.POST.get("code"), request.POST.get("state")
+    if not code or not started.get("state") or not secrets.compare_digest(str(state), started["state"]):
+        logger.warning("apple_signin | state mismatch or missing code")
         return redirect("/chat/")
 
-    code  = request.POST.get("code")
-    state = request.POST.get("state")
-    if not code or state != request.session.pop("apple_oauth_state", None):
-        return redirect("/chat/")
-
-    # Apple sends user info (name) only on first sign-in as a JSON POST field
+    # Apple sends the name only on the very first sign-in, as a JSON form field
     name = ""
-    user_json = request.POST.get("user")
-    if user_json:
-        try:
-            user_data = json.loads(user_json)
-            fn = user_data.get("name", {}).get("firstName", "")
-            ln = user_data.get("name", {}).get("lastName", "")
-            name = f"{fn} {ln}".strip()
-        except (json.JSONDecodeError, AttributeError):
-            pass
+    try:
+        n = json.loads(request.POST.get("user") or "{}").get("name") or {}
+        name = f"{n.get('firstName', '')} {n.get('lastName', '')}".strip()[:150]
+    except (json.JSONDecodeError, AttributeError):
+        pass
 
     try:
         token_res = httpx.post(_APPLE_TOKEN_URL, data={
-            "code":           code,
-            "client_id":      django_settings.APPLE_CLIENT_ID,
-            "client_secret":  _apple_client_secret(),
-            "redirect_uri":   django_settings.APPLE_REDIRECT_URI,
-            "grant_type":     "authorization_code",
+            "code":          code,
+            "client_id":     django_settings.APPLE_CLIENT_ID,
+            "client_secret": _apple_client_secret(),
+            "redirect_uri":  django_settings.APPLE_REDIRECT_URI,
+            "grant_type":    "authorization_code",
         }, timeout=10)
-        token_data = token_res.json()
-        id_token = token_data.get("id_token")
+        id_token = token_res.json().get("id_token")
         if not id_token:
+            logger.warning("apple_signin | token exchange failed status={}", token_res.status_code)
             return redirect("/chat/")
+        claims = _apple_claims(id_token, started.get("nonce", ""))
+    except Exception as exc:
+        logger.warning("apple_signin | {}: {}", type(exc).__name__, exc)
+        return redirect("/chat/")
 
-        # Decode without verification to extract claims (Apple public keys not fetched here;
-        # production should verify signature via Apple's JWKS endpoint)
-        claims = jwt.decode(id_token, options={"verify_signature": False})
-        email = claims.get("email")
-        if not email:
-            return redirect("/chat/")
+    email = EmailOTP.normalise(claims.get("email"))
+    if not email or str(claims.get("email_verified")).lower() != "true":
+        logger.warning("apple_signin | no verified email")
+        return redirect("/chat/")
 
-        user, created = User.objects.get_or_create(email=email, defaults={"name": name})
+    ticket = signing.dumps({"email": email, "name": name, "state": started["state"]}, salt=_APPLE_SALT)
+    return redirect(f"/auth/apple/finish/?{urlencode({'t': ticket})}")
 
-        if not user.name and name:
-            user.name = name
-            user.save(update_fields=["name"])
 
-        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        request.session["auth_method"] = "apple"
-    except Exception:
-        pass
+@require_http_methods(["GET"])
+def apple_finish(request):
+    """Same-site step after Apple's callback: sign in within the visitor's own session."""
+    response = redirect("/chat/")
+    response.delete_cookie(_APPLE_COOKIE, samesite="None" if request.is_secure() else "Lax")
+    started = _apple_cookie(request)
+    try:
+        ticket = signing.loads(request.GET.get("t", ""), salt=_APPLE_SALT, max_age=120)
+    except signing.BadSignature:
+        return response
+    # The ticket only works in the browser that started the sign-in
+    if not started.get("state") or not secrets.compare_digest(str(ticket.get("state")), started["state"]):
+        return response
 
-    return redirect("/chat/")
+    email, name = ticket["email"], ticket.get("name", "")
+    user = User.objects.filter(email__iexact=email).first()
+    if user is None:
+        user = User.objects.create_user(email=email, name=name)
+    elif name and not user.name:
+        user.name = name
+        user.save(update_fields=["name"])
+    if not user.is_active:
+        return response
+    login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+    request.session["auth_method"] = "apple"
+    logger.info("apple_signin | user={}", user.pk)
+    return response
 
 
 @csrf_protect

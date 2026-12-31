@@ -47,6 +47,7 @@ def context_processors(request):
     ctx["trial"] = trial_status(request.user)   # None unless on the Free trial with billing on
     from django.conf import settings
     ctx["image_to_recipe_enabled"] = settings.IMAGE_TO_RECIPE_ENABLED   # off → "Coming soon" in the + menu
+    ctx["apple_signin_enabled"] = settings.APPLE_SIGNIN_ENABLED         # off → no Apple button in the sign-in box
     # Signed-out visitor who opened someone's invite link: "Sign in to get a free month of Plus"
     if not request.user.is_authenticated and request.session.get("referral_code"):
         from billing.referrals import display_name, referrer_for_code

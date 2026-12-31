@@ -111,7 +111,11 @@ The app works at `http://YOUR_IP`, but browsers limit some features on plain HTT
    - Authorized JavaScript origins: `https://recipechef.example.com`
    - Authorized redirect URIs: `https://recipechef.example.com/auth/google/callback/` (the app builds this from `SITE_URL`)
    - Put the client's ID and secret in `.env` as `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and restart. If the consent screen is in *Testing*, only listed test users can sign in; publish it for everyone.
-5. **Apple sign-in** (developer.apple.com → Services ID): add the domain and the return URL `https://recipechef.example.com/auth/apple/callback/`.
+5. **Apple sign-in** (needs a paid Apple Developer account; developer.apple.com → Certificates, Identifiers & Profiles):
+   - **Identifiers → App IDs**: an App ID with *Sign in with Apple* ticked (any bundle ID, e.g. `site.recipechef.app`).
+   - **Identifiers → Services IDs**: a new one (e.g. `site.recipechef.signin`), tick *Sign in with Apple* → Configure: primary App ID above, domain `recipechef.example.com`, return URL `https://recipechef.example.com/auth/apple/callback/`.
+   - **Keys**: a new key with *Sign in with Apple* (linked to that App ID); download the `.p8` (only once) and note its Key ID. Your Team ID is at the top right of the developer site.
+   - Copy the key to the server (`/srv/recipe-chef/apple_key.p8`, owned by `recipechef`, mode 600) and set in `.env`: `APPLE_CLIENT_ID=<Services ID>`, `APPLE_TEAM_ID=<Team ID>`, `APPLE_KEY_ID=<Key ID>`, `APPLE_PRIVATE_KEY=/srv/recipe-chef/apple_key.p8`, then restart. The "Continue with Apple" button appears by itself.
 6. **Stripe**: point the live webhook at `https://recipechef.example.com/billing/webhook/`.
 7. Turn the HTTP rule in the security group down only if nothing else needs it: port 80 must stay open for the redirect and for certificate renewals.
 

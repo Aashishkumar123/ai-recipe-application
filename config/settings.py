@@ -182,11 +182,42 @@ GOOGLE_CLIENT_ID     = os.environ.get("GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 GOOGLE_REDIRECT_URI  = f"{SITE_URL}/auth/google/callback/"   # register this exact URL in Google Cloud Console
 
-APPLE_CLIENT_ID    = os.environ.get("APPLE_CLIENT_ID", "")
-APPLE_TEAM_ID      = os.environ.get("APPLE_TEAM_ID", "")
-APPLE_KEY_ID       = os.environ.get("APPLE_KEY_ID", "")
-APPLE_PRIVATE_KEY  = os.environ.get("APPLE_PRIVATE_KEY", "")
-APPLE_REDIRECT_URI = os.environ.get("APPLE_REDIRECT_URI", f"{SITE_URL}/auth/apple/callback/")
+# Sign in with Apple (developer.apple.com → Certificates, Identifiers & Profiles). APPLE_CLIENT_ID is the
+# Services ID (e.g. site.recipechef.signin), APPLE_TEAM_ID / APPLE_KEY_ID the 10-character IDs, and
+# APPLE_PRIVATE_KEY the .p8 key: either its path on disk or its text (newlines may be written as \n).
+# The button is hidden until all four look real (_apple_ready). Register SITE_URL +
+# /auth/apple/callback/ as the Return URL.
+APPLE_CLIENT_ID    = os.environ.get("APPLE_CLIENT_ID", "").strip()
+APPLE_TEAM_ID      = os.environ.get("APPLE_TEAM_ID", "").split("#")[0].strip()
+APPLE_KEY_ID       = os.environ.get("APPLE_KEY_ID", "").split("#")[0].strip()
+APPLE_REDIRECT_URI = f"{SITE_URL}/auth/apple/callback/"
+
+
+def _apple_private_key(value: str) -> str:
+    value = value.strip()
+    if value and "BEGIN PRIVATE KEY" not in value:
+        try:
+            return Path(value).expanduser().read_text().strip()
+        except OSError:
+            return ""
+    return value.replace("\\n", "\n")
+
+
+APPLE_PRIVATE_KEY = _apple_private_key(os.environ.get("APPLE_PRIVATE_KEY", ""))
+
+
+def _apple_ready() -> bool:
+    import re
+    ten = re.compile(r"^[A-Z0-9]{10}$")
+    return bool(
+        ten.match(APPLE_TEAM_ID) and ten.match(APPLE_KEY_ID)
+        and "X" * 10 not in (APPLE_TEAM_ID, APPLE_KEY_ID)
+        and APPLE_CLIENT_ID and "yourcompany" not in APPLE_CLIENT_ID
+        and "BEGIN PRIVATE KEY" in APPLE_PRIVATE_KEY and len(APPLE_PRIVATE_KEY) > 150
+    )
+
+
+APPLE_SIGNIN_ENABLED = _apple_ready()
 
 AZURE_OPENAI_API_KEY   = os.environ.get("AZURE_OPENAI_API_KEY", "")
 AZURE_OPENAI_ENDPOINT  = os.environ.get("AZURE_OPENAI_ENDPOINT", "")

@@ -14,6 +14,7 @@ urlpatterns = [
     path("google/callback/", views.google_callback, name="google_callback"),
     path("apple/login/",     views.apple_login,     name="apple_login"),
     path("apple/callback/",  views.apple_callback,  name="apple_callback"),
+    path("apple/finish/",    views.apple_finish,    name="apple_finish"),
     path("api/save-preferences/", views.save_preferences, name="save_preferences"),
     path("api/onboarding/", views.complete_onboarding, name="complete_onboarding"),
     path("api/notifications/", views.list_notifications, name="list_notifications"),

@@ -76,6 +76,8 @@ MISTRAL_MODEL=mistral-large-latest
 
 **Image to Recipe** (photo → recipe, chat + menu) shows as "Coming soon" and `/chat/api/image-recipe/` returns 403 until `IMAGE_TO_RECIPE_ENABLED=true` is set in `.env`.
 
+**Sign in with Apple** (`apple_login` / `apple_callback` / `apple_finish` in `authentication/views.py`): the button is hidden until `APPLE_SIGNIN_ENABLED` (settings: `APPLE_CLIENT_ID` = Services ID, `APPLE_TEAM_ID` and `APPLE_KEY_ID` = 10-character IDs, `APPLE_PRIVATE_KEY` = path to the .p8 file or its text, all real-looking). Apple returns with a cross-site form POST that doesn't carry the Lax session cookie, so state + nonce ride in a signed SameSite=None `apple_oauth` cookie; the callback verifies the id_token against Apple's JWKS (signature, issuer, audience, nonce, verified email) and redirects to `/auth/apple/finish/?t=<signed ticket>`, which signs in inside the visitor's own session (only in the browser that started it). Return URL to register: `SITE_URL/auth/apple/callback/` (built in settings, not read from `.env`); Apple needs HTTPS, so it can't be tried on localhost.
+
 Links in notification emails and the Google sign-in callback use `SITE_URL` (default `http://localhost:8000`) — set it to the public URL in production. `GOOGLE_REDIRECT_URI` is built in `config/settings.py` as `SITE_URL + /auth/google/callback/` (not read from `.env`); register that exact URL in Google Cloud Console.
 
 ### Scheduled jobs (cron, daily)
