@@ -3996,7 +3996,7 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     margin: 0.75rem 0 1.5rem;
-    border-radius: 16px;
+    border-radius: 0;
     border: 1px solid #ede9fe;
     box-shadow: 0 4px 20px rgba(124,58,237,0.08), 0 1px 4px rgba(0,0,0,0.04);
 }
@@ -4012,15 +4012,14 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
     background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
     color: #fff;
     font-weight: 700;
-    padding: 0.6rem 1rem;
+    padding: 0.9rem 1rem;
     text-align: left;
     white-space: nowrap;
     font-size: 0.65rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
 }
-.meal-plan-table thead th:first-child { border-radius: 15px 0 0 0; text-align: center; }
-.meal-plan-table thead th:last-child  { border-radius: 0 15px 0 0; }
+.meal-plan-table thead th:first-child { text-align: center; }
 .meal-plan-table tbody tr {
     transition: background 0.15s ease;
     border-top: 1px solid #f5f3ff;
@@ -4028,8 +4027,6 @@ html:not([data-theme="dark"]) .notif-item-time { color: #9ca3af; }
 .meal-plan-table tbody tr:nth-child(odd)  { background: #faf9ff; }
 .meal-plan-table tbody tr:nth-child(even) { background: #ffffff; }
 .meal-plan-table tbody tr:hover { background: #f0edff; }
-.meal-plan-table tbody tr:last-child td:first-child { border-radius: 0 0 0 15px; }
-.meal-plan-table tbody tr:last-child td:last-child  { border-radius: 0 0 15px 0; }
 .meal-plan-table td {
     padding: 0.625rem 1rem;
     vertical-align: top;
